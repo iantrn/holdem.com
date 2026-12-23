@@ -1,10 +1,15 @@
-/* global self, caches, fetch, URL */
+/* global self, caches, fetch, Request, URL */
 const CACHE = 'holdem-solo-__VERSION__';
 const FILES = ['__FILES__'];
 
 // Pas de skipWaiting : un onglet ouvert garde les fichiers de sa version jusqu'à sa fermeture.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  // `reload` : sans lui, le cache HTTP pourrait fournir l'ancienne page avec les nouveaux fichiers.
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(FILES.map((url) => new Request(url, { cache: 'reload' })))),
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -28,7 +33,7 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     // Réseau d'abord pour la page : une nouvelle version est prise dès qu'elle est disponible.
     event.respondWith(
-      fetch(request).catch(() => caches.match('./index.html', { ignoreVary: true })),
+      fetch(request, { cache: 'no-cache' }).catch(() => caches.match('./', { ignoreVary: true })),
     );
     return;
   }

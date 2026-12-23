@@ -12,7 +12,7 @@ import { conceptNeeds, type Mode } from '../../training/stats.ts';
 import { now, randomRng } from '../clock.ts';
 import { ErrorNote, Loading } from '../components/Page.tsx';
 import { QuestionView } from '../components/QuestionView.tsx';
-import { useKeys } from '../hooks.ts';
+import { focusOnMount, useKeys } from '../hooks.ts';
 import { num, plural, t } from '../i18n.ts';
 import { href } from '../router.ts';
 
@@ -57,7 +57,9 @@ export function Trainer({ mode, filters, only }: Props) {
   const [question, setQuestion] = useState<Question | null | undefined>(only);
   const [turn, setTurn] = useState(0);
   const [score, setScore] = useState({ done: 0, good: 0 });
-  const [result, setResult] = useState<{ delta: number; rating: number } | null>(null);
+  const [result, setResult] = useState<{ delta: number; rating: number; known: boolean } | null>(
+    null,
+  );
   const [error, setError] = useState('');
   const start = useRef({ mode, filters, only });
 
@@ -86,7 +88,7 @@ export function Trainer({ mode, filters, only }: Props) {
     setScore((s) => ({ done: s.done + 1, good: s.good + (good ? 1 : 0) }));
     try {
       const r = await recordAttempt(question, { choice, mode, ms, at: now() });
-      setResult({ delta: r.after.value - r.before.value, rating: r.after.value });
+      setResult({ delta: r.after.value - r.before.value, rating: r.after.value, known: r.known });
     } catch (e) {
       setError(t("Votre réponse n'a pas pu être enregistrée. {e}", { e: (e as Error).message }));
     }
@@ -104,7 +106,9 @@ export function Trainer({ mode, filters, only }: Props) {
   if (question === null)
     return mode === 'revision' ? (
       <div className="vide">
-        <h2>{score.done ? t('Révision terminée') : t('Rien à revoir pour le moment')}</h2>
+        <h2 tabIndex={-1} ref={score.done ? focusOnMount : undefined}>
+          {score.done ? t('Révision terminée') : t('Rien à revoir pour le moment')}
+        </h2>
         <p>
           {score.done
             ? plural(score.done, '{n} question revue.', '{n} questions revues.')
@@ -134,6 +138,7 @@ export function Trainer({ mode, filters, only }: Props) {
       <QuestionView
         key={`${turn}-${question.id}`}
         question={question}
+        takeFocus={turn > 0}
         onAnswer={(c, ms) => void answer(c, ms)}
         after={() => (
           <div className="actions">
@@ -154,10 +159,12 @@ export function Trainer({ mode, filters, only }: Props) {
             )}
             {result && mode !== 'revision' && (
               <p className="nature">
-                {t('Cote {n} ({d})', {
-                  n: num(result.rating),
-                  d: `${result.delta >= 0 ? '+' : '−'}${num(Math.abs(result.delta))}`,
-                })}
+                {result.known
+                  ? t('Question déjà vue : votre cote ne change pas.')
+                  : t('Cote {n} ({d})', {
+                      n: num(result.rating),
+                      d: `${result.delta >= 0 ? '+' : '−'}${num(Math.abs(result.delta))}`,
+                    })}
               </p>
             )}
           </div>

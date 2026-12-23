@@ -24,6 +24,9 @@ export interface Attempt {
   ms: number;
 }
 
+export const bestRush = (runs: readonly { correct: number }[]): number =>
+  runs.reduce((best, r) => Math.max(best, r.correct), 0);
+
 export interface Tally {
   count: number;
   /** Réponses recommandées ou acceptables. */
@@ -77,7 +80,7 @@ export function groupBy(attempts: readonly Attempt[], dimension: Dimension): Map
   return new Map([...groups].map(([k, v]) => [k, tally(v)]));
 }
 
-/** Points faibles : thèmes dont la réussite est sous la moyenne, échantillon suffisant exigé. */
+/** Points faibles : thèmes dont tout l'intervalle de réussite est sous la moyenne. */
 export function weakConcepts(attempts: readonly Attempt[]): { concept: Concept; tally: Tally }[] {
   const all = tally(attempts);
   if (all.count < MIN_SAMPLE) return [];
@@ -85,7 +88,7 @@ export function weakConcepts(attempts: readonly Attempt[]): { concept: Concept; 
   const groups = groupBy(attempts, 'concept');
   return CONCEPTS.flatMap((concept) => {
     const t = groups.get(concept);
-    return t && t.count >= MIN_SAMPLE && t.good / t.count < Math.min(average, 0.85)
+    return t && t.count >= MIN_SAMPLE && wilson(t.good, t.count).high < average
       ? [{ concept, tally: t }]
       : [];
   }).sort((a, b) => a.tally.good / a.tally.count - b.tally.good / b.tally.count);

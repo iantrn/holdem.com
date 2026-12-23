@@ -82,6 +82,9 @@ hr {
   box-shadow: 0 0 0 6px var(--encre);
   border-radius: 4px;
 }
+[data-shortcuts='inactifs'] kbd {
+  display: none;
+}
 main:focus,
 h1:focus {
   outline: none;

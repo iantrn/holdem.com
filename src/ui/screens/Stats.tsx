@@ -5,6 +5,7 @@ import { allLessonProgress, allRushes, attemptsSince, getRating } from '../../st
 import { QUESTION_KINDS, type QuestionKind } from '../../training/question.ts';
 import { PROVISIONAL_COUNT } from '../../training/rating.ts';
 import {
+  bestRush,
   byWeek,
   groupBy,
   MIN_SAMPLE,
@@ -16,7 +17,7 @@ import {
 } from '../../training/stats.ts';
 import type { ScreenProps } from '../App.tsx';
 import { now } from '../clock.ts';
-import { ErrorNote, Loading, Page } from '../components/Page.tsx';
+import { LoadError, Loading, Page } from '../components/Page.tsx';
 import { enough, RateBar, rateText } from '../components/Rate.tsx';
 import { useData } from '../hooks.ts';
 import { num, plural, t } from '../i18n.ts';
@@ -103,18 +104,20 @@ export function Stats({ location }: ScreenProps) {
     lessons: await allLessonProgress(),
     rushes: await allRushes(),
   }));
-  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (error) return <LoadError detail={error} />;
   if (!data) return <Loading />;
   const { attempts, recent, rating, lessons, rushes } = data;
   const all = tally(attempts);
   const known = new Set(LESSONS.map((l) => l.id));
   const done = lessons.filter((l) => l.completedAt && known.has(l.id)).length;
-  const best = Math.max(0, ...rushes.map((r) => r.correct));
+  const best = bestRush(rushes);
   const weak = weakConcepts(attempts);
   return (
     <Page
       title={t('Statistiques')}
-      intro={t('Vos réponses aux exercices et aux quiz, sur cet appareil.')}
+      intro={t(
+        'Vos réponses aux exercices, sur cet appareil. Les quiz des leçons n’y comptent pas.',
+      )}
       actions={
         <label>
           {t('Période')}
@@ -177,8 +180,9 @@ export function Stats({ location }: ScreenProps) {
               <ul className="liens">
                 {weak.slice(0, 3).map(({ concept, tally: x }) => (
                   <li key={concept}>
-                    <a href={href(drillPath({ concepts: [concept] }))}>{CONCEPT_LABELS[concept]}</a>{' '}
-                    : {rateText(x)}
+                    <a href={href(drillPath({ concepts: [concept] }))}>{CONCEPT_LABELS[concept]}</a>
+                    {'\u00a0: '}
+                    {rateText(x)}
                   </li>
                 ))}
               </ul>
@@ -188,7 +192,7 @@ export function Stats({ location }: ScreenProps) {
                   ? t('Répondez à {n} questions pour obtenir un premier diagnostic.', {
                       n: MIN_SAMPLE,
                     })
-                  : t('Aucun thème assez pratiqué n’est en retrait sur cette période.')}
+                  : t('Aucun thème assez pratiqué n’est nettement en retrait sur cette période.')}
               </p>
             )}
           </section>
@@ -200,7 +204,7 @@ export function Stats({ location }: ScreenProps) {
       )}
       <p className="nature">
         {t(
-          'Réussite : part des réponses recommandées ou acceptables. Entre parenthèses, l’intervalle de confiance à 95 % (méthode de Wilson). Sous {n} réponses, aucun taux n’est affiché. La cote mesure ces exercices, pas votre niveau à une vraie table.',
+          'Réussite : part des réponses recommandées ou acceptables. Entre parenthèses, l’intervalle de confiance à 95 % (méthode de Wilson). Sous {n} réponses, aucun taux n’est affiché. Une question refaite compte dans la réussite, mais ne change plus la cote. La cote mesure ces exercices, pas votre niveau à une vraie table.',
           { n: MIN_SAMPLE },
         )}
       </p>

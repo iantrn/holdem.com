@@ -64,6 +64,9 @@ export function useKeys(handler: (key: string, event: KeyboardEvent) => void): v
   useLayoutEffect(() => {
     const listen = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      // Une touche gardée enfoncée ne doit pas jouer plusieurs décisions ; les flèches, elles, défilent.
+      if (e.repeat && !e.key.startsWith('Arrow')) return;
+      if (e.key.length === 1 && document.documentElement.dataset.shortcuts === 'inactifs') return;
       if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, dialog'))
         return;
       current.current(e.key, e);
@@ -71,4 +74,38 @@ export function useKeys(handler: (key: string, event: KeyboardEvent) => void): v
     window.addEventListener('keydown', listen);
     return () => window.removeEventListener('keydown', listen);
   }, []);
+}
+
+/** À passer en `ref` : place le focus sur un élément qui remplace celui qu'on vient d'utiliser. */
+export const focusOnMount = (e: HTMLElement | null): void => e?.focus();
+
+const drafts = new Map<string, string>();
+
+/**
+ * Texte en cours de saisie. Le brouillon survit au changement d'écran et une page fermée avec un
+ * texte non enregistré demande confirmation. Sans brouillon, la valeur suit les données.
+ */
+export function useDraft(key: string, saved: string) {
+  const [draft, setDraft] = useState(() => drafts.get(key));
+  if (draft !== undefined && draft === saved) setDraft(undefined);
+  const dirty = draft !== undefined && draft !== saved;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  return {
+    value: draft ?? saved,
+    dirty,
+    set: (value: string) => {
+      drafts.set(key, value);
+      setDraft(value);
+    },
+    /** À appeler une fois la valeur `kept` enregistrée. */
+    keep: (kept: string) => {
+      drafts.delete(key);
+      setDraft(kept);
+    },
+  };
 }

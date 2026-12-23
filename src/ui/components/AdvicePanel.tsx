@@ -143,7 +143,8 @@ export function AdvicePanel({
           <ol className="puces">
             {o.steps.map((s) => (
               <li key={s.street}>
-                {STREET_LABELS[s.street]} : {s.text}.
+                {STREET_LABELS[s.street]}
+                {'\u00a0:'} {s.text}.
               </li>
             ))}
           </ol>
@@ -161,7 +162,8 @@ export function AdvicePanel({
       <ul className="liens">
         {advice.concepts.map((c) => (
           <li key={c}>
-            {CONCEPT_LABELS[c]} :{' '}
+            {CONCEPT_LABELS[c]}
+            {'\u00a0:'}{' '}
             <a href={href(`/apprendre/${CONCEPT_LESSON[c]}`)}>
               {t('leçon « {titre} »', { titre: lessonTitle(CONCEPT_LESSON[c]) })}
             </a>

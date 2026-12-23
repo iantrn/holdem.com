@@ -12,17 +12,19 @@ export function TagsField({
   tags: readonly string[];
   onSave: (tags: string[]) => void;
 }) {
-  const [text, setText] = useState(tags.join(', '));
+  // null : rien en cours de saisie, le champ suit les données.
+  const [text, setText] = useState<string | null>(null);
   return (
     <label>
       {t('Étiquettes, séparées par des virgules')}
       <input
-        value={text}
+        value={text ?? tags.join(', ')}
         maxLength={500}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => {
+          if (text === null) return;
           const next = readTags(text);
-          setText(next.join(', '));
+          setText(null);
           if (next.join() !== tags.join()) onSave(next);
         }}
       />

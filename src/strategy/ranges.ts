@@ -64,11 +64,13 @@ function readHand(text: string): { high: number; low: number; kinds: boolean[] }
  * `+` augmente la petite carte : `T8s+` = T8s et T9s.
  */
 export function parseRange(text: string): number[] {
+  if (text.length > 5000) throw new RangeSyntaxError('Texte trop long : 5 000 caractères au plus.');
   const range = emptyRange();
   const normal = text
     .replace(/[♠♥♦♣]/g, '')
     .replace(/10/g, 'T')
-    .replace(/\s*-\s*/g, '-');
+    .replace(/\s+/g, ' ')
+    .replace(/ ?- ?/g, '-');
   for (const token of normal.split(/[\s,;]+/).filter(Boolean)) {
     const [body, weightText, extra] = token.split(':');
     const weight = weightText === undefined ? 1 : Number(weightText);

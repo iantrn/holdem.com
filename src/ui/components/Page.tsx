@@ -58,6 +58,26 @@ export function ErrorNote({ children }: { children: ReactNode }) {
   );
 }
 
+/** Écran entier impossible à lire : la base locale est absente, pleine ou bloquée. */
+export function LoadError({ detail }: { detail: string }) {
+  return (
+    <Page title={t('Données inaccessibles')}>
+      <ErrorNote>{t('Le navigateur refuse l’accès aux données de cet appareil.')}</ErrorNote>
+      <p>
+        {t(
+          'Cela arrive en navigation privée, quand le stockage est plein ou quand il est interdit pour ce site. Vérifiez ces réglages, puis rechargez la page.',
+        )}
+      </p>
+      <p className="nature">{t('Message du navigateur : {e}', { e: detail })}</p>
+      <div className="actions">
+        <button type="button" className="bouton" onClick={() => window.location.reload()}>
+          {t('Recharger la page')}
+        </button>
+      </div>
+    </Page>
+  );
+}
+
 export function Loading() {
   return (
     <p className="chargement" role="status">

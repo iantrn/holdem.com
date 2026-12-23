@@ -131,13 +131,30 @@ export function formatHandText(hand: TextHand): string {
     if (i !== hero && setup.holes[i]) lines.push(`Adversaire : ${name(i)} ${setup.holes[i]}`);
   if (setup.board) lines.push(`Tableau : ${setup.board.match(/../g)!.join(' ')}`);
   lines.push(`Actions : ${formatLine(setup, actions)}`);
-  if (notes) lines.push(`Notes : ${notes}`);
+  if (notes) {
+    // Une ligne de notes qui ressemble à un séparateur ou à un champ serait mal relue : elle est marquée.
+    const special = (l: string) =>
+      /^\s*-{3,}\s*$/.test(l) || KEYS.includes(plain(/^\s*(\p{L}+)\s*:/u.exec(l)?.[1] ?? ''));
+    const safe = notes.split('\n').map((l, i) => (i > 0 && special(l) ? `* ${l.trim()}` : l));
+    lines.push(`Notes : ${safe.join('\n')}`);
+  }
   return lines.join('\n');
 }
 
 /** Sépare un fichier qui contient plusieurs mains, délimitées par une ligne de tirets. */
 export const splitHands = (source: string): string[] =>
   source
-    .split(/^\s*-{3,}\s*$/m)
-    .map((s) => s.trim())
+    .split('\n')
+    .reduce<string[][]>(
+      (parts, line) => {
+        if (/^-{3,}$/.test(line.trim())) parts.push([]);
+        else parts[parts.length - 1].push(line);
+        return parts;
+      },
+      [[]],
+    )
+    .map((lines) => lines.join('\n').trim())
     .filter(Boolean);
+
+/** Réunit plusieurs mains en un texte que `splitHands` sait relire. */
+export const joinHands = (hands: readonly string[]): string => hands.join('\n\n---\n\n') + '\n';

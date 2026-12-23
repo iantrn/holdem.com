@@ -3,7 +3,7 @@ import { lessonTitle } from '../../content/titles.ts';
 import { resolveScenario } from '../../domain/scenario.ts';
 import type { Question } from '../../training/question.ts';
 import { compute } from '../compute.ts';
-import { useAsync, useKeys } from '../hooks.ts';
+import { focusOnMount, useAsync, useKeys } from '../hooks.ts';
 import { bb, pct, t } from '../i18n.ts';
 import { BASIS_LABELS, CONCEPT_LABELS, VERDICT_LABELS } from '../labels.ts';
 import { href } from '../router.ts';
@@ -16,12 +16,14 @@ interface Props {
   onAnswer: (choice: number, ms: number) => void;
   /** Contenu ajouté sous la correction : bouton suivant, cote… */
   after: (choice: number) => ReactNode;
+  /** Vrai quand cette question en remplace une autre : le focus suit. */
+  takeFocus?: boolean;
 }
 
 const TITLES = { best: t('Bien joué'), ok: t('Ça se défend'), mistake: t('À revoir') };
 
 /** Un exercice : contexte, choix, puis correction. Monter avec `key={question.id}`. */
-export function QuestionView({ question, onAnswer, after }: Props) {
+export function QuestionView({ question, onAnswer, after, takeFocus }: Props) {
   const [choice, setChoice] = useState<number | null>(null);
   const shownAt = useRef(0);
   const verdictRef = useRef<HTMLHeadingElement>(null);
@@ -50,7 +52,9 @@ export function QuestionView({ question, onAnswer, after }: Props) {
   return (
     <article className="question">
       <header className="question-tete">
-        <h2>{question.title}</h2>
+        <h2 tabIndex={-1} ref={takeFocus ? focusOnMount : undefined}>
+          {question.title}
+        </h2>
         <p className="etiquettes">
           {question.concepts.map((c) => (
             <span key={c} className="etiquette">

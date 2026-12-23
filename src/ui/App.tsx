@@ -85,7 +85,7 @@ function NotFound() {
 
 function useSettings(): void {
   const { data: settings = DEFAULT_SETTINGS } = useData('settings', getSettings);
-  const { theme, deck, motion, textSize } = settings;
+  const { theme, deck, motion, textSize, shortcuts } = settings;
   useEffect(() => {
     const root = document.documentElement;
     const dark = window.matchMedia('(prefers-color-scheme: dark)');
@@ -96,6 +96,7 @@ function useSettings(): void {
       root.dataset.motion = motion === 'reduit' || still.matches ? 'reduce' : 'full';
       root.dataset.deck = deck;
       root.dataset.text = textSize;
+      root.dataset.shortcuts = shortcuts;
     };
     apply();
     dark.addEventListener('change', apply);
@@ -104,7 +105,7 @@ function useSettings(): void {
       dark.removeEventListener('change', apply);
       still.removeEventListener('change', apply);
     };
-  }, [theme, deck, motion, textSize]);
+  }, [theme, deck, motion, textSize, shortcuts]);
 }
 
 class Boundary extends Component<{ children: ReactNode }, { error: Error | null }> {

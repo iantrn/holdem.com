@@ -1,0 +1,79 @@
+import type { Action } from '../../../domain/hand.ts';
+import { replay, type HandSetup } from '../../../domain/record.ts';
+import { BOT_IDS, type BotId } from '../../../strategy/bots.ts';
+
+/** Main en cours. Seules cette main et ses cartes sont gardées, jamais un résultat cumulé. */
+export interface Game {
+  /** Nom de la main et source d'aléa des bots. Sans lien avec le tirage des cartes. */
+  seed: string;
+  setup: HandSetup;
+  actions: Action[];
+  /** Actions déjà jouées au départ, quand la main reprend une situation. */
+  given: number;
+  hero: number;
+  /** Profil par place, null pour le héros. */
+  bots: (BotId | null)[];
+  mode: 'guide' | 'defi';
+  fast: boolean;
+  from?: { title: string; path: string };
+}
+
+export interface TableOptions {
+  opponents: BotId[];
+  /** Tapis de départ de chaque main, en bb. */
+  stack: number;
+  mode: Game['mode'];
+  fast: boolean;
+}
+export const STACKS = [10, 20, 50, 100, 200];
+const DEFAULTS: TableOptions = {
+  opponents: ['equilibre', 'prudent', 'payeur', 'agressif', 'debutant'],
+  stack: 100,
+  mode: 'guide',
+  fast: false,
+};
+
+const isBot = (x: unknown) => BOT_IDS.includes(x as BotId);
+const isMode = (x: unknown) => x === 'guide' || x === 'defi';
+
+/** Main gardée par le navigateur, ou undefined si une autre version l'a laissée illisible. */
+export function readGame(x: unknown): { game: Game; over: boolean } | undefined {
+  const g = x as Game;
+  try {
+    const last = replay(g.setup, g.actions).at(-1)!;
+    const seats = g.setup.stacks.length;
+    const ok =
+      typeof g.seed === 'string' &&
+      Number.isInteger(g.hero) &&
+      g.hero >= 0 &&
+      g.hero < seats &&
+      g.bots.length === seats &&
+      g.bots.every((b, i) => i === g.hero || isBot(b)) &&
+      g.setup.holes.every((h, i) => h !== null || last.folded[i]) &&
+      isMode(g.mode) &&
+      Number.isInteger(g.given) &&
+      (g.from === undefined ||
+        (typeof g.from.title === 'string' && typeof g.from.path === 'string'));
+    return ok ? { game: g, over: last.status === 'complete' } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Derniers réglages de table. Chaque valeur inattendue est remplacée. */
+export function readOptions(x: unknown): TableOptions {
+  const o = { ...DEFAULTS, ...(x as Partial<TableOptions> | undefined) };
+  const seated = Array.isArray(o.opponents) && o.opponents.length >= 1 && o.opponents.length <= 5;
+  return {
+    opponents: seated && o.opponents.every(isBot) ? o.opponents : DEFAULTS.opponents,
+    stack: STACKS.includes(o.stack) ? o.stack : DEFAULTS.stack,
+    mode: isMode(o.mode) ? o.mode : DEFAULTS.mode,
+    fast: Boolean(o.fast),
+  };
+}
+
+const same = (a: Action, b: Action | undefined) =>
+  b !== undefined && a.type === b.type && ('to' in a ? a.to : 0) === ('to' in b ? b.to : 0);
+/** Vrai si `other`, venu d'un autre onglet, n'est pas un simple début de `mine`. */
+export const movedOn = (other: readonly Action[], mine: readonly Action[]): boolean =>
+  !other.every((a, i) => same(a, mine[i]));

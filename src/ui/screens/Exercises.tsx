@@ -22,6 +22,7 @@ import {
 } from '../../training/bank.ts';
 import { QUESTION_KINDS } from '../../training/question.ts';
 import { PROVISIONAL_COUNT } from '../../training/rating.ts';
+import { bestRush } from '../../training/stats.ts';
 import type { ScreenProps } from '../App.tsx';
 import { now } from '../clock.ts';
 import { ErrorNote, Page } from '../components/Page.tsx';
@@ -117,10 +118,20 @@ function Hub() {
   const total = useData('reviews', countReviews);
   const rushes = useData('rushes', allRushes);
   const sets = useData('sets', () => searchItems('sets', { limit: 20 }));
-  const best = Math.max(0, ...(rushes.data ?? []).map((r) => r.correct));
+  const best = bestRush(rushes.data ?? []);
   const spots = allSpots();
   return (
     <Page title={t('Exercices')}>
+      {rating.error && (
+        <ErrorNote>
+          {t(
+            'Vos données locales sont inaccessibles : les réponses ne seront pas enregistrées. {e}',
+            {
+              e: rating.error,
+            },
+          )}
+        </ErrorNote>
+      )}
       <ul className="portes">
         <li className="porte porte-forte">
           <h2>
@@ -372,7 +383,8 @@ function Builder() {
 }
 
 const ARCHIVE_DAYS = 14;
-const dayDate = (day: number) => date(day * 86_400_000 + new Date().getTimezoneOffset() * 60_000);
+/** Un défi porte un jour de calendrier, pas un instant : aucun fuseau n'intervient. */
+const dayDate = (day: number) => date(day * 86_400_000, 'UTC');
 
 function Archive() {
   const attempts = useData('archives', () => recentAttempts(500));

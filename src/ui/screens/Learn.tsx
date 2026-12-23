@@ -373,7 +373,8 @@ function Quiz({ lesson }: { lesson: Lesson }) {
             <section className="correction" data-verdict={passed ? 'best' : 'mistake'}>
               <div role="status">
                 <h2>
-                  {passed ? t('Leçon terminée') : t('Encore un effort')} : {good}/{total}
+                  {passed ? t('Leçon terminée') : t('Encore un effort')}
+                  {'\u00a0:'} {good}/{total}
                 </h2>
               </div>
               <p>

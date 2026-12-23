@@ -1,8 +1,9 @@
 import { CONCEPTS } from '../domain/scenario.ts';
-import { validateRecord } from '../domain/record.ts';
+import { RECORD_ID, validateRecord } from '../domain/record.ts';
 import { parseRange } from '../strategy/ranges.ts';
 import { QUESTION_KINDS } from '../training/question.ts';
 import { MODES } from '../training/stats.ts';
+import { MAX_MS } from './repo.ts';
 import { db, DEFAULT_SETTINGS, notifyChange, STORES, type Schema } from './db.ts';
 
 export const BACKUP_FORMAT = 'holdem-solo';
@@ -17,6 +18,13 @@ export interface Backup {
   version: typeof BACKUP_VERSION;
   exportedAt: string;
   data: Data;
+}
+
+/** Sans la clé automatique : elle est propre à une base, et une clé énorme bloquerait les ajouts. */
+function withoutId<T extends { id?: number }>(row: T): T {
+  const copy = { ...row };
+  delete copy.id;
+  return copy;
 }
 
 export async function exportAll(now: Date): Promise<Backup> {
@@ -39,7 +47,18 @@ export async function exportAll(now: Date): Promise<Backup> {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     exportedAt: now.toISOString(),
-    data: { settings, rating, lessons, attempts, reviews, hands, ranges, notes, sets, rushes },
+    data: {
+      settings,
+      rating,
+      lessons,
+      attempts: attempts.map(withoutId),
+      reviews,
+      hands,
+      ranges,
+      notes,
+      sets,
+      rushes: rushes.map(withoutId),
+    },
   };
 }
 
@@ -59,7 +78,7 @@ const oneOf = (list: readonly unknown[]) => (x: unknown) => list.includes(x);
 const orNull = (ok: (x: unknown) => boolean) => (x: unknown) => x === null || ok(x);
 const item = (r: Row) =>
   text(r.id) &&
-  r.id !== '' &&
+  RECORD_ID.test(r.id) &&
   time(r.createdAt) &&
   time(r.updatedAt) &&
   listOf(r.tags, (t) => text(t, 50));
@@ -105,7 +124,7 @@ const CHECKS: Record<Exclude<(typeof STORES)[number], 'kv' | 'hands'>, (r: Row) 
     orNull((x) => between(x, 0, 1e7))(r.stack) &&
     verdict(r.verdict) &&
     between(r.choice, 0, 20) &&
-    between(r.ms, 0, 1e9),
+    between(r.ms, 0, Number.MAX_VALUE),
   reviews: (r) => text(r.questionId) && between(r.box, 0, 10) && time(r.due) && time(r.lastAt),
   ranges: (r) => item(r) && text(r.name) && validRange(r.range) && text(r.notes, 20_000),
   notes: (r) => item(r) && text(r.title) && text(r.body, 100_000),
@@ -148,7 +167,8 @@ export function parseBackup(source: string): Data {
     oneOf(['auto', 'clair', 'sombre'])(s.theme) &&
     oneOf(['quatre', 'deux'])(s.deck) &&
     oneOf(['auto', 'reduit'])(s.motion) &&
-    oneOf(['normal', 'grand'])(s.textSize)
+    oneOf(['normal', 'grand'])(s.textSize) &&
+    oneOf(['actifs', 'inactifs', undefined])(s.shortcuts)
       ? { ...DEFAULT_SETTINGS, ...s }
       : undefined;
   const r = d.rating;
@@ -160,7 +180,20 @@ export function parseBackup(source: string): Data {
     time(r.at)
       ? r
       : undefined;
-  return { ...(d as unknown as Data), hands, settings, rating };
+  if (s !== undefined && !settings) throw new BackupError('Les réglages sont invalides.');
+  if (r !== undefined && !rating) throw new BackupError('La cote est invalide.');
+  const data = d as unknown as Data;
+  const byDate = (a: { at: number }, b: { at: number }) => a.at - b.at;
+  return {
+    ...data,
+    attempts: data.attempts
+      .map((a) => withoutId({ ...a, ms: Math.min(MAX_MS, a.ms) }))
+      .sort(byDate),
+    rushes: data.rushes.map(withoutId).sort(byDate),
+    hands,
+    settings,
+    rating,
+  };
 }
 
 /** Remplace toutes les données par celles du fichier, en une transaction : tout ou rien. */

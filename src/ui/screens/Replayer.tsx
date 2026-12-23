@@ -3,7 +3,7 @@ import { positionOf } from '../../domain/hand.ts';
 import { replay, type HandRecord } from '../../domain/record.ts';
 import { formatHandText } from '../../domain/text.ts';
 import type { DecisionReview, Review } from '../../strategy/review.ts';
-import { deleteItem, newId, saveHand } from '../../storage/repo.ts';
+import { deleteItem, newId, patchItem, saveHand } from '../../storage/repo.ts';
 import { now } from '../clock.ts';
 import { AdvicePanel } from '../components/AdvicePanel.tsx';
 import { Outcome, winnersOf } from '../components/Outcome.tsx';
@@ -12,7 +12,7 @@ import { ActionLog, actionText, PokerTable } from '../components/PokerTable.tsx'
 import { TagsField } from '../components/TagsField.tsx';
 import { compute } from '../compute.ts';
 import { download, fileName } from '../download.ts';
-import { useAsync, useKeys } from '../hooks.ts';
+import { useAsync, useDraft, useKeys } from '../hooks.ts';
 import { plural, t } from '../i18n.ts';
 import { CONCEPT_LABELS, STREET_LABELS, VERDICT_LABELS } from '../labels.ts';
 import { lessonTitle } from '../../content/titles.ts';
@@ -154,7 +154,8 @@ export function Replayer({ record, initialStep, comments, path }: Props) {
         {decision && (
           <section aria-label={t('Revue de la décision')}>
             <h2>
-              {STREET_LABELS[decision.street]} : {VERDICT_LABELS[decision.verdict].toLowerCase()}
+              {STREET_LABELS[decision.street]}
+              {'\u00a0:'} {VERDICT_LABELS[decision.verdict].toLowerCase()}
             </h2>
             {decision.sizing && <p>{decision.sizing}</p>}
             <AdvicePanel advice={decision.advice} state={state} played={decision.played} />
@@ -200,7 +201,8 @@ function Summary({
       ) : (
         <>
           <p>
-            {plural(review.decisions.length, '{n} décision relue', '{n} décisions relues')} :{' '}
+            {plural(review.decisions.length, '{n} décision relue', '{n} décisions relues')}
+            {'\u00a0:'}{' '}
             {[
               plural(review.counts.best, '{n} recommandée', '{n} recommandées'),
               plural(review.counts.ok, '{n} acceptable', '{n} acceptables'),
@@ -217,7 +219,8 @@ function Summary({
                   onClick={() => go(d.index)}
                 >
                   <span>
-                    {STREET_LABELS[d.street]} : {labelOf(d)}
+                    {STREET_LABELS[d.street]}
+                    {'\u00a0:'} {labelOf(d)}
                   </span>
                   <span className="ligne-verdict">{VERDICT_LABELS[d.verdict]}</span>
                 </button>
@@ -244,13 +247,15 @@ function Summary({
 }
 
 function Meta({ record }: { record: HandRecord }) {
-  const [notes, setNotes] = useState(record.notes);
+  const notes = useDraft(`main-${record.id}`, record.notes);
+  const [copying, setCopying] = useState(false);
   const [message, setMessage] = useState('');
   const [asking, setAsking] = useState(false);
   const saved = record.source !== 'example';
   const store = async (patch: Partial<HandRecord>, done: string) => {
     try {
-      await saveHand({ ...record, notes, ...patch }, now());
+      await patchItem('hands', record.id, { ...patch, updatedAt: now() });
+      if (patch.notes !== undefined) notes.keep(patch.notes);
       setMessage(done);
     } catch (e) {
       setMessage(t('Enregistrement impossible. {e}', { e: (e as Error).message }));
@@ -265,16 +270,23 @@ function Meta({ record }: { record: HandRecord }) {
           <button
             type="button"
             className="bouton bouton-clair"
+            disabled={copying}
             onClick={() => {
               const id = newId();
-              void saveHand({ ...record, id, source: 'manual', createdAt: now() }, now()).then(() =>
-                navigate(`/analyser/main/${id}`),
+              setCopying(true);
+              void saveHand({ ...record, id, source: 'manual', createdAt: now() }, now()).then(
+                () => navigate(`/analyser/main/${id}`),
+                (e: Error) => {
+                  setCopying(false);
+                  setMessage(t('Enregistrement impossible. {e}', { e: e.message }));
+                },
               );
             }}
           >
             {t('Copier dans mes mains')}
           </button>
         </div>
+        <p role="status">{message}</p>
       </section>
     );
   return (
@@ -285,9 +297,9 @@ function Meta({ record }: { record: HandRecord }) {
         <textarea
           rows={4}
           maxLength={20_000}
-          value={notes}
+          value={notes.value}
           onChange={(e) => {
-            setNotes(e.target.value);
+            notes.set(e.target.value);
             setMessage('');
           }}
         />
@@ -300,8 +312,8 @@ function Meta({ record }: { record: HandRecord }) {
         <button
           type="button"
           className="bouton"
-          disabled={notes === record.notes}
-          onClick={() => void store({}, t('Notes enregistrées.'))}
+          disabled={!notes.dirty}
+          onClick={() => void store({ notes: notes.value }, t('Notes enregistrées.'))}
         >
           {t('Enregistrer les notes')}
         </button>
@@ -311,7 +323,7 @@ function Meta({ record }: { record: HandRecord }) {
           onClick={() =>
             download(
               fileName(record.title, 'txt'),
-              formatHandText({ ...record, notes }),
+              formatHandText({ ...record, notes: notes.value }),
               'text/plain',
             )
           }

@@ -5,13 +5,19 @@ import { getSettings, saveSettings } from '../../storage/repo.ts';
 import { now } from '../clock.ts';
 import { Cards } from '../components/Card.tsx';
 import { ConfirmButton } from '../components/ConfirmButton.tsx';
-import { ErrorNote, Loading, Page } from '../components/Page.tsx';
+import { ErrorNote, LoadError, Loading, Page } from '../components/Page.tsx';
 import { download } from '../download.ts';
 import { useData } from '../hooks.ts';
 import { plural, t } from '../i18n.ts';
 
 type Choice<K extends keyof Settings> = [K, string, [Settings[K], string][]];
-const CHOICES: [Choice<'theme'>, Choice<'textSize'>, Choice<'deck'>, Choice<'motion'>] = [
+const CHOICES: [
+  Choice<'theme'>,
+  Choice<'textSize'>,
+  Choice<'deck'>,
+  Choice<'motion'>,
+  Choice<'shortcuts'>,
+] = [
   [
     'theme',
     t('Thème'),
@@ -45,12 +51,20 @@ const CHOICES: [Choice<'theme'>, Choice<'textSize'>, Choice<'deck'>, Choice<'mot
       ['reduit', t('Réduites')],
     ],
   ],
+  [
+    'shortcuts',
+    t('Raccourcis d’une touche'),
+    [
+      ['actifs', t('Activés : F, C, R, N et 1 à 9')],
+      ['inactifs', t('Désactivés')],
+    ],
+  ],
 ];
 
 export function SettingsScreen() {
   const { data, error } = useData('settings', getSettings);
   const [failure, setFailure] = useState('');
-  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (error) return <LoadError detail={error} />;
   if (!data) return <Loading />;
   return (
     <Page title={t('Paramètres')}>

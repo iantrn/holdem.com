@@ -4,10 +4,11 @@ import { positionOf } from '../../domain/hand.ts';
 import { validateRecord, type HandRecord } from '../../domain/record.ts';
 import { parseHandText, splitHands, TEXT_EXAMPLE } from '../../domain/text.ts';
 import { getItem, newId, saveHand, searchItems } from '../../storage/repo.ts';
+import { BACKUP_FORMAT } from '../../storage/backup.ts';
 import type { ScreenProps } from '../App.tsx';
 import { now } from '../clock.ts';
 import { Cards } from '../components/Card.tsx';
-import { ErrorNote, Loading, Page } from '../components/Page.tsx';
+import { ErrorNote, LoadError, Loading, Page } from '../components/Page.tsx';
 import { useData } from '../hooks.ts';
 import { date, plural, t } from '../i18n.ts';
 import { href, navigate } from '../router.ts';
@@ -160,7 +161,7 @@ function View({
 
 function Saved({ id, step, variant }: { id: string; step: number; variant: boolean }) {
   const { data, error } = useData(`main-${id}`, async () => ({ hand: await getItem('hands', id) }));
-  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (error) return <LoadError detail={error} />;
   if (!data) return <Loading />;
   if (!data.hand) return <Missing />;
   return <View record={data.hand} step={step} variant={variant} path={`/analyser/main/${id}`} />;
@@ -202,7 +203,11 @@ export function readHands(source: string, at: number): HandRecord[] {
     } catch (e) {
       throw new Error(t('Fichier JSON illisible.'), { cause: e });
     }
+    // D'un export complet, seules les mains sont reprises.
+    const full = data as { format?: unknown; data?: { hands?: unknown } } | null;
+    if (full?.format === BACKUP_FORMAT) data = full.data?.hands;
     const list: unknown[] = Array.isArray(data) ? data : [data];
+    if (!list.length) throw new Error(t('Ce fichier ne contient aucune main.'));
     // Nouvel identifiant : un import n'écrase jamais une main existante.
     return list.map((x) => ({ ...validateRecord(x), id: newId() }));
   }
@@ -260,7 +265,12 @@ function Import() {
       >
         <label>
           {t('Texte de la main')}
-          <textarea rows={12} value={text} onChange={(e) => setText(e.target.value)} />
+          <textarea
+            rows={12}
+            maxLength={MAX_FILE}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
         </label>
         <label>
           {t('Ou un fichier .txt ou .json')}
@@ -302,7 +312,7 @@ function Import() {
         <h2>{t('Le format')}</h2>
         <p>
           {t(
-            'Une information par ligne. Seuls ce format et les fichiers exportés par l’application sont lus : les historiques des sites de poker ne le sont pas.',
+            'Une information par ligne. Seuls ce format et les fichiers exportés par l’application sont lus : les historiques des sites de poker ne le sont pas. D’un export complet, seules les mains sont ajoutées ; pour tout restaurer, passez par les Paramètres.',
           )}
         </p>
         <pre className="format">{TEXT_EXAMPLE}</pre>

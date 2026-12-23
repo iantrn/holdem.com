@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { cardsToString } from '../../src/domain/cards.ts';
 import { applyAction, legalActions, positionOf, startHand } from '../../src/domain/hand.ts';
-import { actionsOf, fromConfig, replay } from '../../src/domain/record.ts';
+import { actionsOf, fromConfig, replay, validateRecord } from '../../src/domain/record.ts';
 import { rngFrom, shuffle } from '../../src/domain/rng.ts';
-import { formatHandText, parseHandText, splitHands, TEXT_EXAMPLE } from '../../src/domain/text.ts';
+import {
+  formatHandText,
+  joinHands,
+  parseHandText,
+  splitHands,
+  TEXT_EXAMPLE,
+} from '../../src/domain/text.ts';
 import { EXAMPLES } from '../../src/content/examples.ts';
 import { reviewHand } from '../../src/strategy/review.ts';
 
@@ -74,6 +80,57 @@ describe('format texte des mains', () => {
       expect(net(end)).toEqual(net(s));
       expect(cardsToString(end.config.runout)).toBe(setup.board);
     }
+  });
+});
+
+describe('allers-retours', () => {
+  it('plusieurs mains exportées se relisent, même avec des notes trompeuses', () => {
+    const hand = { ...parseHandText(TEXT_EXAMPLE), notes: 'avant\n---\nActions : rien\naprès' };
+    const parts = splitHands(joinHands([formatHandText(hand), formatHandText(hand)]));
+    expect(parts).toHaveLength(2);
+    for (const p of parts) {
+      expect(parseHandText(p).actions).toEqual(hand.actions);
+      expect(parseHandText(p).notes).toContain('après');
+    }
+  });
+  it('un très long texte blanc est lu sans délai', () => {
+    const start = performance.now();
+    expect(splitHands(' '.repeat(1_000_000) + 'x')).toEqual(['x']);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+  const record = (unit: number, id = 'x') => ({
+    schema: 1,
+    id,
+    createdAt: 1,
+    source: 'import',
+    title: '',
+    hero: 0,
+    names: ['A', 'B'],
+    setup: {
+      button: 0,
+      smallBlind: unit / 2,
+      bigBlind: unit,
+      stacks: [100 * unit, 100 * unit],
+      holes: ['AsKd', null],
+      board: '',
+    },
+    actions: [{ type: 'raise', to: 2.5 * unit }, { type: 'fold' }],
+    tags: [],
+    notes: '',
+  });
+  it('des blindes 1/2 sont converties en grosses blindes', () => {
+    const { setup, actions } = validateRecord(record(2));
+    expect(setup).toMatchObject({ smallBlind: 50, bigBlind: 100, stacks: [10_000, 10_000] });
+    expect(actions[0]).toEqual({ type: 'raise', to: 250 });
+  });
+  it('refuse une unité impossible à convertir ou un identifiant qui casse l’adresse', () => {
+    expect(() =>
+      validateRecord({ ...record(100), setup: { ...record(100).setup, bigBlind: 0 } }),
+    ).toThrow();
+    const odd = record(7);
+    odd.setup.stacks = [100, 100];
+    expect(() => validateRecord(odd)).toThrow(/convertir/);
+    expect(() => validateRecord(record(100, 'a/b?c#d'))).toThrow(/Identifiant/);
   });
 });
 

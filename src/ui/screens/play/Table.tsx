@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Advice } from '../../../strategy/advice.ts';
-import { BOTS, type BotId } from '../../../strategy/bots.ts';
+import { BOTS } from '../../../strategy/bots.ts';
 import {
   legalActions,
   positionOf,
@@ -20,32 +20,34 @@ import { ErrorNote, Page } from '../../components/Page.tsx';
 import { ActionLog, actionText, PokerTable } from '../../components/PokerTable.tsx';
 import { compute } from '../../compute.ts';
 import { useAsync, useKeys } from '../../hooks.ts';
-import { t } from '../../i18n.ts';
-import { VERDICT_LABELS } from '../../labels.ts';
+import { num, t } from '../../i18n.ts';
+import { BASIS_LABELS, VERDICT_LABELS } from '../../labels.ts';
 import { href, navigate } from '../../router.ts';
-
-/** Main en cours. Seules cette main et ses cartes sont gardées, jamais un résultat cumulé. */
-export interface Game {
-  /** Nom de la main et source d'aléa des bots. Sans lien avec le tirage des cartes. */
-  seed: string;
-  setup: HandSetup;
-  actions: Action[];
-  /** Actions déjà jouées au départ, quand la main reprend une situation. */
-  given: number;
-  hero: number;
-  /** Profil par place, null pour le héros. */
-  bots: (BotId | null)[];
-  mode: 'guide' | 'defi';
-  fast: boolean;
-  from?: { title: string; path: string };
-}
+import { movedOn, type Game } from './game.ts';
 
 interface Feedback {
   action: Action;
   verdict: Verdict;
   why: string;
   sizing: string | null;
+  advice: Advice;
 }
+
+/** Délai sous lequel une deuxième décision est prise pour un double clic. */
+const DOUBLE_CLICK = 300;
+
+/** L'erreur du calcul s'affiche déjà avec l'indice. */
+const ignore = () => undefined;
+
+const equityNote = ({ equity }: Advice): string =>
+  !equity
+    ? ''
+    : equity.method === 'exact'
+      ? t('Équité exacte, mais contre une range supposée.')
+      : t('Équité estimée sur {n} tirages, ± {x} points, contre des ranges supposées.', {
+          n: num(equity.trials),
+          x: num(equity.margin * 100, 1),
+        });
 
 /** Ce que voit une place, prêt à être envoyé au calcul. */
 const masked = (state: HandState): HandSetup => fromConfig(viewFor(state, state.toAct).config);
@@ -64,9 +66,23 @@ export function Table({
   const { setup, hero, bots, mode, seed } = game;
   const [actions, setActions] = useState(game.actions);
   const [error, setError] = useState('');
+  /** Message du calcul qui a échoué pendant le tour d'un bot. */
+  const [stuck, setStuck] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [saving, setSaving] = useState(false);
   const [hint, setHint] = useState(false);
   const [reveal, setReveal] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>();
+  // Même main dans un autre onglet : suivre celui qui a joué.
+  const [seen, setSeen] = useState(game.actions);
+  if (seen !== game.actions) {
+    setSeen(game.actions);
+    if (movedOn(game.actions, actions)) {
+      setActions(game.actions);
+      setFeedback(undefined);
+      setHint(false);
+    }
+  }
   const states = replay(setup, actions);
   const state = states[states.length - 1];
   const step = actions.length;
@@ -109,12 +125,12 @@ export function Table({
       wait,
     ]).then(
       ([action]) => alive && latest.current.play(action),
-      (e: Error) => alive && setError(e.message),
+      (e: Error) => alive && setStuck(e.message),
     );
     return () => {
       alive = false;
     };
-  }, [botTurn, delay, bots, seed]);
+  }, [botTurn, delay, bots, seed, attempt]);
 
   const guided = mode === 'guide';
   const asked = useRef<Promise<Advice>>(undefined);
@@ -127,14 +143,26 @@ export function Table({
     return asked.current;
   });
 
+  // Le bouton utilisé disparaît avec la décision : le focus passe à ce qui le remplace.
+  const acted = useRef(-Infinity);
+  const bar = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (acted.current < 0 || document.activeElement !== document.body) return;
+    (bar.current ?? end.current)?.focus({ preventScroll: true });
+  }, [step, myTurn, done]);
+
   const act = (action: Action) => {
+    const at = performance.now();
+    if (at - acted.current < DOUBLE_CLICK) return;
+    acted.current = at;
     setFeedback(undefined);
     // L'avis peut arriver après une action rapide : il s'affiche dès qu'il est prêt.
     if (guided)
       void asked.current?.then((a) => {
         const verdict = judge(state, action, a);
-        if (verdict) setFeedback({ action, ...verdict });
-      });
+        if (verdict) setFeedback({ action, ...verdict, advice: a });
+      }, ignore);
     play(action);
   };
 
@@ -147,6 +175,7 @@ export function Table({
   const last = step > game.given ? state.log.at(-1) : undefined;
 
   const save = async () => {
+    setSaving(true);
     const at = now();
     const id = newId();
     try {
@@ -170,6 +199,7 @@ export function Table({
       );
       navigate(`/analyser/main/${id}`);
     } catch (e) {
+      setSaving(false);
       setError(t('Enregistrement impossible. {e}', { e: (e as Error).message }));
     }
   };
@@ -206,15 +236,42 @@ export function Table({
               ''
             ) : myTurn ? (
               <strong>{t('À vous de parler.')}</strong>
+            ) : stuck ? (
+              ''
             ) : (
               t('Un bot réfléchit…')
             )}
           </p>
+          {stuck && (
+            <>
+              <ErrorNote>{t('Le bot n’a pas pu jouer. {e}', { e: stuck })}</ErrorNote>
+              <div className="actions">
+                <button
+                  type="button"
+                  className="bouton"
+                  onClick={() => {
+                    setStuck('');
+                    setAttempt((n) => n + 1);
+                  }}
+                >
+                  {t('Réessayer')}
+                </button>
+              </div>
+            </>
+          )}
           {error && <ErrorNote>{error}</ErrorNote>}
-          {myTurn && <ActionBar key={step} state={state} legal={legal} onAction={act} keys />}
+          {myTurn && (
+            <ActionBar key={step} state={state} legal={legal} onAction={act} keys ref={bar} />
+          )}
           <Outcome state={state} hero={hero} nameOf={full} />
           {done && (
-            <div className="actions">
+            <div
+              className="actions"
+              role="group"
+              aria-label={t('Après la main')}
+              ref={end}
+              tabIndex={-1}
+            >
               {onNext ? (
                 <button type="button" className="bouton" onClick={onNext}>
                   {t('Main suivante')}
@@ -224,7 +281,12 @@ export function Table({
                   {t('Revenir à la situation')}
                 </a>
               )}
-              <button type="button" className="bouton bouton-clair" onClick={() => void save()}>
+              <button
+                type="button"
+                className="bouton bouton-clair"
+                disabled={saving}
+                onClick={() => void save()}
+              >
                 {t('Enregistrer et relire')}
               </button>
               <button
@@ -255,11 +317,15 @@ export function Table({
           {guided && feedback && (
             <section className="avis" data-verdict={feedback.verdict} aria-live="polite">
               <h2>
-                {LINE_LABELS[feedback.action.type]} :{' '}
-                {VERDICT_LABELS[feedback.verdict].toLowerCase()}
+                {LINE_LABELS[feedback.action.type]}
+                {'\u00a0:'} {VERDICT_LABELS[feedback.verdict].toLowerCase()}
               </h2>
               <p>{feedback.why}</p>
               {feedback.sizing && <p>{feedback.sizing}</p>}
+              <p className="nature">
+                <strong>{BASIS_LABELS[feedback.advice.basis].name}.</strong>{' '}
+                {equityNote(feedback.advice)}
+              </p>
             </section>
           )}
           {guided && myTurn && (

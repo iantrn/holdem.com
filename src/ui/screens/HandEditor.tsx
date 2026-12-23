@@ -103,6 +103,7 @@ export function HandEditor({ from, step = 0 }: { from?: HandRecord; step?: numbe
   const [draft, setDraft] = useState(() => draftFrom(from));
   const [actions, setActions] = useState<Action[]>(() => from?.actions.slice(0, step) ?? []);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   const patch = (p: Partial<Draft>) => setDraft((d) => ({ ...d, ...p }));
 
   let setup: HandSetup | null = null;
@@ -137,7 +138,8 @@ export function HandEditor({ from, step = 0 }: { from?: HandRecord; step?: numbe
   );
 
   const save = async () => {
-    if (!setup) return;
+    if (!setup || saving) return;
+    setSaving(true);
     setError('');
     try {
       const at = now();
@@ -158,6 +160,7 @@ export function HandEditor({ from, step = 0 }: { from?: HandRecord; step?: numbe
       await saveHand(record, at);
       navigate(`/analyser/main/${record.id}`);
     } catch (e) {
+      setSaving(false);
       setError((e as Error).message);
     }
   };
@@ -285,7 +288,7 @@ export function HandEditor({ from, step = 0 }: { from?: HandRecord; step?: numbe
           <button
             type="button"
             className="bouton"
-            disabled={!setup || !kept.length || !setup.holes[draft.hero]}
+            disabled={saving || !setup || !kept.length || !setup.holes[draft.hero]}
             onClick={() => void save()}
           >
             {t('Enregistrer et relire')}

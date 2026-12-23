@@ -9,7 +9,14 @@ import {
   type Range,
 } from '../../../strategy/ranges.ts';
 import type { SavedRange } from '../../../storage/db.ts';
-import { deleteItem, getItem, newId, putItem, searchItems } from '../../../storage/repo.ts';
+import {
+  deleteItem,
+  getItem,
+  newId,
+  patchItem,
+  putItem,
+  searchItems,
+} from '../../../storage/repo.ts';
 import { now } from '../../clock.ts';
 import { ErrorNote, Loading } from '../../components/Page.tsx';
 import { RangeGrid, RangeLegend, type RangeLayer } from '../../components/RangeGrid.tsx';
@@ -223,8 +230,9 @@ function Editor({
           <TagsField
             tags={saved.tags}
             onSave={(tags) =>
-              void putItem('ranges', { ...saved, tags, updatedAt: now() }).then(() =>
-                setMessage(t('Étiquettes enregistrées.')),
+              void patchItem('ranges', saved.id, { tags, updatedAt: now() }).then(
+                () => setMessage(t('Étiquettes enregistrées.')),
+                (e: Error) => setMessage(e.message),
               )
             }
           />

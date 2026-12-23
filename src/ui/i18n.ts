@@ -44,10 +44,11 @@ export function bb(amount: number): string {
   return `${num(amount / 100, 2)} bb`;
 }
 
-export function date(ms: number): string {
+export function date(ms: number, timeZone?: string): string {
   return new Date(ms).toLocaleDateString(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+    timeZone,
   });
 }

@@ -155,12 +155,15 @@ function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw new RecordError(message);
 }
 
+/** Un identifiant sert aussi d'adresse : ni barre oblique, ni point d'interrogation, ni dièse. */
+export const RECORD_ID = /^[\w:.-]{1,100}$/;
+
 /** Valide une main venant de l'extérieur : forme, cartes, et actions rejouées dans le moteur. */
 export function validateRecord(x: unknown): HandRecord {
   check(isObject(x), 'Main illisible');
   check(x.schema === RECORD_SCHEMA, 'Version de main non prise en charge');
   const text = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max;
-  check(text(x.id, 100) && x.id, 'Identifiant manquant');
+  check(text(x.id, 100) && RECORD_ID.test(x.id), 'Identifiant invalide');
   check(typeof x.createdAt === 'number' && Math.abs(x.createdAt) <= 8.64e15, 'Date invalide');
   check(['bot', 'manual', 'import', 'example'].includes(x.source as string), 'Origine inconnue');
   check(text(x.title, 200), 'Titre invalide');
@@ -189,20 +192,30 @@ export function validateRecord(x: unknown): HandRecord {
     'Place du héros invalide',
   );
   check(dense(x.actions) && x.actions.length <= 400, 'Actions invalides');
+  // Tout l'affichage compte en centièmes de grosse blinde : les autres unités sont converties.
+  const unit = s.bigBlind as number;
+  const money = (v: number): number => {
+    const scaled = (v * 100) / unit;
+    check(
+      unit > 0 && Number.isInteger(scaled),
+      'Montants impossibles à convertir en grosses blindes',
+    );
+    return scaled;
+  };
   const actions = x.actions.map((a, i): Action => {
     check(isObject(a), `Action ${i + 1} illisible`);
     if (a.type === 'bet' || a.type === 'raise') {
       check(typeof a.to === 'number', `Action ${i + 1} : montant manquant`);
-      return { type: a.type, to: a.to };
+      return { type: a.type, to: money(a.to) };
     }
     check(a.type === 'fold' || a.type === 'check' || a.type === 'call', `Action ${i + 1} inconnue`);
     return { type: a.type };
   });
   const setup: HandSetup = {
     button: s.button as number,
-    smallBlind: s.smallBlind as number,
-    bigBlind: s.bigBlind as number,
-    stacks: [...s.stacks],
+    smallBlind: money(s.smallBlind as number),
+    bigBlind: 100,
+    stacks: s.stacks.map(money),
     holes: [...s.holes],
     board: s.board,
   };

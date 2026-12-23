@@ -8,6 +8,7 @@ import {
   searchItems,
 } from '../../storage/repo.ts';
 import { dailyQuestion, dayNumber } from '../../training/bank.ts';
+import { PROVISIONAL_COUNT } from '../../training/rating.ts';
 import { tally, weakConcepts } from '../../training/stats.ts';
 import { now } from '../clock.ts';
 import { ErrorNote, Page } from '../components/Page.tsx';
@@ -128,7 +129,7 @@ export function Home() {
               <dd>{rateText(tally(data.attempts))}</dd>
             </div>
             <div>
-              <dt>{t('Cote')}</dt>
+              <dt>{data.rating.count < PROVISIONAL_COUNT ? t('Cote provisoire') : t('Cote')}</dt>
               <dd>
                 {num(data.rating.value)} ± {num(1.96 * data.rating.deviation)}
               </dd>

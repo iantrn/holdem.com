@@ -8,29 +8,16 @@ import { BOT_IDS, type BotId } from '../../strategy/bots.ts';
 import { getItem, getValue, setValue } from '../../storage/repo.ts';
 import type { ScreenProps } from '../App.tsx';
 import { randomRng, randomSeed } from '../clock.ts';
-import { ErrorNote, Loading, Page } from '../components/Page.tsx';
+import { ErrorNote, LoadError, Loading, Page } from '../components/Page.tsx';
 import { compute } from '../compute.ts';
 import { useData } from '../hooks.ts';
 import { t } from '../i18n.ts';
-import { navigate } from '../router.ts';
+import { href, navigate } from '../router.ts';
 import '../styles/play.css';
 import { BotCards, BotSelect } from './play/Bots.tsx';
-import { Table, type Game } from './play/Table.tsx';
+import { readGame, readOptions, STACKS, type Game, type TableOptions } from './play/game.ts';
+import { Table } from './play/Table.tsx';
 
-export interface TableOptions {
-  opponents: BotId[];
-  /** Tapis de départ de chaque main, en bb. */
-  stack: number;
-  mode: Game['mode'];
-  fast: boolean;
-}
-const DEFAULTS: TableOptions = {
-  opponents: ['equilibre', 'prudent', 'payeur', 'agressif', 'debutant'],
-  stack: 100,
-  mode: 'guide',
-  fast: false,
-};
-const STACKS = [10, 20, 50, 100, 200];
 const GAME = 'partie';
 const OPTIONS = 'table';
 
@@ -58,14 +45,20 @@ function newGame(o: TableOptions, previous?: Game): Game {
 export function Play({ location }: ScreenProps) {
   const { query } = location;
   const from = ['spot', 'main', 'exemple'].some((k) => query.has(k));
-  const { data, error } = useData('partie', async () => ({
-    game: await getValue<Game>(GAME),
-    options: { ...DEFAULTS, ...(await getValue<TableOptions>(OPTIONS)) },
-  }));
-  if (error) return <ErrorNote>{error}</ErrorNote>;
+  const { data, error } = useData('partie', async () => {
+    const stored = await getValue<unknown>(GAME);
+    const current = readGame(stored);
+    if (stored !== undefined && !current) await setValue(GAME, undefined);
+    return { current, options: readOptions(await getValue<unknown>(OPTIONS)) };
+  });
+  if (error) return <LoadError detail={error} />;
   if (!data) return <Loading />;
-  const { game, options } = data;
-  if (from) return <FromSpot query={query} options={options} />;
+  const { current, options } = data;
+  const game = current?.game;
+  if (from)
+    return (
+      <FromSpot query={query} options={options} busy={current !== undefined && !current.over} />
+    );
   if (game)
     return (
       <Table
@@ -233,14 +226,22 @@ async function loadSource(query: URLSearchParams): Promise<Source | null> {
   };
 }
 
-function FromSpot({ query, options: initial }: { query: URLSearchParams; options: TableOptions }) {
+function FromSpot({
+  query,
+  options: initial,
+  busy,
+}: {
+  query: URLSearchParams;
+  options: TableOptions;
+  busy: boolean;
+}) {
   const { data, error } = useData(`depuis-${query.toString()}`, async () => ({
     source: await loadSource(query),
   }));
   const [options, setOptions] = useState(initial);
   const [bot, setBot] = useState<BotId>('equilibre');
   const [failure, setFailure] = useState('');
-  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (error) return <LoadError detail={error} />;
   if (!data) return <Loading />;
   const { source } = data;
   if (!source)
@@ -296,6 +297,12 @@ function FromSpot({ query, options: initial }: { query: URLSearchParams; options
         </p>
         <BotSelect label={t('Style des adversaires')} value={bot} onChange={setBot} />
         <ModeFields options={options} patch={(p) => setOptions((o) => ({ ...o, ...p }))} />
+        {busy && (
+          <p className="note">
+            {t('Vous avez une main en cours.')} <a href={href('/jouer')}>{t('La reprendre')}</a>{' '}
+            {t('ou commencer ici, ce qui l’abandonne.')}
+          </p>
+        )}
         {failure && <ErrorNote>{failure}</ErrorNote>}
         <div className="actions">
           <button type="submit" className="bouton">

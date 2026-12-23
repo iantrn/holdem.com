@@ -1,9 +1,10 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
+import { openDB } from 'idb';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { HandRecord } from '../../src/domain/record.ts';
 import { eraseAll, exportAll, importAll, parseBackup } from '../../src/storage/backup.ts';
-import { closeDb, DEFAULT_SETTINGS } from '../../src/storage/db.ts';
+import { closeDb, DB_NAME, DEFAULT_SETTINGS } from '../../src/storage/db.ts';
 import {
   addRush,
   allLessonProgress,
@@ -11,7 +12,9 @@ import {
   countItems,
   dueReviews,
   getRating,
+  getItem,
   getSettings,
+  patchItem,
   putItem,
   recentAttempts,
   recordAttempt,
@@ -65,6 +68,36 @@ describe('réponses, cote et révisions', () => {
     expect(await dueReviews(1000 + 2 * DAY)).toEqual([]);
     expect((await recentAttempts(10)).map((a) => a.verdict)).toEqual(['best', 'mistake']);
   });
+
+  it('refaire une question déjà vue ne change pas la cote, quel que soit le mode', async () => {
+    const q = generateQuestion('cote', 'x');
+    const best = q.choices.findIndex((c) => c.verdict === 'best');
+    const first = await recordAttempt(q, { choice: best, mode: 'defi', ms: 5, at: 1 });
+    expect(first.known).toBe(false);
+    const again = await recordAttempt(q, { choice: best, mode: 'defi', ms: 5, at: 2 });
+    expect(again.known).toBe(true);
+    expect(await getRating()).toEqual(first.after);
+  });
+
+  it('ouvre une base de la version 1 et garde ses réponses', async () => {
+    const old = await openDB(DB_NAME, 1, {
+      upgrade(d) {
+        d.createObjectStore('kv');
+        for (const s of ['lessons', 'hands', 'ranges', 'notes', 'sets', 'rushes', 'reviews'])
+          d.createObjectStore(s, { keyPath: s === 'reviews' ? 'questionId' : 'id' });
+        d.createObjectStore('attempts', { keyPath: 'id', autoIncrement: true }).createIndex(
+          'at',
+          'at',
+        );
+      },
+    });
+    const q = generateQuestion('cote', 'x');
+    await old.add('attempts', { at: 1, questionId: q.id });
+    old.close();
+    const r = await recordAttempt(q, { choice: 0, mode: 'theme', ms: 5, at: 2 });
+    expect(r.known).toBe(true);
+    expect(await recentAttempts(10)).toHaveLength(2);
+  });
 });
 
 describe('progression et réglages', () => {
@@ -105,6 +138,19 @@ describe('bibliothèque', () => {
   });
 });
 
+describe('modification partielle', () => {
+  it('garde ce qu’un autre onglet a écrit entre-temps', async () => {
+    await saveHand(hand(1), 1);
+    await patchItem('hands', 'h1', { notes: 'écrit dans l’onglet A' });
+    await patchItem('hands', 'h1', { tags: ['onglet B'] });
+    expect(await getItem('hands', 'h1')).toMatchObject({
+      notes: 'écrit dans l’onglet A',
+      tags: ['onglet B'],
+    });
+    await expect(patchItem('hands', 'absente', { tags: [] })).rejects.toThrow(/supprimé/);
+  });
+});
+
 describe('export, import et suppression', () => {
   const fill = async () => {
     const q = generateQuestion('outs', 'x');
@@ -130,6 +176,29 @@ describe('export, import et suppression', () => {
     expect(JSON.parse(JSON.stringify(await exportAll(new Date(0))))).toEqual(JSON.parse(text));
   });
 
+  it('une réponse donnée après douze jours reste exportable et importable', async () => {
+    const q = generateQuestion('outs', 'x');
+    await recordAttempt(q, { choice: 0, mode: 'theme', ms: 12 * DAY, at: 1 });
+    const backup = await exportAll(new Date(0));
+    await importAll(JSON.stringify(backup));
+    // Fichiers exportés avant que la durée soit bornée.
+    backup.data.attempts[0].ms = 12 * DAY;
+    await importAll(JSON.stringify(backup));
+    expect((await recentAttempts(1))[0].ms).toBe(1e9);
+  });
+
+  it('une clé énorme dans le fichier n’empêche pas d’enregistrer la suite', async () => {
+    await fill();
+    const backup = await exportAll(new Date(0));
+    backup.data.attempts[0].id = 2 ** 53;
+    backup.data.rushes[0].id = 2 ** 53;
+    await importAll(JSON.stringify(backup));
+    const q = generateQuestion('cote', 'y');
+    await recordAttempt(q, { choice: 0, mode: 'theme', ms: 1, at: 2000 });
+    await addRush({ at: 5, correct: 1, answered: 1 });
+    expect(await recentAttempts(10)).toHaveLength(2);
+  });
+
   it('un fichier invalide ne change rien', async () => {
     await fill();
     const before = await exportAll(new Date(0));
@@ -137,7 +206,13 @@ describe('export, import et suppression', () => {
     bad.data.hands[0].actions = [{ type: 'check' }];
     const wrongRange = structuredClone(before);
     wrongRange.data.ranges[0].range = 'ZZ';
+    const wrongId = structuredClone(before);
+    wrongId.data.notes[0].id = 'a/b?c#d';
+    const wrongSettings = structuredClone(before);
+    wrongSettings.data.settings = { theme: 'rose' };
     for (const text of [
+      JSON.stringify(wrongId),
+      JSON.stringify(wrongSettings),
       'pas du json',
       '{}',
       JSON.stringify({ ...before, version: 9 }),

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Rng } from '../../domain/rng.ts';
 import { addRush, allRushes, recordAttempt } from '../../storage/repo.ts';
+import { bestRush } from '../../training/stats.ts';
 import { rushQuestion } from '../../training/bank.ts';
 import type { Question } from '../../training/question.ts';
 import { now, randomRng } from '../clock.ts';
 import { ErrorNote } from '../components/Page.tsx';
 import { QuestionView } from '../components/QuestionView.tsx';
-import { useData } from '../hooks.ts';
+import { focusOnMount, useData } from '../hooks.ts';
 import { date, plural, t } from '../i18n.ts';
 
 const DURATION = 180_000;
@@ -94,12 +95,14 @@ export function Rush() {
   };
 
   if (!run) {
-    const best = Math.max(0, ...(history.data ?? []).map((h) => h.correct));
+    const best = bestRush(history.data ?? []);
     return (
       <section>
         {finished ? (
           <div role="status">
-            <h2>{finished.reason}</h2>
+            <h2 tabIndex={-1} ref={focusOnMount}>
+              {finished.reason}
+            </h2>
             <p>
               {plural(finished.correct, '{n} bonne réponse', '{n} bonnes réponses')}{' '}
               {plural(finished.answered, 'sur {n} question.', 'sur {n} questions.')}{' '}
@@ -128,7 +131,8 @@ export function Rush() {
                 .reverse()
                 .map((h) => (
                   <li key={h.id}>
-                    {date(h.at)} : {h.correct} / {h.answered}
+                    {date(h.at)}
+                    {'\u00a0:'} {h.correct} / {h.answered}
                   </li>
                 ))}
             </ul>
@@ -150,6 +154,7 @@ export function Rush() {
       <QuestionView
         key={run.question.id}
         question={run.question}
+        takeFocus
         onAnswer={answer}
         after={() => (
           <p className="actions">

@@ -10,12 +10,15 @@ export interface Settings {
   deck: 'quatre' | 'deux';
   motion: 'auto' | 'reduit';
   textSize: 'normal' | 'grand';
+  /** Raccourcis d'une seule touche. Ils gênent la commande vocale : on peut les couper. */
+  shortcuts: 'actifs' | 'inactifs';
 }
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'auto',
   deck: 'quatre',
   motion: 'auto',
   textSize: 'normal',
+  shortcuts: 'actifs',
 };
 
 export interface LessonProgress {
@@ -59,7 +62,7 @@ export type StoredHand = HandRecord & { updatedAt: number };
 export interface Schema extends DBSchema {
   kv: { key: 'settings' | 'rating' | InterfaceKey; value: unknown };
   lessons: { key: string; value: LessonProgress; indexes: { updatedAt: number } };
-  attempts: { key: number; value: Attempt; indexes: { at: number } };
+  attempts: { key: number; value: Attempt; indexes: { at: number; questionId: string } };
   reviews: { key: string; value: ReviewCard; indexes: { due: number } };
   hands: { key: string; value: StoredHand; indexes: { createdAt: number } };
   ranges: { key: string; value: SavedRange; indexes: { createdAt: number } };
@@ -72,7 +75,7 @@ export interface Schema extends DBSchema {
 export type InterfaceKey = 'partie' | 'table';
 
 export const DB_NAME = 'holdem-solo';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 export const STORES = [
   'kv',
   'lessons',
@@ -89,7 +92,7 @@ let connection: Promise<IDBPDatabase<Schema>> | null = null;
 
 export function db(): Promise<IDBPDatabase<Schema>> {
   connection ??= openDB<Schema>(DB_NAME, DB_VERSION, {
-    upgrade(d, oldVersion) {
+    upgrade(d, oldVersion, _newVersion, tx) {
       if (oldVersion < 1) {
         d.createObjectStore('kv');
         d.createObjectStore('lessons', { keyPath: 'id' }).createIndex('updatedAt', 'updatedAt');
@@ -105,6 +108,7 @@ export function db(): Promise<IDBPDatabase<Schema>> {
           'at',
         );
       }
+      if (oldVersion < 2) tx.objectStore('attempts').createIndex('questionId', 'questionId');
     },
     // Un autre onglet passe à une version plus récente : on libère la base au lieu de le bloquer.
     blocking: (_current, _blocked, event) => {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { potTotal, type Action, type HandState, type LegalActions } from '../../domain/hand.ts';
 import { useKeys } from '../hooks.ts';
 import { bb, num, t } from '../i18n.ts';
@@ -10,6 +10,7 @@ interface Props {
   onAction: (action: Action) => void;
   /** Rappels clavier affichés sur les boutons (F, C, R). */
   keys?: boolean;
+  ref?: Ref<HTMLDivElement>;
 }
 
 export interface SizePreset {
@@ -52,7 +53,7 @@ const toText = (amount: number, bigBlind: number) =>
   String(Math.round((100 * amount) / bigBlind) / 100).replace('.', ',');
 
 /** Boutons des actions légales. Monter avec une clé qui change à chaque décision. */
-export function ActionBar({ state, legal, onAction, keys }: Props) {
+export function ActionBar({ state, legal, onAction, keys, ref }: Props) {
   const range = legal.bet ?? legal.raise;
   const presets = sizePresets(state, legal);
   const { bigBlind } = state.config;
@@ -72,7 +73,13 @@ export function ActionBar({ state, legal, onAction, keys }: Props) {
   });
   const hint = (k: string) => keys && <kbd aria-hidden="true">{k}</kbd>;
   return (
-    <div className="barre-actions" role="group" aria-label={t('Actions possibles')}>
+    <div
+      className="barre-actions"
+      role="group"
+      aria-label={t('Actions possibles')}
+      ref={ref}
+      tabIndex={-1}
+    >
       <div className="barre-boutons">
         {legal.canFold && (
           <button

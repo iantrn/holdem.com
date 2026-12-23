@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { positionOf, type Street } from '../../domain/hand.ts';
-import { formatHandText } from '../../domain/text.ts';
+import { formatHandText, joinHands } from '../../domain/text.ts';
 import type { Note } from '../../storage/db.ts';
 import {
   allTags,
   deleteItem,
   getItem,
   newId,
+  patchItem,
   putItem,
   searchItems,
   type LibraryStore,
@@ -17,10 +18,10 @@ import type { ScreenProps } from '../App.tsx';
 import { now } from '../clock.ts';
 import { Cards } from '../components/Card.tsx';
 import { ConfirmButton } from '../components/ConfirmButton.tsx';
-import { ErrorNote, Loading, Page } from '../components/Page.tsx';
+import { ErrorNote, LoadError, Loading, Page } from '../components/Page.tsx';
 import { readTags, TagsField } from '../components/TagsField.tsx';
 import { download } from '../download.ts';
-import { useData } from '../hooks.ts';
+import { useData, useDraft } from '../hooks.ts';
 import { date, plural, t } from '../i18n.ts';
 import { CONCEPT_LABELS, KIND_LABELS, STREET_LABELS } from '../labels.ts';
 import { drillPath } from '../paths.ts';
@@ -150,7 +151,7 @@ function ShelfScreen<S extends LibraryStore>({
   const filtering = text.trim() !== '' || tag !== '';
   const exportAll = async () => {
     const { items } = await searchItems(store, { text, tag, limit: Infinity });
-    download(`holdem-${section}.txt`, items.map(shelf.text).join('\n\n\n') + '\n', 'text/plain');
+    download(`holdem-${section}.txt`, joinHands(items.map(shelf.text)), 'text/plain');
     setMessage(plural(items.length, '{n} élément exporté.', '{n} éléments exportés.'));
   };
   return (
@@ -252,9 +253,9 @@ function ShelfScreen<S extends LibraryStore>({
                   <TagsField
                     tags={x.tags}
                     onSave={(next) =>
-                      void putItem(store, { ...x, tags: next, updatedAt: now() }).catch(
-                        (e: Error) => setMessage(e.message),
-                      )
+                      void patchItem(store, x.id, { tags: next, updatedAt: now() } as Partial<
+                        LibraryTypes[S]
+                      >).catch((e: Error) => setMessage(e.message))
                     }
                   />
                   <ConfirmButton
@@ -293,7 +294,7 @@ function NoteScreen({ id }: { id: string }) {
   const { data, error } = useData(`note-${id}`, async () => ({
     note: id === 'nouvelle' ? null : await getItem('notes', id),
   }));
-  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (error) return <LoadError detail={error} />;
   if (!data) return <Loading />;
   if (data.note === undefined)
     return (
@@ -305,23 +306,28 @@ function NoteScreen({ id }: { id: string }) {
 }
 
 function NoteEditor({ note }: { note: Note | null }) {
-  const [title, setTitle] = useState(note?.title ?? '');
-  const [body, setBody] = useState(note?.body ?? '');
-  const [tags, setTags] = useState(note?.tags.join(', ') ?? '');
+  const draft = `note-${note?.id ?? 'nouvelle'}`;
+  const title = useDraft(`${draft}-titre`, note?.title ?? '');
+  const body = useDraft(`${draft}-texte`, note?.body ?? '');
+  const tags = useDraft(`${draft}-etiquettes`, note?.tags.join(', ') ?? '');
   const [message, setMessage] = useState('');
   const [failure, setFailure] = useState('');
   const save = async () => {
     const at = now();
     try {
       const id = note?.id ?? newId();
+      const list = readTags(tags.value);
       await putItem('notes', {
         id,
-        title: title.trim(),
-        body,
-        tags: readTags(tags),
+        title: title.value.trim(),
+        body: body.value,
+        tags: list,
         createdAt: note?.createdAt ?? at,
         updatedAt: at,
       });
+      title.keep(title.value.trim());
+      body.keep(body.value);
+      tags.keep(list.join(', '));
       setFailure('');
       setMessage(t('Note enregistrée.'));
       if (!note) navigate(`/bibliotheque/notes/${id}`, true);
@@ -347,8 +353,8 @@ function NoteEditor({ note }: { note: Note | null }) {
           <input
             required
             maxLength={200}
-            value={title}
-            onChange={(e) => edit(setTitle)(e.target.value)}
+            value={title.value}
+            onChange={(e) => edit(title.set)(e.target.value)}
           />
         </label>
         <label>
@@ -356,18 +362,25 @@ function NoteEditor({ note }: { note: Note | null }) {
           <textarea
             rows={10}
             maxLength={100_000}
-            value={body}
-            onChange={(e) => edit(setBody)(e.target.value)}
+            value={body.value}
+            onChange={(e) => edit(body.set)(e.target.value)}
           />
         </label>
         <label>
           {t('Étiquettes, séparées par des virgules')}
-          <input maxLength={500} value={tags} onChange={(e) => edit(setTags)(e.target.value)} />
+          <input
+            maxLength={500}
+            value={tags.value}
+            onChange={(e) => edit(tags.set)(e.target.value)}
+          />
         </label>
         {failure && <ErrorNote>{failure}</ErrorNote>}
-        <p role="status">{message}</p>
+        <p role="status">
+          {message ||
+            ([title, body, tags].some((x) => x.dirty) && t('Modifications non enregistrées.'))}
+        </p>
         <div className="actions">
-          <button type="submit" className="bouton" disabled={!title.trim()}>
+          <button type="submit" className="bouton" disabled={!title.value.trim()}>
             {t('Enregistrer')}
           </button>
           {note && (

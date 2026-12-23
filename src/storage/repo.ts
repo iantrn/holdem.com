@@ -17,6 +17,9 @@ import {
   type StoredHand,
 } from './db.ts';
 
+/** Durée de réponse la plus longue gardée, environ onze jours. */
+export const MAX_MS = 1e9;
+
 export const newId = (): string => crypto.randomUUID();
 
 export async function getSettings(): Promise<Settings> {
@@ -41,7 +44,7 @@ export async function getRating(): Promise<Rating> {
 export async function recordAttempt(
   question: Question,
   answer: { choice: number; mode: Mode; ms: number; at: number },
-): Promise<{ before: Rating; after: Rating; review: ReviewCard | null }> {
+): Promise<{ before: Rating; after: Rating; known: boolean; review: ReviewCard | null }> {
   const { verdict } = question.choices[answer.choice];
   const tx = (await db()).transaction(['kv', 'attempts', 'reviews'], 'readwrite');
   const attempt: Attempt = {
@@ -56,15 +59,16 @@ export async function recordAttempt(
     stack: question.stack,
     verdict,
     choice: answer.choice,
-    ms: Math.round(answer.ms),
+    ms: Math.min(MAX_MS, Math.max(0, Math.round(answer.ms))),
   };
-  await tx.objectStore('attempts').add(attempt);
+  const attempts = tx.objectStore('attempts');
+  const known = (await attempts.index('questionId').count(question.id)) > 0;
+  await attempts.add(attempt);
   const before = ((await tx.objectStore('kv').get('rating')) as Rating | undefined) ?? START_RATING;
-  // Une question déjà connue ne dit plus rien du niveau : la révision ne change pas la cote.
-  const after =
-    answer.mode === 'revision'
-      ? before
-      : updateRating(before, question.difficulty, SCORES[verdict], answer.at);
+  // Une question déjà vue ne dit plus rien du niveau : elle ne change pas la cote.
+  const after = known
+    ? before
+    : updateRating(before, question.difficulty, SCORES[verdict], answer.at);
   await tx.objectStore('kv').put(after, 'rating');
   const reviews = tx.objectStore('reviews');
   const card = (await reviews.get(question.id)) ?? null;
@@ -73,7 +77,7 @@ export async function recordAttempt(
   else if (card) await reviews.delete(question.id);
   await tx.done;
   notifyChange();
-  return { before, after, review: next };
+  return { before, after, known, review: next };
 }
 
 export async function dueReviews(now: number): Promise<ReviewCard[]> {
@@ -141,6 +145,19 @@ export async function putItem<S extends LibraryStore>(
   item: LibraryTypes[S],
 ): Promise<void> {
   await (await db()).put(store, item as never);
+  notifyChange();
+}
+/** Change quelques champs seulement : un autre onglet peut avoir modifié le reste entre-temps. */
+export async function patchItem<S extends LibraryStore>(
+  store: S,
+  id: string,
+  patch: Partial<LibraryTypes[S]>,
+): Promise<void> {
+  const tx = (await db()).transaction(store, 'readwrite');
+  const current = await tx.store.get(id);
+  if (current) await tx.store.put({ ...current, ...patch });
+  await tx.done;
+  if (!current) throw new Error('Cet élément a été supprimé.');
   notifyChange();
 }
 export async function getItem<S extends LibraryStore>(
