@@ -206,6 +206,15 @@ label {
   background: var(--carton);
   border-radius: 10px;
 }
+.puces {
+  display: grid;
+  gap: var(--e2);
+  padding-left: 1.2rem;
+  max-width: 68ch;
+}
+.puces li::marker {
+  color: var(--trait-fort);
+}
 .note {
   padding: var(--e3) var(--e4);
   border-left: 6px solid var(--jaune);

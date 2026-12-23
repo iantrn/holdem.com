@@ -68,6 +68,7 @@ export function PokerTable({ state, hero, names, revealed = [], winners = [] }: 
           winners.includes(seat) && 'place-gagnante',
           seat === hero && 'place-heros',
           Math.sin(angle) > 0.01 && 'place-basse',
+          Math.sin(angle) < -0.95 && 'place-haute',
         ];
         return (
           <div key={seat} className={classes.filter(Boolean).join(' ')} style={style}>

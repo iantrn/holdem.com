@@ -28,7 +28,7 @@ export const PREFLOP_SPOTS = [
       [
         'r2.5',
         'mistake',
-        'La taille est bonne, la main ne l’est pas. Depuis cette place, ceux qui vous suivent tiennent souvent AK, KQ ou une paire, donc des mains qui dominent la vôtre.',
+        'La taille est bonne, la main ne l’est pas. Depuis cette place, ceux qui vous suivent tiennent souvent AK, KQ ou une paire, donc des mains qui battent ou dominent la vôtre.',
       ],
     ],
     explanation:
@@ -345,12 +345,12 @@ export const PREFLOP_SPOTS = [
       ],
       [
         'r100',
-        'ok',
-        'Le tapis se défend : il fait coucher A5 assortis et empêche AK de voir le flop à bon prix. En contrepartie, les mains qui suivent vous mettent souvent en mauvaise posture.',
+        'mistake',
+        'Vous ajoutez 92 bb, et les mains qui suivent, surtout AA, KK et AK, ne vous laissent qu’environ 40 % d’équité. Faire coucher A5 assortis ne compense pas ce risque.',
       ],
     ],
     explanation:
-      'Il faut ajouter 13 bb dans un pot de 30,5 bb, soit 29,9 % d’équité nécessaire. Contre la range supposée, QQ a environ 43 %. Payer est donc rentable, avec la position. La lecture compte beaucoup : la charte se contente de suivre avec QQ et met KK et AA à tapis, mais les deux lignes se défendent.',
+      'Il faut ajouter 13 bb dans un pot de 30,5 bb, soit 29,9 % d’équité nécessaire. Contre la range supposée, QQ a environ 43 %. Payer est donc rentable, avec la position. La lecture compte beaucoup : la charte suit avec QQ et réserve le tapis à KK, AA et AK.',
     lessons: ['sur-relancer', 'compter-les-combos'],
   }),
   spot({
@@ -382,7 +382,7 @@ export const PREFLOP_SPOTS = [
       ],
     ],
     explanation:
-      'Dans l’équilibre de référence, la grosse blinde suit environ 38 % du temps. Votre tapis gagne alors 1 bb dans 62 % des cas. Sinon, vous avez près de 40 % d’un pot de 20 bb. La perte moyenne est d’environ 0,14 bb, contre 0,5 bb si vous vous couchez. L’écart dépend de la range qui suit.',
+      'Dans l’équilibre de référence, la grosse blinde suit environ 38 % du temps. Dans les 62 % restants, votre tapis gagne 1 bb. Quand elle suit, vous avez près de 40 % d’un pot de 20 bb. La perte moyenne est d’environ 0,14 bb, contre 0,5 bb si vous vous couchez. L’écart dépend de la range qui suit.',
     lessons: ['jouer-un-tapis-court', 'equite'],
   }),
   spot({

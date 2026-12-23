@@ -316,3 +316,18 @@ export function actsAfter(seat: number, other: number, button: number, seats: nu
   const order = (i: number) => (i - button - 1 + seats) % seats;
   return order(seat) > order(other);
 }
+
+/**
+ * Main vue par une place : cartes adverses et cartes à venir effacées. Toute aide et tout adversaire
+ * géré par l'ordinateur ne reçoit que cela.
+ */
+export function viewFor(s: HandState, seat: number): HandState {
+  return {
+    ...s,
+    config: {
+      ...s.config,
+      holes: s.config.holes.map((h, i) => (i === seat ? h : null)),
+      runout: visibleBoard(s),
+    },
+  };
+}

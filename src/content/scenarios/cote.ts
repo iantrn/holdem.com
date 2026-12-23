@@ -4,7 +4,7 @@ import { spot } from './build.ts';
 export const COTE = [
   spot({
     id: 'tirage-couleur-max-flop',
-    title: 'Tirage couleur face à une demi-mise',
+    title: 'Tirage couleur face à une mise d’un demi-pot',
     difficulty: 1,
     concepts: ['cote-du-pot', 'tirages'],
     hole: 'Ah9h',

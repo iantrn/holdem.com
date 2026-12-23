@@ -22,7 +22,7 @@ export const POSTFLOP: Course = {
           type: 'list',
           items: [
             '**Sèche** : trois couleurs différentes et des rangs éloignés, comme K♦ 8♠ 3♣. Peu de tirages.',
-            '**Intermédiaire** : un seul ingrédient, par exemple deux cartes de même couleur ou deux rangs voisins.',
+            '**Intermédiaire** : un ou deux ingrédients, par exemple deux cartes de même couleur, deux rangs voisins, ou les deux avec une troisième carte isolée.',
             '**Dynamique** : des rangs proches, souvent avec deux cartes de même couleur, comme J♥ T♥ 8♣. Beaucoup de turns changent le coup.',
           ],
         },

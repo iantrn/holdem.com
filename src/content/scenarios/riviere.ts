@@ -159,7 +159,7 @@ export const RIVER_SPOTS = [
     villain: {
       seat: 0,
       range:
-        'AA, KK, AQs, AQo, KQs, KQo, QJs, 55, JJ, Ah9h, Ah8h, Ah7h, Ah6h, Ah4h, Kh9h, Th9h, 9h8h, 8h7h, KTs, T9s, KTo:0.5',
+        'AA, KK, AQs, AQo, KQs, KQo, QJs, 55, JJ, Ah9h, Ah8h, Ah7h, Ah6h, Kh9h, Th9h, 9h8h, 8h7h, KTs, T9s, KTo:0.5',
       why: 'Dames fortes et mieux, face aux tirages à cœur et tirages de quinte qui n’ont rien touché.',
     },
     objective: 'Comparer les mains de valeur et les tirages manqués.',
@@ -181,7 +181,7 @@ export const RIVER_SPOTS = [
       ],
     ],
     explanation:
-      'Le bouton mise 19 bb dans 28,5 bb. Vous payez 19 bb pour un pot final de 66,5 bb : il faut 29 %. Contre la range supposée, vous gagnez environ 35 % du temps. Contre un adversaire qui ne bluffe presque jamais trois fois, ce chiffre chuterait et se coucher deviendrait correct.',
+      'Le bouton mise 19 bb dans 28,5 bb. Vous payez 19 bb pour un pot final de 66,5 bb : il faut 29 %. Contre la range supposée, vous gagnez environ 36 % du temps. Contre un adversaire qui ne bluffe presque jamais trois fois, ce chiffre chuterait et se coucher deviendrait correct.',
     lessons: ['attraper-un-bluff', 'compter-les-combos'],
   }),
   spot({
@@ -195,7 +195,7 @@ export const RIVER_SPOTS = [
     line: 'r2.5 f f f f c / x b2.75 c / x b7.5 c / x b18',
     villain: {
       seat: 3,
-      range: 'AA, AKs, AKo, KQs, KQo, KK, 99, 44, QJs:0.5, A5s:0.5',
+      range: 'AA, AKs, AKo, KQs, KQo, KK, 99, QJs:0.5, A5s:0.5',
       why: 'UTG ouvre serré et le tableau offre peu de tirages : trois mises représentent surtout un roi supérieur ou mieux.',
     },
     objective: 'Chercher quels bluffs restent possibles avant de payer.',
@@ -212,7 +212,7 @@ export const RIVER_SPOTS = [
       ],
     ],
     explanation:
-      'UTG mise 18 bb dans 26 bb. Vous payez 18 bb pour un pot final de 62 bb, soit 29 % d’équité nécessaire. Contre la range supposée, vous en avez environ 12 %. Face à un joueur connu pour ses bluffs, ajoutez des combinaisons et refaites le calcul : la réponse peut changer.',
+      'UTG mise 18 bb dans 26 bb. Vous payez 18 bb pour un pot final de 62 bb, soit 29 % d’équité nécessaire. Contre la range supposée, vous en avez environ 13 %. Face à un joueur connu pour ses bluffs, ajoutez des combinaisons et refaites le calcul : la réponse peut changer.',
     lessons: ['attraper-un-bluff', 'compter-les-combos'],
   }),
   spot({
@@ -264,8 +264,8 @@ export const RIVER_SPOTS = [
     villain: {
       seat: 2,
       range:
-        'QcJc, QcTc, JcTc, Tc9c, 9c8c, 8c7c, Qc9c, 7c6c, 6c5c, Jc9c, Qc8c, Tc8c, 77, 44, 53s, A7s:0.5, K7s:0.5, QTo:0.1',
-      why: 'Couleurs surtout, brelans, quinte avec 5-3, quelques doubles paires plus faibles et de rares bluffs.',
+        'Tc9c, 9c8c, 8c7c, Qc9c, 7c6c, 6c5c, Jc9c, Qc8c, Tc8c, 5c3c, 77, 44, A7s:0.5, K7s:0.5, QTo:0.1',
+      why: 'Couleurs surtout, brelans, quelques doubles paires plus faibles et de rares bluffs.',
     },
     assumptions: ['À la rivière, cet adversaire relance rarement en bluff.'],
     objective: 'Juger votre main contre la range qui relance, pas contre celle qui payait.',
@@ -287,7 +287,7 @@ export const RIVER_SPOTS = [
       ],
     ],
     explanation:
-      'Après la relance, le pot fait 96,5 bb et il faut ajouter 36 bb : 27 % d’équité pour un total de 132,5 bb. Contre la range supposée, vous en avez environ 11 %. Votre mise de 16 bb restait bonne : des as et des rois pouvaient payer. C’est la relance qui change la situation.',
+      'Après la relance, le pot fait 96,5 bb et il faut ajouter 36 bb : 27 % d’équité pour un total de 132,5 bb. Contre la range supposée, vous en avez environ 14 %. Votre mise de 16 bb restait bonne : des as et des rois pouvaient payer. C’est la relance qui change la situation.',
     lessons: ['attraper-un-bluff', 'turn-et-riviere'],
   }),
   spot({
@@ -347,7 +347,7 @@ export const RIVER_SPOTS = [
       [
         'f',
         'best',
-        'Votre paire de 7 ne joue plus : vos cinq cartes sont rois, neufs et as, toutes au tableau. Au mieux vous partagez, au pire vous affrontez un full.',
+        'Votre paire de 7 ne joue plus : vos cinq cartes sont rois, neufs et as, toutes au tableau. Au mieux vous partagez ; un as vous bat déjà, un roi ou un neuf fait full.',
       ],
       [
         'c',
@@ -361,7 +361,7 @@ export const RIVER_SPOTS = [
       ],
     ],
     explanation:
-      'Vous payez 6 bb pour un pot final de 21,1 bb : il faut 28 % d’équité. Un partage compte pour moitié, donc l’adversaire devrait n’avoir ni roi, ni neuf, ni paire d’as environ 57 % du temps. Contre la range supposée, votre équité est d’environ 22 %, uniquement grâce aux partages.',
+      'Vous payez 6 bb pour un pot final de 21,1 bb : il faut 28 % d’équité. Un partage compte pour moitié, donc l’adversaire devrait n’avoir ni roi, ni neuf, ni as environ 57 % du temps. Contre la range supposée, votre équité est d’environ 22 %, uniquement grâce aux partages.',
     lessons: ['classement-des-mains', 'cote-du-pot'],
   }),
   spot({
@@ -380,7 +380,7 @@ export const RIVER_SPOTS = [
       why: 'Mains qui ont payé deux fois et peuvent payer encore : rois plus faibles, 8 et quelques doubles paires.',
     },
     assumptions: [
-      'Tapis de 20 bb au départ. La grosse blinde aurait mis à tapis préflop avec as-roi.',
+      'Tapis de 20 bb au départ. La grosse blinde aurait mis à tapis préflop avec as-roi ou roi-dame.',
     ],
     objective: 'Adapter la dernière mise à un tapis plus petit que le pot.',
     options: [

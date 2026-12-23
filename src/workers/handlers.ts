@@ -1,6 +1,7 @@
 import { parseCards } from '../domain/cards.ts';
 import { computeEquity } from '../strategy/equity.ts';
 import { parseHolding } from '../strategy/ranges.ts';
+import { reviewHand } from '../strategy/review.ts';
 import type { EquityJob, Handlers } from './protocol.ts';
 
 /** Les cartes connues (tableau et mains précises) sont retirées des ranges adverses. */
@@ -28,4 +29,5 @@ export function runEquity(job: EquityJob) {
 
 export const handlers: Handlers = {
   equity: runEquity,
+  review: reviewHand,
 };

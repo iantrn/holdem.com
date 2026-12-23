@@ -37,7 +37,7 @@ export const APPROFONDIR: Course = {
             ['20 bb', '40 %', '22 %', '47,5 %'],
           ],
           caption:
-            'Équilibre calculé pour ce jeu précis. Plus le tapis est court, plus on joue large.',
+            'Équilibre calculé par un solveur pour ce jeu précis, avec des équités estimées par tirages. Plus le tapis est court, plus on joue large.',
         },
         { type: 'title', text: 'Pousser plus large que suivre' },
         {
@@ -120,7 +120,7 @@ export const APPROFONDIR: Course = {
           hero: 'Kh5c',
           villain: PUSH_10,
           board: '',
-          equity: 0.452,
+          equity: 0.454,
         },
         {
           claim: 'K-4 dépareillé contre la range de tapis à 10 bb',

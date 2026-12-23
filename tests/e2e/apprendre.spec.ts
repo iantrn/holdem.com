@@ -45,6 +45,7 @@ test('reprendre une leçon là où on l’a laissée', async ({ page }) => {
   await page.goto('/#/apprendre/equite/2');
   await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
   await page.goto('/#/apprendre');
+  await expect(page.getByRole('link', { name: 'Reprendre la leçon' })).toBeVisible();
   await page.reload();
   await page.getByRole('link', { name: 'Reprendre la leçon' }).click();
   await expect(page).toHaveURL(/apprendre\/equite\/2$/);

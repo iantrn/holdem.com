@@ -200,8 +200,7 @@ export const CALCULS: Course = {
           hero: 'AhJh',
           villain: 'KsQd',
           board: '8h4hKc',
-          equity: 0.46,
-          tolerance: 0.03,
+          equity: 0.45,
         },
       ],
     },
@@ -256,7 +255,7 @@ export const CALCULS: Course = {
         { type: 'title', text: 'Main contre range' },
         {
           type: 'text',
-          text: 'En pratique, vous ne voyez pas la main adverse. On calcule donc l’équité contre toutes les mains de sa range. A♣ Q♦ a 59 % face à la range d’ouverture de notre charte CO. Face à une range réduite à QQ+ et AK, elle tombe à 24 %. Vos cartes sont les mêmes : seule l’hypothèse a changé.',
+          text: 'En pratique, vous ne voyez pas la main adverse. On calcule donc l’équité contre toutes les mains de sa range. A♣ Q♦ a 59 % (calcul arrondi, exact pour cette range) face à la range d’ouverture de notre charte CO. Face à une range réduite à QQ+ et AK, elle tombe à 24 %. Vos cartes sont les mêmes : seule l’hypothèse a changé.',
         },
         {
           type: 'text',
@@ -381,8 +380,8 @@ export const CALCULS: Course = {
         },
         {
           type: 'cards',
-          hole: 'AhQh',
-          board: '9h5h2cKd',
+          hole: 'KhQh',
+          board: '9h5h2cAd',
           caption:
             'Au turn, le pot fait 8 bb et l’adversaire mise 4 bb. Il faut 4 / 16 = 25 %. Neuf cœurs sur 46 cartes donnent environ 20 % : le prix immédiat est trop élevé.',
         },

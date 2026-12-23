@@ -10,14 +10,13 @@ import {
   openingChart,
   type Chart,
 } from '../strategy/charts.ts';
-import pushfold from '../strategy/data/pushfold.json' with { type: 'json' };
+import { PUSH_FOLD, PUSH_FOLD_GAME } from '../strategy/pushfold.ts';
 import {
   cellCombos,
   cellInfo,
   cellName,
   CELLS,
   countCombos,
-  parseRange,
   emptyRange,
 } from '../strategy/ranges.ts';
 import { describeHand, improvingCards, madeRank } from '../strategy/strength.ts';
@@ -363,15 +362,9 @@ function preflopChart(rng: Rng): Draft {
   };
 }
 
-const solutions = pushfold.solutions.map((s) => ({
-  stack: s.stack,
-  push: parseRange(s.push),
-  call: parseRange(s.call),
-}));
-
 function shortStack(rng: Rng): Draft {
   const solution = pick(
-    solutions.filter((s) => s.stack >= 4),
+    PUSH_FOLD.filter((s) => s.stack >= 4),
     rng,
   );
   const pushing = rng.next() < 0.5;
@@ -411,7 +404,7 @@ function shortStack(rng: Rng): Draft {
     }),
     explanation: `À ${solution.stack} bb, l’équilibre choisit de ${moveOf(cell) === 'fold' ? 'se coucher' : verb} avec ${name}${mixed ? `, à une fréquence de ${fr(range[cell] * 100, 0)} % pour ${verb}` : ''}.`,
     assumptions: [
-      pushfold.game,
+      PUSH_FOLD_GAME,
       'Solution calculée pour ce jeu simplifié. Elle ne tient pas compte des autres tailles de mise.',
     ],
     lessons: ['jouer-un-tapis-court'],

@@ -5,6 +5,10 @@ const ROUTES = [
   '/exercices',
   '/exercices/entrainement',
   '/exercices/question/spot:tirage-couleur-max-flop',
+  '/analyser',
+  '/analyser/saisir',
+  '/analyser/importer',
+  '/analyser/exemple/valeur-trois-rues',
   '/menu',
 ];
 
@@ -12,8 +16,7 @@ for (const route of ROUTES)
   test(`${route} tient dans la largeur d'un téléphone`, async ({ page }) => {
     await page.goto('/#' + route);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
+    // window.innerWidth s'agrandit avec le contenu sur un téléphone : on compare à la largeur réelle.
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(width).toBeLessThanOrEqual(page.viewportSize()!.width);
   });

@@ -68,7 +68,7 @@ export const TURN_SPOTS = [
       ],
     ],
     explanation:
-      'Le pot fait 9,1 bb. Une mise de 6,5 bb doit réussir environ 42 % du temps si votre main ne valait rien. Ici, vous avez aussi neuf piques et trois autres rois, soit douze cartes utiles : le bluff a besoin de moins de réussite. Les trois lignes se défendent, la mise forte exploite mieux l’as.',
+      'Le pot fait 9,1 bb. Une mise de 6,5 bb devrait réussir environ 42 % du temps si votre main ne valait rien. Ici, vous avez aussi neuf piques et trois autres rois, soit douze cartes utiles : le bluff a besoin de moins de réussite. Les trois lignes se défendent, la mise forte exploite mieux l’as.',
     lessons: ['bluffer', 'turn-et-riviere'],
   }),
   spot({
@@ -120,8 +120,8 @@ export const TURN_SPOTS = [
     villain: {
       seat: 2,
       range:
-        'QhTh, Th9h, Kh9h, Kh7h, Kh6h, Kh5h, Ah9h, Ah7h, Ah6h, 9h7h, 7h6h, 6h5h, Qh9h, Qh7h, 44, J8s, J4s, J8o:0.5, AhJc:0.5, AhJd:0.5, AhTc:0.5, KhTc:0.5, Ah9c:0.5',
-      why: 'Environ six couleurs faites sur dix mains, le reste en doubles paires, brelans et bluffs avec un gros cœur.',
+        'Th9h, Kh9h, Kh7h, Kh6h, Kh5h, Ah9h, Ah7h, Ah6h, 9h7h, 7h6h, 6h5h, Qh9h, Qh7h, 44, J8s, AhTc, AhTd, AhTs, KhTc:0.5, Ah9c, Ah9d:0.5',
+      why: 'Environ six couleurs faites sur dix mains, le reste en brelans, une double paire et des bluffs avec un gros cœur.',
     },
     objective: 'Évaluer une main forte quand un tirage évident vient de rentrer.',
     options: [
@@ -142,7 +142,7 @@ export const TURN_SPOTS = [
       ],
     ],
     explanation:
-      'Après la relance, le pot fait 46,5 bb et il faut ajouter 18 bb : le prix est de 28 %. Contre la range supposée, votre brelan a environ 49 %. Face à une couleur seule, il descend vers 23 %. Si le tableau ne se double pas à la rivière, une grosse mise pourra vous faire coucher.',
+      'Après la relance, le pot fait 46,5 bb et il faut ajouter 18 bb : le prix est de 28 %. Contre la range supposée, votre brelan a environ 48 %. Face à une couleur seule, il descend vers 23 %. Si le tableau ne se double pas à la rivière, une grosse mise pourra vous faire coucher.',
     lessons: ['cote-du-pot', 'turn-et-riviere'],
   }),
   spot({
@@ -267,7 +267,7 @@ export const TURN_SPOTS = [
     line: 'f f f r2.5 f r9 c / b6 c / b15 r35',
     villain: {
       seat: 0,
-      range: 'AA:0.25, KK:0.25, JJ, TT, 99, ATs, KTs, QTs, JTs, T9s, AsJs, As8s, KsJs, 8s7s, QsJs',
+      range: 'AA:0.25, KK:0.25, JJ, TT, 99, ATs, KTs, QTs, JTs, T9s, AsJs, AsQs, KsJs, KsQs, QsJs',
       why: 'Le bouton met son tapis avec brelans et doubles paires, mais aussi des dix, des valets et de gros tirages.',
     },
     assumptions: ['Tapis de 50 bb au départ : il vous reste 20 bb, et payer vous met à tapis.'],

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('résoudre un exercice et lire pourquoi', async ({ page }) => {
   await page.goto('/#/exercices/question/spot:tirage-couleur-max-flop');
   await expect(
-    page.getByRole('heading', { name: 'Tirage couleur face à une demi-mise' }),
+    page.getByRole('heading', { name: 'Tirage couleur face à une mise d’un demi-pot' }),
   ).toBeVisible();
   await expect(page.getByText('BTN mise 2,75 bb')).toBeVisible();
   await page.getByRole('button', { name: /Se coucher/ }).click();

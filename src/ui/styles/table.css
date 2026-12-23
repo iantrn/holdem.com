@@ -91,6 +91,9 @@
   justify-items: center;
   width: 7.5rem;
 }
+.place-haute {
+  margin-top: 0.7rem;
+}
 .place-cartes {
   margin-bottom: -0.35rem;
 }

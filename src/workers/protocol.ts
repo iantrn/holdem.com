@@ -1,4 +1,6 @@
+import type { HandRecord } from '../domain/record.ts';
 import type { EquityResult } from '../strategy/equity.ts';
+import type { Review } from '../strategy/review.ts';
 
 export interface EquityJob {
   /** Une main précise ou une range par joueur. */
@@ -12,6 +14,7 @@ export interface EquityJob {
 /** Travaux confiés au worker : entrée et résultat. */
 export interface Jobs {
   equity: { input: EquityJob; output: EquityResult };
+  review: { input: Pick<HandRecord, 'setup' | 'actions' | 'hero'>; output: Review };
 }
 export type JobName = keyof Jobs;
 export type Handlers = { [K in JobName]: (input: Jobs[K]['input']) => Jobs[K]['output'] };

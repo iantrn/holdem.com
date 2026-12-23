@@ -234,7 +234,7 @@ export const PREFLOP: Course = {
             'Votre adversaire a ouvert UTG en suivant notre charte. Quelle main pouvez-vous écarter ?',
           choices: ['55', 'A2s', 'JTs', 'Q9o'],
           answer: 3,
-          why: 'La charte UTG contient 55+, A2s+ et JTs. Aucune dame dépareillée n’y figure : Q9o est à écarter.',
+          why: 'La charte UTG contient 55+, A2s+ et JTs. Ses mains dépareillées commencent toutes par un as ou un roi : Q9o est à écarter.',
         },
       ],
     },

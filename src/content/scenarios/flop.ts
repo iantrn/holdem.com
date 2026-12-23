@@ -300,7 +300,7 @@ export const FLOP_SPOTS = [
       ],
     ],
     explanation:
-      'Il faut suivre 5,5 bb dans un pot de 11 bb, soit 33,3 % d’équité nécessaire. Contre la range supposée, vous avez environ 20 %. Un six tombe au turn 4 fois sur 47, soit 8,5 %. Pour compenser par cette seule carte, il faudrait gagner en moyenne près de 48 bb de plus chaque fois. C’est trop demander.',
+      'Il faut suivre 5,5 bb dans un pot de 11 bb, soit 33,3 % d’équité nécessaire. Contre la range supposée, vous avez environ 19 %. Un six tombe au turn 4 fois sur 47, soit 8,5 %. Pour compenser par cette seule carte, il faudrait gagner en moyenne près de 48 bb de plus chaque fois. C’est trop demander.',
     lessons: ['outs-et-tirages', 'cote-implicite'],
   }),
   spot({
@@ -410,7 +410,7 @@ export const FLOP_SPOTS = [
       ],
     ],
     explanation:
-      'Au début du flop, le pot fait 18,5 bb pour 31 bb de tapis : un rapport d’environ 1,7. Suivre 8 bb dans 26,5 bb demande 23,2 % d’équité, et vous avez environ 53 % contre la range supposée. Avec un rapport aussi bas, votre top paire peut aller à tapis. Le choix porte sur le rythme, pas sur la main.',
+      'Au début du flop, le pot fait 18,5 bb pour 31 bb de tapis : un rapport d’environ 1,7. Suivre 8 bb dans 26,5 bb demande 23,2 % d’équité, et vous avez environ 52 % contre la range supposée. Avec un rapport aussi bas, votre top paire peut aller à tapis. Le choix porte sur le rythme, pas sur la main.',
     lessons: ['rapport-tapis-pot', 'miser-pour-la-valeur'],
   }),
   spot({

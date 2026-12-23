@@ -405,7 +405,7 @@ export const BASES: Course = {
             ['Se coucher', 'Face à une mise', 'Vous abandonnez le pot'],
           ],
           caption:
-            'Préflop, la grosse blinde compte comme une mise : ouvrir, c’est donc déjà relancer. Une relance face à une ouverture s’appelle une sur-relance.',
+            'Préflop, la grosse blinde compte comme une mise : ouvrir, c’est donc déjà relancer. Une relance face à une ouverture s’appelle une sur-relance. Exception : si personne n’a relancé, la grosse blinde n’a rien à suivre mais peut quand même relancer.',
         },
         { type: 'title', text: 'La relance minimum' },
         {
@@ -436,6 +436,10 @@ export const BASES: Course = {
             'On peut faire tapis pour moins que la relance minimum.',
             'Un tel tapis ne redonne pas le droit de relancer à qui a déjà parlé. Vous misez 10, un joueur fait tapis à 14 : il n’ajoute que 4. Vous pouvez payer ou vous coucher.',
           ],
+        },
+        {
+          type: 'text',
+          text: 'À trois joueurs ou plus, un tapis court crée un **pot annexe**. Vous et un adversaire engagez 30 bb, un troisième joueur est à tapis pour 10. Le pot principal réunit 10 bb de chacun, soit 30 bb, et se joue à trois. Les 20 bb restants de chacun de vous deux forment un pot annexe de 40 bb, que le troisième joueur ne peut pas gagner.',
         },
         {
           type: 'key',

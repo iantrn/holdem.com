@@ -92,15 +92,6 @@
 .lecture-suite {
   padding-top: var(--e3);
 }
-.puces {
-  display: grid;
-  gap: var(--e2);
-  padding-left: 1.2rem;
-  max-width: 68ch;
-}
-.puces li::marker {
-  color: var(--trait-fort);
-}
 .retenir strong:first-child {
   display: block;
   font-family: var(--titre);
