@@ -1,0 +1,63 @@
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import react from '@vitejs/plugin-react';
+import { defineConfig, type Plugin } from 'vite';
+
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "worker-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+
+/** Politique de sécurité ajoutée au build uniquement : le serveur de dev a besoin de scripts inline. */
+function csp(): Plugin {
+  return {
+    name: 'csp',
+    apply: 'build',
+    transformIndexHtml: () => [
+      { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP } },
+    ],
+  };
+}
+
+function listFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? listFiles(join(dir, e.name)) : [join(dir, e.name)],
+  );
+}
+
+/** Écrit la liste des fichiers produits dans dist/sw.js pour le fonctionnement hors ligne. */
+function serviceWorker(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'service-worker',
+    apply: 'build',
+    configResolved: (c) => {
+      outDir = c.build.outDir;
+    },
+    closeBundle() {
+      const files = listFiles(outDir).filter((f) => !f.endsWith('sw.js') && !f.endsWith('.map'));
+      const hash = createHash('sha256');
+      for (const f of files.sort()) hash.update(f).update(readFileSync(f));
+      const urls = ['./', ...files.map((f) => './' + relative(outDir, f).replaceAll('\\', '/'))];
+      const source = readFileSync('src/sw.js', 'utf8')
+        .replace('__VERSION__', hash.digest('hex').slice(0, 12))
+        .replace("['__FILES__']", JSON.stringify(urls));
+      writeFileSync(join(outDir, 'sw.js'), source);
+    },
+  };
+}
+
+export default defineConfig({
+  base: './',
+  plugins: [react(), csp(), serviceWorker()],
+  worker: { format: 'es' },
+  build: { target: 'es2022' },
+});

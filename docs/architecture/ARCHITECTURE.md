@@ -1,0 +1,46 @@
+# Architecture
+
+Application monopage statique : TypeScript, React, Vite. Aucun serveur. Les données vivent dans IndexedDB.
+
+```
+src/domain     cartes, évaluateur, moteur de mise, pots, main enregistrée, scénario   pur
+src/strategy   ranges, équité, texture, force, bots, revue de main                    pur
+src/training   cote d'entraînement, répétition espacée, générateurs, sélection        pur
+src/content    leçons, exercices, glossaire, chartes, mains commentées                données
+src/storage    IndexedDB, export et import
+src/workers    calculs lourds hors du fil d'interface
+src/ui         écrans, composants, routage, traduction
+```
+
+Les dépendances vont vers le haut de cette liste uniquement. ESLint refuse le reste, ainsi que `Math.random`, `Date.now` et les API du navigateur dans les couches pures : l'aléa et le temps sont passés en paramètre, tout calcul est donc rejouable.
+
+## Contrats centraux
+
+- **Carte** : entier de 0 à 51, `rang * 4 + couleur`. Texte : `As`, `Td`, `9c`.
+- **Montant** : entier, centièmes de grosse blinde. Aucun flottant dans la comptabilité.
+- **HandState** : état immuable. `applyAction(state, action)` rend un nouvel état ou lève `IllegalActionError` sans rien modifier.
+- **HandRecord** : main enregistrée et versionnée (configuration + actions). Tout le reste (pots, rues, résultat) est recalculé en la rejouant dans le moteur.
+- **Scenario** : préfixe de main + objectif + politique de réponse. Le pot et les actions légales viennent du moteur, jamais du fichier.
+- **SeatView** : ce qu'un bot a le droit de voir. Les cartes adverses n'y figurent pas.
+
+## Calculs lourds
+
+L'équité, la revue de main et les décisions de bot tournent dans un Web Worker, jamais sur le fil d'interface. Mesures : `npm run bench`, résultats dans `docs/plan/STATUS.md`.
+
+## Budgets
+
+Appareil cible : téléphone milieu de gamme, émulé par un ralentissement processeur ×4.
+
+| Mesure | Budget |
+|---|---|
+| JavaScript initial (gzip) | 130 Ko |
+| Total JavaScript et CSS (gzip) | 320 Ko |
+| Affichage du contenu principal, ×4 | 2,5 s |
+| Réponse à une interaction, ×4 | 200 ms |
+| Équité main contre main, exacte, préflop | 1,5 s |
+| Équité range contre range au flop | 1 s |
+| Décision d'un bot | 50 ms |
+
+## Décisions
+
+Voir `DECISIONS/`.

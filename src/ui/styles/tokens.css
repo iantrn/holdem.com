@@ -1,0 +1,68 @@
+:root {
+  color-scheme: light;
+  --carton: #ffffff;
+  --fond: #eef1f6;
+  --creux: #e1e6ef;
+  --trait: #c5cddc;
+  --trait-fort: #76819b;
+  --encre: #17203d;
+  --encre-douce: #4c5673;
+  --bleu: #2347a5;
+  --bleu-fonce: #1a367f;
+  --bleu-pale: #dfe7f8;
+  --rouge: #b81f36;
+  --rouge-pale: #fae3e6;
+  --jaune: #f4c430;
+  --jaune-pale: #fdf3d0;
+  --vert: #1b7046;
+  --vert-pale: #dcf0e4;
+  --lien: #2347a5;
+  --sur-bleu: #ffffff;
+  --sur-bleu-doux: #d3def7;
+
+  /* Couleurs de cartes, jeu à quatre couleurs. Constantes dans les deux thèmes : la carte reste blanche. */
+  --pique: #17203d;
+  --coeur: #c4213a;
+  --carreau: #2347a5;
+  --trefle: #1b7046;
+  --carte: #ffffff;
+  --carte-encre: #17203d;
+
+  --titre: 'Bricolage Grotesque Variable', 'Trebuchet MS', sans-serif;
+  --texte: 'Atkinson Hyperlegible Next Variable', 'Verdana', sans-serif;
+
+  --t-petit: 0.875rem;
+  --t-base: 1.0625rem;
+  --t-grand: 1.3125rem;
+  --t-titre: 1.75rem;
+  --t-enorme: clamp(2.1rem, 1.5rem + 2.6vw, 3.25rem);
+
+  --e1: 0.25rem;
+  --e2: 0.5rem;
+  --e3: 0.75rem;
+  --e4: 1rem;
+  --e5: 1.5rem;
+  --e6: 2.25rem;
+  --e7: 3.5rem;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --carton: #1b2442;
+  --fond: #111831;
+  --creux: #263052;
+  --trait: #38446b;
+  --trait-fort: #8794ba;
+  --encre: #edf1fb;
+  --encre-douce: #b3bdd9;
+  --bleu: #3b62c9;
+  --bleu-fonce: #2a4a9f;
+  --bleu-pale: #263a70;
+  --rouge: #ff8c9b;
+  --rouge-pale: #4a2236;
+  --jaune: #f4c430;
+  --jaune-pale: #453b1d;
+  --vert: #74d3a0;
+  --vert-pale: #1b4238;
+  --lien: #a9c0ff;
+}

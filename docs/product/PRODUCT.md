@@ -1,0 +1,55 @@
+# Produit
+
+## Pour qui
+
+Une personne francophone qui veut progresser au Texas Hold'em No-Limit, seule, à son rythme, du débutant complet au joueur intermédiaire. Elle utilise un ordinateur ou un téléphone, parfois hors ligne.
+
+## Parcours principaux
+
+1. **Apprendre** : suivre une leçon courte, répondre au contrôle, enchaîner sur un exercice du même thème.
+2. **S'exercer** : résoudre un spot, lire pourquoi, revoir plus tard ce qui a été raté.
+3. **Jouer** : une table contre des bots, avec ou sans aide, puis relire la main.
+4. **Analyser** : rejouer une main rue par rue, lire la revue, essayer une autre ligne.
+5. **Étudier** : consulter des ranges, calculer équité, cote, combos.
+6. **Se situer** : voir ses points faibles et la prochaine étape conseillée.
+
+## Catalogue
+
+| Zone | Contenu |
+|---|---|
+| Accueil | Reprise, leçon suivante, défi du jour, révisions dues, activité récente |
+| Apprendre | Parcours, leçons avec quiz, glossaire, signets, recherche |
+| Exercices | Défi du jour et archives, entraînement adaptatif, thèmes et filtres, Rush chronométré, révision des erreurs |
+| Jouer seul | Table de 2 à 6 places contre des bots décrits, mode guidé ou défi, reprise d'un spot |
+| Analyser | Saisie manuelle, import, lecture rue par rue, revue, branches alternatives, notes |
+| Étudier | Ranges préflop, équité, cote du pot, outs, SPR, combos, tailles de mise, push/fold |
+| Statistiques | Résultats par thème, rue, position ; tendances avec taille d'échantillon |
+| Bibliothèque | Mains, ranges, notes, séries personnalisées ; recherche, étiquettes, export |
+| Paramètres | Affichage, accessibilité, export, import, suppression |
+
+## Hors périmètre
+
+- Tout ce qui demande un autre humain : table en ligne, appariement, club, tournoi, chat, message, forum, fil social, comparaison entre amis, classement public.
+- Toute économie : portefeuille, solde, bankroll, pièces, gemmes, monnaie d'expérience, jetons gagnés ou achetés, dépôt, retrait, paiement, récompense échangeable.
+- Autres variantes que le No-Limit Hold'em. Vidéos, coachs et témoignages : aucun contenu de ce type n'est simulé.
+- Solveur postflop. Seul le jeu push/fold en tête-à-tête est réellement résolu.
+
+## Critères d'acceptation
+
+Un critère par jalon, contrôlé par des tests : voir la colonne « Contrôle » de `docs/plan/ROADMAP.md`.
+
+## Données et vie privée
+
+- Tout reste dans le navigateur (IndexedDB). Aucun compte, aucun serveur, aucune requête externe, aucune mesure d'audience. Une politique CSP `connect-src 'self'` l'impose dans la version construite.
+- Données conservées : réglages, progression des leçons, réponses aux exercices, mains enregistrées, ranges, notes, séries.
+- Export et import dans un fichier JSON versionné. Suppression totale depuis les paramètres.
+- Aucun tapis, gain ou perte n'est cumulé d'une main à l'autre.
+
+## Nature des chiffres affichés
+
+| Étiquette | Sens |
+|---|---|
+| Exact | Énumération complète ou formule |
+| Estimation | Échantillonnage, avec nombre de tirages et intervalle à 95 % |
+| Heuristique | Règles écrites pour ce projet, sans garantie d'optimalité |
+| Solveur | Équilibre calculé d'un jeu défini, avec exploitabilité mesurée (push/fold seulement) |
