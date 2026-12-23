@@ -12,23 +12,27 @@ import { SCENARIOS } from '../../src/content/scenarios/index.ts';
 
 describe('bots : règles et comptes', () => {
   // L'engin refuse toute action illégale ; audit() contrôle pots, tapis et somme nulle.
-  it('2 000 mains de 2 à 6 joueurs, tapis inégaux de 1 à 250 bb', () => {
-    const rng = rngFrom('bots inégaux');
-    for (let i = 0; i < 2000; i++) {
-      const seats = 2 + rng.int(5);
-      const stacks = Array.from({ length: seats }, () =>
-        rng.next() < 0.4 ? 100 + rng.int(1500) : 1000 + rng.int(24_000),
-      );
-      const bots = stacks.map(() => BOTS[BOT_IDS[rng.int(5)]]);
-      let s = deal(stacks, rng.int(seats), rng);
-      let guard = 0;
-      while (s.status === 'betting') {
-        s = applyAction(s, decide(s, bots[s.toAct], rng));
-        expect(++guard).toBeLessThan(200);
+  it.each([1, 2, 3, 4])(
+    '500 mains de 2 à 6 joueurs, tapis de 1 à 250 bb, lot %i',
+    (part) => {
+      const rng = rngFrom(`bots inégaux ${part}`);
+      for (let i = 0; i < 500; i++) {
+        const seats = 2 + rng.int(5);
+        const stacks = Array.from({ length: seats }, () =>
+          rng.next() < 0.4 ? 100 + rng.int(1500) : 1000 + rng.int(24_000),
+        );
+        const bots = stacks.map(() => BOTS[BOT_IDS[rng.int(5)]]);
+        let s = deal(stacks, rng.int(seats), rng);
+        let guard = 0;
+        while (s.status === 'betting') {
+          s = applyAction(s, decide(s, bots[s.toAct], rng));
+          expect(++guard).toBeLessThan(200);
+        }
+        audit(s);
       }
-      audit(s);
-    }
-  }, 60_000);
+    },
+    60_000,
+  );
 
   it('même graine, même main', () => {
     const o = { stack: 10_000, button: 0, seed: 'fixe' };

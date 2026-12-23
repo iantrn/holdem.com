@@ -6,7 +6,8 @@ import { defineConfig, type Plugin } from 'vite';
 
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  // Le solveur est un module WebAssembly : aucun autre code compilé à la volée n'est permis.
+  "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "connect-src 'self'",

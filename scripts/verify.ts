@@ -2,7 +2,7 @@
  * Vérification complète, en local. Les étapes indépendantes tournent en même temps ;
  * budget et navigateur attendent la version construite. `--quick` saute le navigateur.
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 
 const quick = process.argv.includes('--quick');
 const failures: string[] = [];
@@ -21,17 +21,31 @@ function run(name: string, command: string): Promise<boolean> {
       console.log(`${ok ? 'PASS' : 'FAIL'}  ${name} (${seconds} s)`);
       const summary = output
         .split('\n')
-        .filter((l) => /^\s*(Tests |\d+ (passed|failed|skipped|flaky)|JavaScript )/.test(l));
+        .filter((l) =>
+          /^\s*(Tests |\d+ (passed|failed|skipped|flaky)|JavaScript |Module )/.test(l),
+        );
       console.log(ok ? summary.join('\n') : output);
       resolve(ok);
     });
   });
 }
 
+/** Le solveur se vérifie avec Rust. Sans lui, son module versionné reste testé par les tests unitaires. */
+const rust = spawnSync('cargo', ['--version']).status === 0;
+if (!rust) console.log('NOT RUN  solveur Rust (cargo absent)\n');
+
 await Promise.all([
   run('lint', 'eslint .'),
   run('format', 'prettier --check .'),
-  run('types', 'tsc --noEmit'),
+  // Rust occupe tous les cœurs : il attend la fin des types pour ne pas affamer les autres tests.
+  run('types', 'tsc --noEmit').then(
+    () =>
+      rust &&
+      run(
+        'solveur',
+        'cd solver && cargo fmt --check && cargo clippy --release --all-targets -- -D warnings && cargo test --release',
+      ),
+  ),
   run('tests', 'vitest run'),
   run('build', 'vite build')
     .then((ok) => ok && run('budget', 'tsx scripts/check-bundle.ts'))

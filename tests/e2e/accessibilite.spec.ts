@@ -21,6 +21,7 @@ const ROUTES = [
   '/etudier/chartes',
   '/etudier/ranges',
   '/etudier/equite',
+  '/etudier/solveur',
   '/etudier/cotes',
   '/etudier/combinaisons',
   '/etudier/tapis-courts',
@@ -61,6 +62,15 @@ for (const colorScheme of ['light', 'dark'] as const)
       await page.getByRole('button', { name: 'Voir un indice' }).click();
       await expect(page.locator('.conseil')).toBeVisible();
       await check(page, 'table');
+    });
+    test('une solution du solveur', async ({ page }) => {
+      await page.goto(
+        '/#/etudier/solveur?tableau=Qs+Jh+2h+8d+3c&hors=AA,+54o&en=KK,+QJs&pot=10&tapis=30',
+      );
+      await page.getByRole('button', { name: 'Résoudre' }).click();
+      await page.getByRole('button', { name: 'AA' }).click();
+      await expect(page.getByRole('region', { name: 'Combinaisons' })).toBeVisible();
+      await check(page, 'solution');
     });
   });
 

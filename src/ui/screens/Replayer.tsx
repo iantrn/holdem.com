@@ -17,6 +17,7 @@ import { plural, t } from '../i18n.ts';
 import { CONCEPT_LABELS, STREET_LABELS, VERDICT_LABELS } from '../labels.ts';
 import { lessonTitle } from '../../content/titles.ts';
 import { CONCEPT_LESSON } from '../../content/concepts.ts';
+import { solverPath } from '../paths.ts';
 import { href, navigate } from '../router.ts';
 
 interface Props {
@@ -59,6 +60,7 @@ export function Replayer({ record, initialStep, comments, path }: Props) {
   const showAll = reveal || (step === last && state.result?.showdown);
   const decision = review.data?.decisions.find((d) => d.index === step);
   const comment = comments?.[step];
+  const solver = useMemo(() => solverPath(states), [states]);
   const next = actions[step] ? states[step + 1].log.at(-1) : undefined;
 
   return (
@@ -122,6 +124,11 @@ export function Replayer({ record, initialStep, comments, path }: Props) {
               href={href(`/jouer?${example ? 'exemple' : 'main'}=${record.id}&etape=${step}`)}
             >
               {t('Jouer la suite contre des bots')}
+            </a>
+          )}
+          {solver && (
+            <a className="bouton bouton-clair" href={href(solver)}>
+              {t('Étudier ce flop au solveur')}
             </a>
           )}
           {setup.holes.some((h, i) => h && i !== hero) && (

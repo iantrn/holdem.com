@@ -6,7 +6,7 @@ Application web pour apprendre et pratiquer le Texas Hold'em No-Limit, seul, en 
 - **Exercices** : 50 spots commentés, 6 types de questions générées, défi du jour, entraînement adaptatif, Rush, révision des erreurs.
 - **Jouer** : 1 à 5 bots de styles différents, avec indices ou en mode défi.
 - **Analyser** : saisir ou importer une main, la rejouer rue par rue, lire une revue de chaque décision.
-- **Étudier** : chartes, éditeur de ranges, équité, cotes, combinaisons, tapis courts.
+- **Étudier** : chartes, éditeur de ranges, équité, cotes, combinaisons, tapis courts, solveur postflop.
 - **Bibliothèque, statistiques, paramètres** : recherche, étiquettes, export, import, suppression.
 
 Il n'y a ni adversaire humain, ni argent, ni solde : les tapis n'existent que pendant la main en cours.
@@ -51,13 +51,23 @@ npx playwright install chromium
 
 `npm run verify:quick` fait la même chose sans navigateur. `npm run bench` mesure les performances sur la version construite.
 
+## Solveur en ligne de commande
+
+L'écran « Solveur » n'a besoin de rien de plus. Avec [Rust](https://rustup.rs), le même moteur s'utilise aussi en natif, plus vite et sans la limite de mémoire du navigateur :
+
+```bash
+cd solver && cargo run --release -- --tableau "Qs Jh 2h" --hors "22-99, A2s+, KTs+" --en "22+, A2s+, KTs+, AJo+" --pot 5.5 --tapis 97.5
+```
+
+`--aide` liste les options. Après une modification de `solver/src`, `npm run solver:build` recompile le module de l'application (cible `wasm32-unknown-unknown`).
+
 ## Vos données
 
 Leçons, réponses, mains, ranges et notes restent dans la base locale du navigateur (IndexedDB). Effacer les données de navigation les supprime : l'écran « Paramètres » permet de les exporter et de les réimporter.
 
 ## Nature des conseils
 
-Chaque chiffre est étiqueté exact, estimation, heuristique ou solveur. La revue des mains et les bots suivent des règles écrites pour ce projet : ce n'est pas un solveur. Seul le jeu « tapis ou fold » en tête-à-tête est réellement résolu.
+Chaque chiffre est étiqueté exact, estimation, heuristique ou solveur. La revue des mains et les bots suivent des règles écrites pour ce projet : ce n'est pas un solveur. Sont réellement résolus : le jeu « tapis ou fold » en tête-à-tête, et les situations que vous posez dans « Étudier », « Solveur ».
 
 ## Documentation
 

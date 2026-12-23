@@ -1,0 +1,7 @@
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]
+
+# AVX2, présent sur les PC depuis 2013. `native` est plus lent : le compilateur choisit alors des
+# lectures dispersées, très lentes sur beaucoup de processeurs récents.
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-cpu=x86-64-v3"]

@@ -1,5 +1,5 @@
 /**
- * Mesures de performance, comparées aux budgets d'ARCHITECTURE.md. Environ 30 s.
+ * Mesures de performance, comparées aux budgets d'ARCHITECTURE.md. Environ une minute.
  * Calculs dans Node, puis interface construite dans Chromium avec un processeur ralenti quatre fois.
  */
 import { cpus } from 'node:os';
@@ -27,7 +27,7 @@ function report(name: string, values: number[], budget: number): void {
   const ms = (x: number) =>
     x < 0.1 ? 'moins de 0,1 ms' : `${x < 10 ? x.toFixed(1).replace('.', ',') : Math.round(x)} ms`;
   console.log(
-    `${ok ? 'PASS' : 'FAIL'}  ${name} : médiane ${ms(quantile(values, 0.5))}, 95e centile ${ms(p95)}, budget ${ms(budget)} (${values.length} mesures)`,
+    `${ok ? 'PASS' : 'FAIL'}  ${name} : médiane ${ms(quantile(values, 0.5))}, 95e centile ${ms(p95)}, budget ${ms(budget)} (${values.length} mesure${values.length > 1 ? 's' : ''})`,
   );
 }
 
@@ -138,6 +138,22 @@ async function ui(): Promise<void> {
         await interaction(page, '.nav-basse a[href="#/exercices"]', 'a[href*="revision"]'),
       );
       await context.close();
+    }
+    // Sans ralentissement : un solveur se lance sur un ordinateur.
+    const page = await browser.newPage({ serviceWorkers: 'block' });
+    for (const [name, query, budget] of [
+      ['Solveur, rivière à 0,5 % du pot', '?tableau=Qs+Jh+2h+8d+3c', 2_000],
+      ['Solveur, turn à 0,5 % du pot', '?tableau=Qs+Jh+2h+8d', 10_000],
+      ['Solveur, flop à 0,5 % du pot', '', 60_000],
+    ] as const) {
+      await page.goto(`${url}#/etudier/solveur${query}`);
+      await page.getByText(/^Mémoire nécessaire/).waitFor();
+      const start = performance.now();
+      await page.getByRole('button', { name: 'Résoudre' }).click();
+      await page.getByText(/^Écart à l’équilibre/).waitFor({ timeout: 2 * budget });
+      report(name, [performance.now() - start], budget);
+      await page.goto(url);
+      await page.reload();
     }
     report('Affichage du contenu principal, processeur ×4', load, 2500);
     report('Répondre à un exercice, processeur ×4', answer, 200);

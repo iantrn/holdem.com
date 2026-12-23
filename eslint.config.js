@@ -30,7 +30,14 @@ const pureLayer = (forbidden) => ({
 const UI = ['react', 'react-dom', 'idb', '**/ui/**', '**/storage/**', '**/workers/**'];
 
 export default defineConfig([
-  globalIgnores(['dist', 'node_modules', 'test-results', 'playwright-report', 'public']),
+  globalIgnores([
+    'dist',
+    'node_modules',
+    'test-results',
+    'playwright-report',
+    'public',
+    'solver/target',
+  ]),
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],

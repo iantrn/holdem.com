@@ -17,6 +17,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test --trace off",
+    "solver:build": "tsx scripts/build-solver.ts",
+    "solver:test": "cargo test --release --manifest-path solver/Cargo.toml",
     "bench": "tsx scripts/bench.ts",
     "budget": "tsx scripts/check-bundle.ts",
     "verify:quick": "tsx scripts/verify.ts --quick",

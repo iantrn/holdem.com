@@ -5,8 +5,7 @@ import '../styles/grid.css';
 
 export interface RangeLayer {
   range: Range;
-  /** Une couche pleine se lit en texte clair, une couche pâle en texte sombre. */
-  tone: 'fort' | 'pale' | 'alerte';
+  tone: keyof typeof COLORS;
   label: string;
 }
 
@@ -17,28 +16,43 @@ interface Props {
   /** Case mise en avant et sélection en lecture. */
   selected?: number;
   onSelect?: (cell: number) => void;
+  /** Texte d'une case, quand les couches ne se lisent pas telles quelles. */
+  describeCell?: (cell: number) => string | null;
   label: string;
 }
 
-const COLORS = { fort: 'var(--bleu)', pale: 'var(--grille-pale)', alerte: 'var(--rouge-plein)' };
+/** Couleur du fond, puis du texte posé dessus. Les mises vont de la plus petite à la plus grosse. */
+const COLORS = {
+  fort: ['var(--bleu)', '#fff'],
+  pale: ['var(--grille-pale)', 'var(--encre)'],
+  alerte: ['var(--rouge-plein)', '#fff'],
+  neutre: ['var(--grille-neutre)', 'var(--encre)'],
+  mise1: ['var(--mise-1)', 'var(--sur-mise-1)'],
+  mise2: ['var(--mise-2)', 'var(--sur-mise-2)'],
+  mise3: ['var(--mise-3)', 'var(--sur-mise-3)'],
+};
+
+const HALO = '0 0 2px x, 0 0 2px x, 0 0 3px x';
 
 function cellStyle(layers: RangeLayer[], cell: number) {
   const stops: string[] = [];
   let at = 0;
-  let strongest = { weight: 0, tone: '' };
+  // Le texte est posé au milieu de la case : il prend la couleur prévue pour le fond qui s'y trouve.
+  let middle: RangeLayer['tone'] | undefined;
   for (const { range, tone } of layers) {
     const w = Math.min(range[cell], 1 - at);
     if (w <= 0) continue;
-    stops.push(`${COLORS[tone]} ${at * 100}% ${(at + w) * 100}%`);
+    stops.push(`${COLORS[tone][0]} ${at * 100}% ${(at + w) * 100}%`);
     at += w;
-    if (w > strongest.weight) strongest = { weight: w, tone };
+    if (at >= 0.5) middle ??= tone;
   }
   if (!stops.length) return undefined;
   if (at < 1) stops.push(`transparent ${at * 100}% 100%`);
-  const light = strongest.tone !== 'pale' && strongest.weight >= 0.5;
   return {
     background: `linear-gradient(to right, ${stops.join(', ')})`,
-    color: light ? '#fff' : 'var(--encre)',
+    color: middle ? COLORS[middle][1] : 'var(--encre)',
+    // Un halo du même fond garde le nom lisible quand une autre couleur passe dessous.
+    textShadow: middle && stops.length > 1 ? HALO.replaceAll('x', COLORS[middle][0]) : undefined,
   };
 }
 
@@ -50,7 +64,8 @@ const describe = (layers: RangeLayer[], cell: number): string => {
 };
 
 /** Grille 13 × 13 : paires sur la diagonale, assorties au-dessus, dépareillées en dessous. */
-export function RangeGrid({ layers, onPaint, selected, onSelect, label }: Props) {
+export function RangeGrid({ layers, onPaint, selected, onSelect, describeCell, label }: Props) {
+  const textOf = (c: number) => describeCell?.(c) ?? describe(layers, c);
   const interactive = Boolean(onPaint ?? onSelect);
   const [focus, setFocus] = useState(0);
   const grid = useRef<HTMLDivElement>(null);
@@ -62,7 +77,7 @@ export function RangeGrid({ layers, onPaint, selected, onSelect, label }: Props)
     return (
       <div className="grille" role="img" aria-label={label}>
         {cells.map((c) => (
-          <span key={c} style={cellStyle(layers, c)} title={describe(layers, c)}>
+          <span key={c} style={cellStyle(layers, c)} title={textOf(c)}>
             {cellName(c)}
           </span>
         ))}
@@ -114,7 +129,7 @@ export function RangeGrid({ layers, onPaint, selected, onSelect, label }: Props)
           data-case={c}
           tabIndex={c === focus ? 0 : -1}
           style={cellStyle(layers, c)}
-          aria-label={describe(layers, c)}
+          aria-label={textOf(c)}
           aria-pressed={onPaint ? inRange(c) : selected === c}
           onFocus={() => setFocus(c)}
           onClick={(e) => {

@@ -10,6 +10,7 @@ import { Equity } from './study/Equity.tsx';
 import { Odds } from './study/Odds.tsx';
 import { PushFold } from './study/PushFold.tsx';
 import { Ranges } from './study/Ranges.tsx';
+import { Solver } from './study/Solver.tsx';
 
 const TOOLS: {
   path: string;
@@ -36,6 +37,12 @@ const TOOLS: {
     title: t('Équité'),
     intro: t('Vos chances contre une main ou une range, de deux à six joueurs.'),
     render: ({ location }) => <Equity query={location.query} />,
+  },
+  {
+    path: 'solveur',
+    title: t('Solveur'),
+    intro: t('L’équilibre d’un flop, d’un turn ou d’une rivière, range contre range.'),
+    render: ({ location }) => <Solver query={location.query} />,
   },
   {
     path: 'cotes',

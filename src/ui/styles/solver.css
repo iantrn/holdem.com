@@ -1,0 +1,123 @@
+.solveur-question {
+  max-width: 48rem;
+}
+.solveur-tailles {
+  display: grid;
+  gap: var(--e3);
+}
+.solveur-tailles summary {
+  min-height: 2.75rem;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 700;
+}
+.solveur-tailles[open] > * + * {
+  margin-top: var(--e3);
+}
+.solveur-rues {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--e4);
+}
+.solveur-rues fieldset,
+.solveur-reponse,
+.solveur-lecture,
+.solveur-etat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--e3);
+}
+.solveur-reponse {
+  margin-block: var(--e6);
+  padding-top: var(--e5);
+  border-top: 4px solid var(--bleu);
+}
+.solveur-lecture {
+  gap: var(--e4);
+}
+.solveur-ligne {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+}
+.solveur-ligne button {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  height: 100%;
+  min-height: 3.25rem;
+  padding: var(--e1) var(--e3);
+  border: 1px solid var(--trait);
+  border-radius: 6px;
+  background: var(--carton);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.solveur-ligne button:hover:enabled {
+  border-color: var(--bleu);
+}
+.solveur-ligne button:disabled {
+  border-color: var(--encre);
+  cursor: default;
+}
+.solveur-noeud {
+  display: grid;
+  grid-template-columns: minmax(16rem, 1fr) minmax(0, 36rem);
+  gap: var(--e5) var(--e6);
+  align-items: start;
+}
+.solveur-noeud > div:first-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--e4);
+}
+.solveur-noeud > .solveur-combos {
+  grid-column: 1 / -1;
+}
+.solveur-actions {
+  list-style: none;
+  display: grid;
+  gap: var(--e2);
+}
+.solveur-actions button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--e3);
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--e2) var(--e3);
+  border: 1px solid var(--trait-fort);
+  border-radius: 6px;
+  background: var(--carton);
+  text-align: left;
+  cursor: pointer;
+}
+.solveur-actions button:hover {
+  border-color: var(--bleu);
+  background: var(--bleu-pale);
+}
+.solveur-actions .nature {
+  grid-column: 2 / -1;
+}
+.solveur-vue {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--e5);
+}
+.solveur-combos {
+  overflow-x: auto;
+}
+.solveur-combos td .nature {
+  display: block;
+}
+.solveur-combos .cartes {
+  flex-wrap: nowrap;
+}
+@media (max-width: 60rem) {
+  .solveur-noeud {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

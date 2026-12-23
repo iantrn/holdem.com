@@ -19,6 +19,13 @@
   --lien: #2347a5;
   --sur-bleu: #ffffff;
   --grille-pale: #a9c1f2;
+  --grille-neutre: #a3acbf;
+  --mise-1: #4a70cf;
+  --mise-2: #2347a5;
+  --mise-3: #122564;
+  --sur-mise-1: #ffffff;
+  --sur-mise-2: #ffffff;
+  --sur-mise-3: #ffffff;
   --rouge-plein: #b81f36;
   --sur-bleu-doux: #d3def7;
 
@@ -71,6 +78,13 @@
   --vert-pale: #1b4238;
   --lien: #a9c0ff;
   --grille-pale: #35528f;
+  --grille-neutre: #56607f;
+  --mise-1: #4a74dd;
+  --mise-2: #86a6f5;
+  --mise-3: #cbd9ff;
+  --sur-mise-1: #ffffff;
+  --sur-mise-2: #111831;
+  --sur-mise-3: #111831;
   --rouge-plein: #a32a40;
   --table-haut: #26489f;
   --table-bas: #1d3a86;
