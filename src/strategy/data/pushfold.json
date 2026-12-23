@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "game": "Tête-à-tête, blindes 0,5/1 bb, sans ante. La petite blinde met à tapis ou se couche, la grosse blinde suit ou se couche.",
+  "method": "Jeu fictif, 20000 itérations. Équités échantillonnées, 40000 tirages par couple de mains, graine fixe.",
+  "solutions": [
+    {
+      "stack": 2,
+      "push": "22+, A2s+, K2s+, Q2s+, J2s+, T2s+, 92s+, 82s+, 72s+, 62s+, 52s+, 43s, A2o+, K2o+, Q2o+, J2o+, T2o+, 92o+, 83o+, 74o+, 64o+, 54o",
+      "call": "22+, A2s+, K2s+, Q2s+, J2s+, T2s+, 92s+, 82s+, 72s+, 62s+, 52s+, 42s+, 32s, A2o+, K2o+, Q2o+, J2o+, T2o+, 92o+, 82o+, 72o+, 62o+, 52o+, 42o+, 32o",
+      "value": 0.0095,
+      "exploitability": 0
+    },
+    {
+      "stack": 3,
+      "push": "22+, A2s+, K2s+, Q2s+, J2s+, T2s+, 92s+, 84s+, 74s+, 64s+, 54s, A2o+, K2o+, Q2o+, J2o+, T3o+, T2o:0.68, 95o+, 86o+, 76o",
+      "call": "22+, A2s+, K2s+, Q2s+, J2s+, T2s+, 92s+, 82s+, 72s+, 62s+, 52s+, 42s+, 32s, A2o+, K2o+, Q2o+, J2o+, T2o+, 92o+, 84o+, 74o+, 64o+, 63o:0.89, 53o+, 43o",
+      "value": 0.0515,
+      "exploitability": 0
+    },
+    {
+      "stack": 4,
+      "push": "22+, A2s+, K2s+, Q2s+, J2s+, T2s+, 93s+, 84s+, 74s+, 64s+, 54s, A2o+, K2o+, Q2o+, J2o+, T5o+, 96o+, 86o+, 76o",
+      "call": "22+, A2s+, K2s+, Q2s+, J2s+, T2s+, 93s+, 84s+, 74s+, 64s+, 53s+, A2o+, K2o+, Q2o+, J2o+, T5o+, 96o+, 86o+, 76o",
+      "value": 0.066,
+      "exploitability": 0
+    },
+    {
+      "stack": 5,
+      "push": "22+, A2s+, K2s+, Q2s+, J2s+, T2s+, 94s+, 84s+, 74s+, 64s+, 53s+, 43s, A2o+, K2o+, Q2o+, J3o+, T6o+, 97o+, 96o:0.26, 86o+, 76o",
+      "call": "22+, A2s+, K2s+, Q2s+, J2s+, T4s+, 96s+, 86s+, 76s, A2o+, K2o+, Q2o+, J5o+, T7o+, 98o, 97o:0.83",
+      "value": 0.0563,
+      "exploitability": 0
+    },
+    {
+      "stack": 6,
+      "push": "22+, A2s+, K2s+, Q2s+, J2s+, T2s+, 95s+, 94s:0.03, 84s+, 74s+, 64s+, 63s:0.04, 53s+, 43s, A2o+, K2o+, Q2o+, J5o+, T7o+, 97o+, 86o+, 76o",
+      "call": "22+, A2s+, K2s+, Q2s+, J4s+, T6s+, 97s+, 87s, A2o+, K2o+, Q4o+, J7o+, T8o+, 98o",
+      "value": 0.0382,
+      "exploitability": 0
+    },
+    {
+      "stack": 7,
+      "push": "22+, A2s+, K2s+, Q2s+, J2s+, T3s+, 95s+, 84s+, 74s+, 63s+, 53s+, 43s, A2o+, K2o+, Q2o+, J7o+, T7o+, 97o+, 87o, 86o:0.82, 76o",
+      "call": "22+, A2s+, K2s+, Q2s+, J6s+, T7s+, 98s, 97s:0.67, A2o+, K2o+, Q6o+, J8o+, T9o",
+      "value": 0.0169,
+      "exploitability": 0
+    },
+    {
+      "stack": 8,
+      "push": "22+, A2s+, K2s+, Q2s+, J2s+, T4s+, 95s+, 85s+, 74s+, 64s+, 53s+, A2o+, K2o+, Q5o+, Q4o:0.19, J7o+, T7o+, 97o+, 87o, 76o",
+      "call": "22+, A2s+, K2s+, Q4s+, J7s+, T8s+, 98s, A2o+, K2o+, Q8o+, Q7o:0.57, J9o+, T9o",
+      "value": -0.0041,
+      "exploitability": 0
+    },
+    {
+      "stack": 9,
+      "push": "22+, A2s+, K2s+, Q2s+, J3s+, T4s+, 95s+, 85s+, 74s+, 64s+, 53s+, 43s:0.98, A2o+, K2o+, Q6o+, J8o+, T7o+, 97o+, 87o, 76o",
+      "call": "22+, A2s+, K2s+, Q6s+, J8s+, T8s+, A2o+, K4o+, Q8o+, J9o+",
+      "value": -0.0252,
+      "exploitability": 0
+    },
+    {
+      "stack": 10,
+      "push": "22+, A2s+, K2s+, Q2s+, J3s+, T4s+, 95s+, 84s+, 74s+, 64s+, 53s+, 43s:0.76, A2o+, K2o+, Q7o+, J8o+, T8o+, 97o+, 87o, 76o",
+      "call": "22+, A2s+, K2s+, Q7s+, Q6s:0.31, J8s+, T9s, A2o+, K5o+, Q9o+, JTo",
+      "value": -0.0455,
+      "exploitability": 0
+    },
+    {
+      "stack": 11,
+      "push": "22+, A2s+, K2s+, Q2s+, J4s+, T5s+, 95s+, 85s+, 74s+, 64s+, 53s+, A2o+, K2o+, Q8o+, J8o+, T8o+, 98o, 87o, 76o:0.1",
+      "call": "22+, A2s+, K3s+, Q8s+, J9s+, T9s, A2o+, K7o+, K6o:0.6, Q9o+, JTo",
+      "value": -0.0648,
+      "exploitability": 0
+    },
+    {
+      "stack": 12,
+      "push": "22+, A2s+, K2s+, Q2s+, J4s+, T6s+, T5s:0.03, 95s+, 85s+, 74s+, 64s+, 53s+, A2o+, K3o+, Q8o+, J8o+, T8o+, 98o, 87o",
+      "call": "22+, A2s+, K4s+, Q8s+, J9s+, A2o+, K7o+, QTo+, JTo",
+      "value": -0.0826,
+      "exploitability": 0
+    },
+    {
+      "stack": 13,
+      "push": "22+, A2s+, K2s+, Q3s+, J4s+, T6s+, 95s+, 85s+, 74s+, 64s+, 54s, 53s:0.97, A2o+, K4o+, Q8o+, J9o+, J8o:0.43, T8o+, 98o, 87o",
+      "call": "22+, A2s+, K5s+, Q9s+, J9s+, A2o+, K8o+, QTo+, JTo:0.35",
+      "value": -0.099,
+      "exploitability": 0
+    },
+    {
+      "stack": 14,
+      "push": "22+, A2s+, K2s+, Q4s+, J5s+, T6s+, 95s+, 85s+, 75s+, 64s+, 54s, A2o+, K5o+, Q9o+, J9o+, J8o:0.24, T8o+, 98o, 87o",
+      "call": "22+, A2s+, K6s+, Q9s+, JTs, A2o+, K9o+, K8o:0.17, QTo+",
+      "value": -0.1138,
+      "exploitability": 0
+    },
+    {
+      "stack": 15,
+      "push": "22+, A2s+, K2s+, Q5s+, Q4s:0.76, J6s+, J5s:0.03, T6s+, 96s+, 85s+, 75s+, 64s+, 54s, A2o+, K7o+, K6o:0.59, Q9o+, J9o+, T8o+, 98o",
+      "call": "33+, 22:0.84, A2s+, K7s+, Q9s+, JTs, A2o+, K9o+, QJo, QTo:0.7",
+      "value": -0.1272,
+      "exploitability": 0
+    },
+    {
+      "stack": 17,
+      "push": "22+, A2s+, K2s+, Q5s+, J6s+, T6s+, 96s+, 85s+, 75s+, 65s, 54s, A2o+, K8o+, Q9o+, J9o+, T9o, T8o:0.75, 98o",
+      "call": "33+, A2s+, K8s+, QTs+, JTs, A4o+, KTo+, K9o:0.83, QJo",
+      "value": -0.1507,
+      "exploitability": 0
+    },
+    {
+      "stack": 20,
+      "push": "22+, A2s+, K4s+, Q6s+, Q5s:0.62, J7s+, T6s+, 96s+, 86s+, 75s+, 65s, 54s, A2o+, K9o+, Q9o+, J9o+, T9o, 98o",
+      "call": "33+, A2s+, K9s+, QTs+, A5o+, KTo+, QJo:0.03",
+      "value": -0.1832,
+      "exploitability": 0.00001
+    }
+  ]
+}

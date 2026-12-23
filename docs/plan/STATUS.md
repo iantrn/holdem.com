@@ -1,3 +1,3 @@
 # État
 
-**Prochaine action** : M1, moteur de poker.
+M1 validé. **Prochaine action** : M2, exercices.

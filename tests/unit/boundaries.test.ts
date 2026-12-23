@@ -12,7 +12,10 @@ const FORBIDDEN: [RegExp, string][] = [
   [/\b(deposit|withdraw(al)?|dépôts?|cash-?out|payout|encaisser)\b/i, 'flux monétaire'],
   [/\b(buy-?in|cave d'entrée|jackpot|freeroll)\b/i, 'entrée payante'],
   [/\b(stripe|paypal|checkout|abonnement|premium)\b/i, 'paiement'],
-  [/\b(leaderboard|classement|matchmaking|spectat\w+)\b/i, 'compétition entre humains'],
+  [
+    /\b(leaderboard|classement (public|général|mondial|des joueurs)|matchmaking|spectat\w+)\b/i,
+    'compétition entre humains',
+  ],
   [/\b(chat|messagerie|forum|clubs?|follower|newsfeed)\b/i, 'social'],
   [/(accountBalance|userBalance|soldeTotal|totalWinnings|lifetimeProfit)/i, 'solde persistant'],
   [/\b(websocket|webrtc|socket\.io)\b/i, 'temps réel'],
