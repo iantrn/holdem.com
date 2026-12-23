@@ -9,7 +9,7 @@ use crate::solve::{
     Branch, Layer, Mode, Slots, View, collect, conclude, equity, keep_trunk_values, look_branch,
     look_trunk, mean, respond,
 };
-use crate::tree::{Betting, Kind, Move, Sizes};
+use crate::tree::{Betting, Kind, Move, Rake, Sizes};
 use std::cell::RefCell;
 
 #[derive(Default)]
@@ -90,7 +90,8 @@ pub extern "C" fn error_len() -> usize {
     with(|s| s.error.len())
 }
 
-/// Prépare un problème : tableau, pot, tapis, règles de mise, tailles par rue, deux ranges.
+/// Prépare un problème : tableau, pot, tapis, règles de mise, joueur qui a l'initiative (-1 : aucun),
+/// prélèvement, cartes gardées au turn et à la rivière (0 : toutes), tailles par joueur et par rue, ranges.
 /// Rend 1 si tout est valable. Sortie : octets nécessaires (en Mo), nombre de branches.
 #[unsafe(no_mangle)]
 pub extern "C" fn create() -> u32 {
@@ -103,15 +104,22 @@ pub extern "C" fn create() -> u32 {
         let (pot, stack, min_bet) = (r.number(), r.number(), r.number());
         let (max_raises, all_in_from) = (r.number() as u8, r.number());
         let donk = r.number() > 0.0;
-        let sizes = [0; 3].map(|_| Sizes {
-            bets: r.sized().to_vec(),
-            raises: r.sized().to_vec(),
-            all_in: r.number() > 0.0,
+        let leader = Some(r.number()).filter(|x| *x >= 0.0).map(|x| x as usize);
+        let rake = Rake { rate: r.number(), cap: r.number() };
+        let keep = [r.count(), r.count()];
+        let sizes = [0; 2].map(|_| {
+            [0; 3].map(|_| Sizes {
+                bets: r.sized().to_vec(),
+                raises: r.sized().to_vec(),
+                all_in: r.number() > 0.0,
+            })
         });
         let ranges = [r.sized().to_vec(), r.sized().to_vec()];
-        let betting = Betting { pot, stack, min_bet, sizes, max_raises, all_in_from, donk };
+        let betting =
+            Betting { pot, stack, min_bet, sizes, max_raises, all_in_from, donk, leader, rake };
         match Game::new(&board, &ranges, &betting) {
-            Ok(game) => {
+            Ok(mut game) => {
+                game.keep = (keep[0] > 0).then_some(keep);
                 let branches = if board.len() < 5 { game.runouts(&board).len() } else { 0 };
                 s.output = vec![(game.memory() as f64 / 1e6) as f32, branches as f32];
                 s.scratch = Layer::scratch(&game);
@@ -150,6 +158,12 @@ pub extern "C" fn open_branch(index: usize) {
         let runout = game.runouts(&game.board).swap_remove(index);
         s.branches.push(Branch::new(game, &game.board, runout));
     })
+}
+
+/// Impose une décision de la rue de départ. Entrée : une ligne par action, une colonne par main.
+#[unsafe(no_mangle)]
+pub extern "C" fn lock(node: usize) {
+    with(|s| s.trunk.as_mut().unwrap().lock(s.game.as_ref().unwrap(), node, &s.input))
 }
 
 /// Premier temps d'une passe, dans le worker du tronc. Sortie : arrivées à chaque tirage.

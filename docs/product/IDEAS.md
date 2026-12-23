@@ -36,7 +36,7 @@ Effort : S (moins d'une demi-journée), M (une à deux journées), L (davantage)
 | 13 | Jouer | Passer les mains que la charte couche | Beaucoup de mains finissent en une action | Moyenne | S | Biaiser l'idée qu'on se fait du rythme réel |
 | 14 | Analyse | Import d'historiques d'autres logiciels | Seul le format du projet est lu | Forte pour un confirmé | L | Formats sans description publique officielle ; aucun fichier réel pour vérifier |
 | 15 | Analyse | Équité rue par rue sous le lecteur, cartes adverses connues | Le tournant d'une main se cherche à l'œil | Moyenne | M | Inviter à juger sur le résultat |
-| 16 | Analyse | Enregistrer une solution du solveur et la rouvrir | Une solution de 40 s se perd au rechargement | Moyenne | M | Jusqu'à 1 Go en mémoire : il faut choisir ce que l'on garde |
+| 16 | Analyse | Enregistrer une solution du solveur et la rouvrir (fait avec S2) | Une solution de 40 s se perd au rechargement | Moyenne | M | On garde la première rue ; les suivantes se recalculent à la demande |
 | 17 | Entraînement | Exercices tirés d'une solution du solveur | Aucun exercice postflop n'a une réponse calculée | Forte pour un confirmé | L | Stratégies mixtes difficiles à noter |
 | 18 | Étudier | Chartes pour 20, 40 et 60 bb | Une seule profondeur | Forte | L | Contenu à écrire et à vérifier sans source calculée |
 | 19 | Statistiques | Temps de réponse par thème | On ne sait pas ce qui reste lent | Faible | S | Mesurer la distraction plutôt que l'hésitation |

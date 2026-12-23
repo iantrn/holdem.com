@@ -6,6 +6,7 @@ use crate::solve::{
     Branch, Layer, Mode, Slots, View, collect, conclude, keep_trunk_values, look_branch,
     look_trunk, mean, respond,
 };
+use crate::tree::Kind;
 use std::thread;
 
 pub struct Solver {
@@ -36,6 +37,23 @@ impl Solver {
         Solver { trunk: Layer::trunk(&game), game, groups, iterations: 0 }
     }
 
+    /// Impose une décision de la rue de départ.
+    pub fn lock(&mut self, node: usize, strategy: &[f32]) {
+        self.trunk.lock(&self.game, node, strategy);
+    }
+
+    /// Impose les décisions d'un joueur sur la rue de départ, telles que `other` les joue.
+    pub fn lock_from(&mut self, other: &Solver, who: usize) {
+        for (id, node) in self.game.tree.nodes.iter().enumerate() {
+            if let Kind::Action { player, .. } = &node.kind
+                && *player == who
+                && node.street == self.game.board.len() - 3
+            {
+                self.trunk.lock(&self.game, id, &other.trunk.strategy_at(&other.game, id));
+            }
+        }
+    }
+
     fn pass(&mut self, player: usize, mode: Mode) -> Vec<f32> {
         let game = &self.game;
         let mut scratch = Layer::scratch(game);
@@ -46,24 +64,24 @@ impl Solver {
             let size = slots.value.len();
             // Un résultat par branche, additionnés toujours dans le même ordre : les arrondis, donc la
             // solution, ne dépendent pas du nombre de fils.
-            let parts: Vec<Vec<f32>> = thread::scope(|s| {
-                let work: Vec<_> = self
-                    .groups
-                    .iter_mut()
-                    .map(|group| {
-                        s.spawn(move || {
-                            let mut scratch = Layer::scratch(game);
-                            let mut value = vec![0.0; size * group.len()];
-                            for (b, v) in group.iter_mut().zip(value.chunks_exact_mut(size.max(1)))
-                            {
-                                respond(game, b, player, mode, reach, v, &mut scratch);
-                            }
-                            value
-                        })
-                    })
-                    .collect();
-                work.into_iter().map(|w| w.join().expect("fil interrompu")).collect()
-            });
+            let run = |group: &mut Vec<Branch>| {
+                let mut scratch = Layer::scratch(game);
+                let mut value = vec![0.0; size * group.len()];
+                for (b, v) in group.iter_mut().zip(value.chunks_exact_mut(size.max(1))) {
+                    respond(game, b, player, mode, reach, v, &mut scratch);
+                }
+                value
+            };
+            // Un seul groupe : créer un fil coûterait plus que le calcul d'un petit problème.
+            let parts: Vec<Vec<f32>> = if let [only] = &mut self.groups[..] {
+                vec![run(only)]
+            } else {
+                thread::scope(|s| {
+                    let work: Vec<_> =
+                        self.groups.iter_mut().map(|group| s.spawn(move || run(group))).collect();
+                    work.into_iter().map(|w| w.join().expect("fil interrompu")).collect()
+                })
+            };
             let count: usize = self.groups.iter().map(Vec::len).sum();
             for i in 0..count {
                 let part = &parts[i % parts.len()][i / parts.len() * size..][..size];
@@ -82,13 +100,19 @@ impl Solver {
 
     /// Écart à l'équilibre en part du pot : ce que gagnerait en moyenne un adversaire parfait.
     pub fn exploitability(&mut self) -> f64 {
-        let best: f64 = (0..2)
-            .map(|p| {
-                let v = self.pass(p, Mode::Best);
-                mean(&self.game, p, &v)
-            })
-            .sum();
-        (best - self.game.pot as f64) / 2.0 / self.game.pot as f64
+        let (pot, free) = (self.game.pot as f64, self.game.rake.rate == 0.0);
+        let mut sum = |mode: Mode| -> f64 {
+            (0..2)
+                .map(|p| {
+                    let v = self.pass(p, mode);
+                    mean(&self.game, p, &v)
+                })
+                .sum()
+        };
+        let best = sum(Mode::Best);
+        // Sans prélèvement, les deux joueurs se partagent tout le pot.
+        let shared = if free { pot } else { sum(Mode::Average) };
+        (best - shared) / 2.0 / pot
     }
 
     /// Gain moyen de chaque joueur. Garde aussi les gains du tronc pour `look`.
@@ -98,6 +122,11 @@ impl Solver {
             let v = self.pass(p, Mode::Average);
             mean(&self.game, p, &v)
         })
+    }
+
+    /// Gain de chaque main à la racine, additionné sur les mains adverses et pondéré par elles.
+    pub fn by_hand(&mut self, player: usize, mode: Mode) -> Vec<f32> {
+        self.pass(player, mode)
     }
 
     /// Itère jusqu'à l'écart voulu. Rend l'écart atteint et le nombre d'itérations.

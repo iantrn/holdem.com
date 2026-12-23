@@ -4,12 +4,17 @@ import { parseRange } from '../strategy/ranges.ts';
 import { QUESTION_KINDS } from '../training/question.ts';
 import { MODES } from '../training/stats.ts';
 import { MAX_MS } from './repo.ts';
+import { parseCards } from '../domain/cards.ts';
 import { db, DEFAULT_SETTINGS, notifyChange, STORES, type Schema } from './db.ts';
 
 export const BACKUP_FORMAT = 'holdem-solo';
 export const BACKUP_VERSION = 1;
 
-type Data = { [S in Exclude<(typeof STORES)[number], 'kv'>]: Schema[S]['value'][] } & {
+type Data = {
+  [S in Exclude<(typeof STORES)[number], 'kv' | 'solutions'>]: Schema[S]['value'][];
+} & {
+  /** Questions posées au solveur, sans leurs résultats. Absentes des anciens fichiers. */
+  solutions?: Schema['solutions']['value'][];
   settings: unknown;
   rating: unknown;
   /** Copies de chartes. Absentes des fichiers exportés avant leur ajout. */
@@ -42,6 +47,7 @@ export async function exportAll(now: Date): Promise<Backup> {
     ranges,
     notes,
     sets,
+    solutions,
     rushes,
   ] = await Promise.all([
     tx.objectStore('kv').get('settings'),
@@ -54,6 +60,7 @@ export async function exportAll(now: Date): Promise<Backup> {
     tx.objectStore('ranges').getAll(),
     tx.objectStore('notes').getAll(),
     tx.objectStore('sets').getAll(),
+    tx.objectStore('solutions').getAll(),
     tx.objectStore('rushes').getAll(),
   ]);
   await tx.done;
@@ -72,6 +79,8 @@ export async function exportAll(now: Date): Promise<Backup> {
       ranges,
       notes,
       sets,
+      // Les résultats pèsent des centaines de Ko chacun et se recalculent à l'ouverture.
+      solutions: solutions.map((s) => ({ ...s, street: undefined })),
       rushes: rushes.map(withoutId),
     },
   };
@@ -119,7 +128,41 @@ const filters = (f: unknown) =>
   between(f.minDifficulty, 1, 5) &&
   between(f.maxDifficulty, 1, 5);
 
-const CHECKS: Record<Exclude<(typeof STORES)[number], 'kv' | 'hands'>, (r: Row) => boolean> = {
+const threeTexts = (x: unknown) =>
+  Array.isArray(x) && x.length === 3 && x.every((s) => text(s, 20));
+const sizing = (x: unknown) => isRow(x) && threeTexts(x.bets) && threeTexts(x.raises);
+function validQuestion(q: unknown): boolean {
+  if (!isRow(q) || !isRow(q.tree) || !text(q.board, 20)) return false;
+  try {
+    parseCards(q.board);
+  } catch {
+    return false;
+  }
+  const { sizes, split, allIn, donk, maxRaises } = q.tree;
+  return (
+    [q.oop, q.ip].every((x) => text(x, 5000)) &&
+    [q.pot, q.stack, q.rake, q.cap].every((x) => text(x, 8)) &&
+    Array.isArray(sizes) &&
+    sizes.length === 2 &&
+    sizes.every(sizing) &&
+    ['hors', 'en', 'aucun'].includes(q.raiser as string) &&
+    [split, allIn, donk].every((x) => typeof x === 'boolean') &&
+    between(maxRaises, 1, 4)
+  );
+}
+const solution = (r: Row) =>
+  item(r) &&
+  text(r.name) &&
+  validQuestion(r.question) &&
+  between(r.seconds, 0, 1e6) &&
+  isRow(r.mode) &&
+  (r.mode.type === 'seconde' ||
+    (r.mode.type === 'complet' && between(r.mode.target, 0.0001, 0.05)));
+
+const CHECKS: Record<
+  Exclude<(typeof STORES)[number], 'kv' | 'hands' | 'solutions'>,
+  (r: Row) => boolean
+> = {
   lessons: (r) =>
     text(r.id) &&
     between(r.block, 0, 1000) &&
@@ -168,6 +211,9 @@ export function parseBackup(source: string): Data {
     if (bad >= 0)
       throw new BackupError(`Partie « ${store} », ligne ${bad + 1} : contenu invalide.`);
   }
+  const kept: unknown = d.solutions ?? [];
+  if (!Array.isArray(kept) || !kept.every((r) => isRow(r) && solution(r)))
+    throw new BackupError('Partie « solutions » : contenu invalide.');
   if (!Array.isArray(d.hands)) throw new BackupError('La partie « hands » manque.');
   const hands = d.hands.map((h: unknown, i) => {
     try {
@@ -213,6 +259,7 @@ export function parseBackup(source: string): Data {
       .map((a) => withoutId({ ...a, ms: Math.min(MAX_MS, a.ms) }))
       .sort(byDate),
     rushes: data.rushes.map(withoutId).sort(byDate),
+    solutions: (kept as Schema['solutions']['value'][]).map((s) => ({ ...s, street: undefined })),
     hands,
     settings,
     rating,
@@ -230,7 +277,7 @@ export async function importAll(source: string): Promise<void> {
     if (data.rating) await kv.put(data.rating, 'rating');
     if (data.chartes) await kv.put(data.chartes, 'chartes');
     for (const store of STORES)
-      if (store !== 'kv') for (const row of data[store]) await tx.objectStore(store).put(row);
+      if (store !== 'kv') for (const row of data[store] ?? []) await tx.objectStore(store).put(row);
     await tx.done;
   } catch (e) {
     try {

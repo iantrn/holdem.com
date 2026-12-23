@@ -127,6 +127,41 @@
 .solveur-combos td .nature {
   display: block;
 }
+.solveur-imposer {
+  padding: var(--e3) var(--e4);
+  border: 1px solid var(--trait);
+  border-radius: var(--r-controle);
+}
+.solveur-imposer[open] > * + * {
+  margin-top: var(--e3);
+}
+.solveur-enregistrer {
+  align-items: end;
+}
+.solveur-enregistrer > label {
+  flex: 0 1 22rem;
+}
+.solveur-solutions,
+.solveur-flop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--e3);
+  margin-top: var(--e6);
+}
+.solveur-flop {
+  max-width: 40rem;
+}
+.solveur-flop h3 {
+  font: 600 var(--t-titre) / 1.25 var(--titre);
+}
+.solveur-solution > a {
+  flex: 1;
+  min-width: 0;
+}
+/* Au-dessus du lien qui couvre toute la ligne. */
+.solveur-solution > button {
+  position: relative;
+}
 @media (max-width: 60rem) {
   .solveur-question,
   .solveur-noeud {

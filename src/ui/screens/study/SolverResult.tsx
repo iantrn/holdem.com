@@ -12,13 +12,15 @@ import {
   type SolverMove,
   type Spot,
 } from '../../../strategy/solver.ts';
-import type { Line, SolverSession } from '../../../workers/solver-session.ts';
+import type { Line } from '../../../workers/solver-session.ts';
+import type { Reading, StreetSolution } from '../../../workers/street.ts';
 import { Cards, Pip, PlayingCard } from '../../components/Card.tsx';
 import { ErrorNote } from '../../components/Page.tsx';
 import { RangeGrid, type RangeLayer } from '../../components/RangeGrid.tsx';
 import { useAsync } from '../../hooks.ts';
 import { bb, num, pct, t } from '../../i18n.ts';
 import { cardLabel } from '../../labels.ts';
+import { equityAt, lockStudy, type Solution } from '../../solver.ts';
 import { RANKS } from '../../../domain/cards.ts';
 
 const PLAYERS = [t('Hors de position'), t('En position')];
@@ -39,7 +41,10 @@ function lineOf(steps: Step[]): Line {
 }
 
 /** Tons de la grille : tapis en rouge, puis mises de la plus grosse (foncée) à la plus petite. */
-function tonesOf(moves: SolverMove[], isAllIn: (m: SolverMove) => boolean): RangeLayer['tone'][] {
+export function tonesOf(
+  moves: SolverMove[],
+  isAllIn: (m: SolverMove) => boolean,
+): RangeLayer['tone'][] {
   const bets = moves.filter((m) => m.type === 'bet' && !isAllIn(m)).length;
   const shades = bets === 1 ? (['mise2'] as const) : (['mise1', 'mise2', 'mise3'] as const);
   let rank = 0;
@@ -55,17 +60,19 @@ function tonesOf(moves: SolverMove[], isAllIn: (m: SolverMove) => boolean): Rang
 }
 
 export function SolverResult({
-  session,
-  problem,
+  solution,
   version,
+  before,
 }: {
-  session: SolverSession;
-  problem: Problem;
+  solution: Solution;
   version: number;
+  /** Équilibre d'avant, quand une décision est imposée. */
+  before: StreetSolution | undefined;
 }) {
+  const { problem } = solution;
   const [steps, setSteps] = useState<Step[]>([]);
   const line = lineOf(steps);
-  const spot = useAsync(JSON.stringify([version, line]), () => session.look(line));
+  const spot = useAsync(JSON.stringify([version, line]), () => solution.look(line));
   const board = [...problem.board, ...line.streets.map((s) => s.card)];
   return (
     <div className="solveur-lecture">
@@ -108,13 +115,17 @@ export function SolverResult({
         </div>
       )}
       {spot.error && <ErrorNote>{spot.error}</ErrorNote>}
-      {!spot.data && !spot.error && <p role="status">{t('Lecture du nœud…')}</p>}
+      {!spot.data && !spot.error && (
+        <p role="status">{t('Calcul de cette rue, une seconde au plus…')}</p>
+      )}
       {spot.data && (
         <SpotView
           key={JSON.stringify(line)}
-          session={session}
+          solution={solution}
+          reading={spot.data}
           problem={problem}
-          spot={spot.data}
+          spot={spot.data.spot}
+          initial={before}
           line={line}
           board={board}
           before={steps.findLast((s) => s.type === 'card')?.put ?? 0}
@@ -127,7 +138,9 @@ export function SolverResult({
 }
 
 interface SpotProps {
-  session: SolverSession;
+  solution: Solution;
+  reading: Reading;
+  initial: StreetSolution | undefined;
   problem: Problem;
   spot: Spot;
   line: Line;
@@ -183,11 +196,11 @@ function SpotView(props: SpotProps) {
   return <Showdown {...props} pot={pot} />;
 }
 
-function useEquity({ session, spot, line, version }: SpotProps, player: Seat) {
+function useEquity({ solution, spot, line, version }: SpotProps, player: Seat) {
   const equity = useAsync(JSON.stringify([version, line, player]), () =>
-    session.equity(player, spot, line),
+    equityAt(solution.problem, player, spot, line),
   );
-  const mean = equity.data && average(equity.data, pairWeights(session.hands, spot.reach, player));
+  const mean = equity.data && average(equity.data, pairWeights(solution.hands, spot.reach, player));
   return { byHand: equity.data, mean };
 }
 
@@ -206,7 +219,8 @@ function Showdown(props: SpotProps & { pot: number }) {
 }
 
 function DecisionView(props: SpotProps & { decision: Decision; pot: number }) {
-  const { session, problem, spot, line, board, before, decision, pot, onStep } = props;
+  const { solution, reading, initial, problem, spot, line, board, before, decision, pot, onStep } =
+    props;
   const { player, moves, strategy } = decision;
   const [cell, setCell] = useState<number>();
   const [view, setView] = useState<'jeu' | 'adverse'>('jeu');
@@ -226,9 +240,14 @@ function DecisionView(props: SpotProps & { decision: Decision; pot: number }) {
   const last = line.streets.at(-1)?.actions ?? line.actions;
   const silent = player === 1 && !last.length;
   const tones = tonesOf(moves, isAllIn);
-  const summary = summarize(spot, decision, session.hands);
-  const own = cellMix(session.hands[player], spot.reach[player], strategy);
-  const theirs = cellMix(session.hands[other], spot.reach[other], []);
+  const summary = summarize(spot, decision, solution.hands);
+  const own = cellMix(solution.hands[player], spot.reach[player], strategy);
+  const theirs = cellMix(solution.hands[other], spot.reach[other], []);
+  // Avant toute décision imposée, au même endroit : ce que l'adversaire gagne en plus.
+  const path = line.actions.join('.');
+  const old = !line.streets.length ? initial?.spots[path] : undefined;
+  const oldGains = old?.decision && summarize(old, old.decision, initial!.hands).gains;
+  const locked = !line.streets.length && problem.locks.some((l) => l.path.join('.') === path);
   // La part colorée d'une case suit la part de la main encore présente dans la range.
   const top = Math.max(...own.presence, 1e-9);
   const topOther = Math.max(...theirs.presence, 1e-9);
@@ -291,7 +310,12 @@ function DecisionView(props: SpotProps & { decision: Decision; pot: number }) {
           {([0, 1] as const).map((p) => (
             <div key={p}>
               <dt>{t('Gain moyen, {x}', { x: PLAYERS[p].toLowerCase() })}</dt>
-              <dd>{bb(summary.gains[p])}</dd>
+              <dd>
+                {bb(summary.gains[p])}
+                {oldGains && (
+                  <span className="nature">{t('{x} à l’équilibre', { x: bb(oldGains[p]) })}</span>
+                )}
+              </dd>
             </div>
           ))}
           <div>
@@ -299,6 +323,19 @@ function DecisionView(props: SpotProps & { decision: Decision; pot: number }) {
             <dd>{equity.mean === undefined ? '…' : pct(equity.mean)}</dd>
           </div>
         </dl>
+        {locked && (
+          <p>
+            <strong>{t('Stratégie imposée par vous.')}</strong>
+          </p>
+        )}
+        {line.streets.length > 0 && (
+          <p className="nature">
+            {t('{rue} : calcul relancé avec les ranges arrivées ici, écart de {x} du pot.', {
+              rue: STREETS[board.length - 3],
+              x: pct(reading.gap, 2),
+            })}
+          </p>
+        )}
         <p className="nature">
           {t(
             'Gain moyen à partir de cette décision, en grosses blindes : se coucher vaut 0, le pot déjà constitué compte. Équité exacte contre la range adverse arrivée ici.',
@@ -328,12 +365,15 @@ function DecisionView(props: SpotProps & { decision: Decision; pot: number }) {
       {view === 'jeu' && (
         <Combinations {...props} cell={cell} labels={moves.map(label)} equity={equity.byHand} />
       )}
+      {view === 'jeu' && !line.streets.length && (
+        <LockEditor {...props} cell={cell} labels={moves.map(label)} />
+      )}
     </section>
   );
 }
 
 function Combinations({
-  session,
+  solution,
   spot,
   decision,
   cell,
@@ -348,7 +388,7 @@ function Combinations({
   const { player, strategy, gains } = decision;
   if (cell === undefined)
     return <p>{t('Touchez une case pour voir chaque combinaison et ses gains.')}</p>;
-  const rows = session.hands[player].cards.flatMap((h, i) =>
+  const rows = solution.hands[player].cards.flatMap((h, i) =>
     cellOfCards(h[0], h[1]) === cell && spot.reach[player][i] > 0.0005 ? [i] : [],
   );
   if (!rows.length) return <p>{t('{x} n’est plus dans cette range.', { x: cellName(cell) })}</p>;
@@ -371,7 +411,7 @@ function Combinations({
           {rows.map((i) => (
             <tr key={i}>
               <th scope="row">
-                <Cards cards={[...session.hands[player].cards[i]].reverse()} size="s" />
+                <Cards cards={[...solution.hands[player].cards[i]].reverse()} size="s" />
               </th>
               {labels.map((l, a) => {
                 const gain = (gains[a][i] + spot.put[player]) / 100;
@@ -391,5 +431,95 @@ function Combinations({
         {t('Sous chaque fréquence, le gain moyen de l’action en grosses blindes.')}
       </p>
     </div>
+  );
+}
+
+/** Impose une décision, puis laisse l'adversaire y répondre au mieux. */
+function LockEditor({
+  solution,
+  line,
+  decision,
+  cell,
+  labels,
+}: SpotProps & { decision: Decision; cell?: number; labels: string[] }) {
+  const { player, strategy } = decision;
+  const [draft, setDraft] = useState(strategy);
+  const [scope, setScope] = useState<'range' | 'case'>('range');
+  const [parts, setParts] = useState<string[]>(() =>
+    labels.map((_, a) => (a === labels.length - 1 ? '100' : '0')),
+  );
+  const [message, setMessage] = useState('');
+  const cards = solution.hands[player].cards;
+  const only = scope === 'case' ? cell : undefined;
+  const values = parts.map((x) => Number(x.replace(',', '.')));
+  const total = values.reduce((a, b) => a + b, 0);
+  const valid =
+    values.every((x) => x >= 0) && total > 0 && (scope === 'range' || only !== undefined);
+  const apply = () => {
+    setDraft(
+      draft.map((row, a) =>
+        row.map((x, i) =>
+          only === undefined || cellOfCards(cards[i][0], cards[i][1]) === only
+            ? values[a] / total
+            : x,
+        ),
+      ),
+    );
+    setMessage(
+      only === undefined
+        ? t('Toute la range suit ces fréquences.')
+        : t('{x} suit ces fréquences.', { x: cellName(only) }),
+    );
+  };
+  const others = solution.problem.locks.filter((l) => l.path.join('.') !== line.actions.join('.'));
+  return (
+    <details className="solveur-imposer">
+      <summary>{t('Imposer une stratégie ici')}</summary>
+      <p>
+        {t(
+          'Décrivez comment ce joueur se trompe. Le solveur garde cette décision et cherche la réponse qui en profite le plus.',
+        )}
+      </p>
+      <fieldset className="cases">
+        <legend>{t('Mains concernées')}</legend>
+        <label>
+          <input type="radio" checked={scope === 'range'} onChange={() => setScope('range')} />
+          {t('Toute la range')}
+        </label>
+        <label>
+          <input type="radio" checked={scope === 'case'} onChange={() => setScope('case')} />
+          {cell === undefined
+            ? t('La case choisie dans la grille')
+            : t('Seulement {x}', { x: cellName(cell) })}
+        </label>
+      </fieldset>
+      <div className="ligne-champs">
+        {labels.map((l, a) => (
+          <label key={l}>
+            {t('{x}, en %', { x: l })}
+            <input
+              inputMode="decimal"
+              value={parts[a]}
+              maxLength={5}
+              onChange={(e) => setParts(parts.map((x, i) => (i === a ? e.target.value : x)))}
+            />
+          </label>
+        ))}
+      </div>
+      <div className="actions">
+        <button type="button" className="bouton bouton-clair" disabled={!valid} onClick={apply}>
+          {t('Appliquer')}
+        </button>
+        <button
+          type="button"
+          className="bouton bouton-clair"
+          disabled={draft === strategy}
+          onClick={() => void lockStudy([...others, { path: line.actions, strategy: draft }])}
+        >
+          {t('Recalculer contre cette stratégie')}
+        </button>
+      </div>
+      <p role="status">{message}</p>
+    </details>
   );
 }

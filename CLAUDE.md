@@ -16,11 +16,12 @@ Application web locale et mono-joueur pour apprendre le Texas Hold'em No-Limit. 
 - `npm run verify:quick` : la même chose sans navigateur
 - `npm run bench` : mesures de performance
 - `npm run deploy` : publie le site construit en local sur GitHub Pages (branche `gh-pages`)
+- `npx tsx scripts/compute-preflop-solver.ts [id…]` : recalcule les solutions préflop de `src/strategy/data/preflop/` (environ deux heures pour toutes)
 - `npm run solver:build` : recompile `src/workers/solver.wasm` après toute modification de `solver/src` (Rust)
 
 ## Architecture en bref
 
-`src/domain` (règles, pur) ← `src/strategy` (ranges, équité, bots, revue, pur) ← `src/training` (cote, répétition espacée, générateurs, pur) ← `src/content` (leçons, exercices) ← `src/storage`, `src/workers`, `src/ui`. ESLint interdit les imports à contresens, `Math.random` et `Date.now` dans les couches pures. Solveur postflop : `solver/` (Rust), ADR 0008. Détails : `docs/architecture/ARCHITECTURE.md`. État et prochaine action : `docs/plan/STATUS.md`.
+`src/domain` (règles, pur) ← `src/strategy` (ranges, équité, bots, revue, pur) ← `src/training` (cote, répétition espacée, générateurs, pur) ← `src/content` (leçons, exercices) ← `src/storage`, `src/workers`, `src/ui`. ESLint interdit les imports à contresens, `Math.random` et `Date.now` dans les couches pures. Solveur : `solver/` (Rust), ADR 0008 et 0011. Détails : `docs/architecture/ARCHITECTURE.md`. État et prochaine action : `docs/plan/STATUS.md`.
 
 - Montants : entiers en centièmes de grosse blinde (100 = 1 bb).
 - Textes d'interface : `t('Texte français {n}', { n })`, le texte français est la clé de traduction.

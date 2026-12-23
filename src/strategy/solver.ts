@@ -19,12 +19,27 @@ export interface Problem {
   pot: number;
   /** Tapis effectif restant. */
   stack: number;
-  /** Tailles au flop, au turn et à la rivière. */
-  sizes: [StreetSizes, StreetSizes, StreetSizes];
+  /** Tailles de chaque joueur, au flop, au turn et à la rivière. */
+  sizes: [Sizing, Sizing];
   /** Mises et relances au plus par rue. */
   maxRaises: number;
   /** Autorise le joueur hors de position à miser dans l'agresseur. */
   donk: boolean;
+  /** Dernier à avoir misé avant le début du calcul. */
+  leader: Seat | null;
+  /** Prélèvement sur le pot final : une part, et un plafond en centièmes de grosse blinde. */
+  rake: { rate: number; cap: number };
+  /** Turns, puis rivières par turn, gardés pour aller vite. `null` : toutes les cartes. */
+  sample: [number, number] | null;
+  /** Décisions imposées sur la rue de départ. */
+  locks: Lock[];
+}
+export type Sizing = [StreetSizes, StreetSizes, StreetSizes];
+export interface Lock {
+  /** Rangs des actions jouées depuis le début. */
+  path: number[];
+  /** Fréquence de chaque action, par main. */
+  strategy: Float32Array[];
 }
 
 const COMBOS = 1326;
@@ -51,7 +66,11 @@ export function encodeProblem(p: Problem): Float32Array {
     p.maxRaises,
     ALL_IN_FROM,
     Number(p.donk),
-    ...p.sizes.flatMap((s) => [...sized(s.bets), ...sized(s.raises), Number(s.allIn)]),
+    p.leader ?? -1,
+    p.rake.rate,
+    p.rake.cap,
+    ...(p.sample ?? [0, 0]),
+    ...p.sizes.flat().flatMap((s) => [...sized(s.bets), ...sized(s.raises), Number(s.allIn)]),
     ...sized(weights[0]),
     ...sized(weights[1]),
   ]);
@@ -122,6 +141,13 @@ export function decodeSpot(data: Float32Array, hands: [number, number]): Spot {
   };
   return spot;
 }
+
+/**
+ * Perte moyenne et pire perte des décisions de flop prises en une seconde, en part du pot. Mesurées par
+ * `cargo run --release --example seconde` : ces décisions sont imposées, tout le reste est résolu avec
+ * toutes les cartes.
+ */
+export const FLOP_LOSS = { flops: 8, mean: 0.009, worst: 0.0195 };
 
 /* Lecture d'une décision */
 

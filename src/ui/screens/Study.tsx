@@ -10,6 +10,7 @@ import { Charts } from './study/Charts.tsx';
 import { Combos } from './study/Combos.tsx';
 import { Equity } from './study/Equity.tsx';
 import { Odds } from './study/Odds.tsx';
+import { Preflop } from './study/Preflop.tsx';
 import { PushFold } from './study/PushFold.tsx';
 import { Ranges } from './study/Ranges.tsx';
 import { Solver } from './study/Solver.tsx';
@@ -43,10 +44,18 @@ const TOOLS: {
     render: ({ location }) => <Equity query={location.query} />,
   },
   {
+    path: 'preflop',
+    title: t('Solveur préflop'),
+    intro: t('Les décisions d’avant le flop, déjà résolues, puis la suite en une seconde'),
+    render: ({ location }) => <Preflop query={location.query} />,
+  },
+  {
     path: 'solveur',
     title: t('Solveur'),
     intro: t('L’équilibre d’un flop, d’un turn ou d’une rivière, range contre range'),
-    render: ({ location }) => <Solver query={location.query} />,
+    render: ({ location }) => (
+      <Solver key={location.segments[2]} id={location.segments[2]} query={location.query} />
+    ),
   },
   {
     path: 'cotes',

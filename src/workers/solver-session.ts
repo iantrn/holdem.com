@@ -81,7 +81,13 @@ export class SolverSession {
     await Promise.all(
       Array.from({ length: branches }, (_, i) => team[i % team.length].call('open_branch', [i])),
     );
-    return new SolverSession(problem, team, branches, [hands[0], hands[1]]);
+    const session = new SolverSession(problem, team, branches, [hands[0], hands[1]]);
+    for (const { path, strategy } of problem.locks) {
+      const { id } = await session.look({ actions: path, streets: [] });
+      const rows = Float32Array.from(strategy.flatMap((row) => [...row]));
+      await team[0].call('lock', [id], rows);
+    }
+    return session;
   }
 
   /** Une passe pour un joueur. Rend son gain moyen. */
@@ -114,22 +120,59 @@ export class SolverSession {
   ): Promise<Progress> {
     this.stopping = false;
     do {
-      let { iterations } = this.progress;
-      for (let i = 0; i < BATCH && !this.stopping && iterations < limit; i++) {
-        iterations++;
-        // Modes 2 et suivants : itération 1 et suivantes.
-        await this.pass(0, iterations + 1);
-        await this.pass(1, iterations + 1);
-      }
-      const best = (await this.pass(0, BEST)) + (await this.pass(1, BEST));
-      this.progress = { iterations, gap: (best - this.problem.pot) / 2 / this.problem.pot };
+      for (let i = 0; i < BATCH && !this.stopping && this.progress.iterations < limit; i++)
+        await this.iterate();
+      await this.measure();
       onProgress(this.progress);
     } while (!this.stopping && this.progress.gap > target && this.progress.iterations < limit);
-    // Gains de la stratégie moyenne, gardés pour la lecture.
+    await this.price();
+    return this.progress;
+  }
+
+  /** Itère aussi longtemps que l'échéance le permet, mesure comprise. `now` : horloge en ms. */
+  async solveBy(deadline: number, target: number, now: () => number): Promise<Progress> {
+    // Mesurer l'écart puis les gains coûte à peu près deux itérations.
+    let longest = 0;
+    let checked = 0;
+    let gap = Infinity;
+    do {
+      const started = now();
+      await this.iterate();
+      longest = Math.max(longest * 0.9, now() - started);
+      // Sur un petit arbre, l'objectif est atteint bien avant l'échéance.
+      if (this.progress.iterations >= checked * 1.5 + 20) {
+        checked = this.progress.iterations;
+        await this.measure();
+        gap = this.progress.gap;
+      }
+    } while (gap > target && now() + 3.5 * longest < deadline);
+    if (checked !== this.progress.iterations) await this.measure();
+    await this.price();
+    return this.progress;
+  }
+
+  private async iterate(): Promise<void> {
+    const iterations = this.progress.iterations + 1;
+    // Modes 2 et suivants : itération 1 et suivantes.
+    await this.pass(0, iterations + 1);
+    await this.pass(1, iterations + 1);
+    this.progress = { ...this.progress, iterations };
+  }
+
+  private async measure(): Promise<void> {
+    const sum = async (mode: number) => (await this.pass(0, mode)) + (await this.pass(1, mode));
+    const { pot, rake } = this.problem;
+    const best = await sum(BEST);
+    // Sans prélèvement, les deux joueurs se partagent tout le pot.
+    const shared = rake.rate > 0 ? await sum(AVERAGE) : pot;
+    this.progress = { ...this.progress, gap: Math.max(0, best - shared) / 2 / pot };
+  }
+
+  /** Garde les gains de la stratégie moyenne pour la lecture. */
+  private async price(): Promise<void> {
     await this.team[0].call('keep_values');
     await this.pass(0, AVERAGE);
     await this.pass(1, AVERAGE);
-    return this.progress;
   }
 
   stop(): void {

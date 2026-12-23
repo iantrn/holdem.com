@@ -10,7 +10,7 @@ src/content    leçons, exercices, glossaire, chartes, mains commentées        
 src/storage    IndexedDB, export et import
 src/workers    calculs lourds hors du fil d'interface
 src/ui         écrans, composants, routage, traduction
-solver         solveur postflop en Rust, compilé dans src/workers/solver.wasm
+solver         solveur en Rust : postflop compilé dans src/workers/solver.wasm, préflop calculé d'avance en natif
 ```
 
 Les dépendances vont vers le haut de cette liste uniquement. ESLint refuse le reste, ainsi que `Math.random`, `Date.now` et les API du navigateur dans les couches pures : l'aléa et le temps sont passés en paramètre, tout calcul est donc rejouable.
@@ -42,6 +42,7 @@ Appareil cible : téléphone milieu de gamme, émulé par un ralentissement proc
 | Équité range contre range au flop | 1 s |
 | Décision d'un bot | 50 ms |
 | Module du solveur (gzip) | 80 Ko |
+| Solveur en une seconde, chaque rue, ordinateur à 4 cœurs | 1 s |
 | Solveur à 0,5 % du pot, ordinateur à 4 cœurs : rivière, turn, flop | 2 s, 10 s, 60 s |
 
 ## Décisions

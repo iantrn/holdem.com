@@ -6,7 +6,7 @@ use solver::game::{Game, Ranking};
 use solver::native::Solver;
 use solver::range::parse_range;
 use solver::solve::{equity, fold, showdown};
-use solver::tree::{Betting, Kind, Move, Sizes};
+use solver::tree::{Betting, Kind, Move, Rake, Sizes};
 
 fn sizes(bets: &[f32], raises: &[f32]) -> Sizes {
     Sizes { bets: bets.to_vec(), raises: raises.to_vec(), all_in: false }
@@ -17,10 +17,12 @@ fn betting(pot: f32, stack: f32, bets: &[f32], raises: &[f32]) -> Betting {
         pot,
         stack,
         min_bet: 1.0,
-        sizes: [s.clone(), s.clone(), s],
+        sizes: [[s.clone(), s.clone(), s.clone()], [s.clone(), s.clone(), s]],
         max_raises: 3,
         all_in_from: 0.85,
         donk: true,
+        leader: Some(1),
+        rake: Rake::default(),
     }
 }
 fn game(board: &str, oop: &str, ip: &str, b: &Betting) -> Game {
@@ -354,12 +356,18 @@ fn best_response(
             .collect()
     };
     match &node.kind {
-        Kind::Fold { loser } => against(&|_, _| if *loser == player { -own } else { pot + other }),
-        Kind::Showdown => against(&|a, b| match force(a).cmp(&force(b)) {
-            std::cmp::Ordering::Greater => pot + other,
-            std::cmp::Ordering::Equal => pot / 2.0,
-            std::cmp::Ordering::Less => -own,
-        }),
+        Kind::Fold { loser } => {
+            let tax = s.game.rake.on((pot + 2.0 * other) as f32) as f64;
+            against(&|_, _| if *loser == player { -own } else { pot + other - tax })
+        }
+        Kind::Showdown => {
+            let tax = s.game.rake.on((pot + 2.0 * other) as f32) as f64;
+            against(&|a, b| match force(a).cmp(&force(b)) {
+                std::cmp::Ordering::Greater => pot + other - tax,
+                std::cmp::Ordering::Equal => (pot - tax) / 2.0,
+                std::cmp::Ordering::Less => -own,
+            })
+        }
         Kind::Chance { child, .. } => {
             let mut sum = vec![0.0; mine.len()];
             for c in (0..52u8).filter(|c| !board.contains(c)) {
@@ -432,7 +440,13 @@ fn gap_matches_naive_best_response_on_random_games() {
             betting(100.0 + next(900) as f32, next(3000) as f32, pick(next(4)), pick(next(4)));
         b.donk = next(2) == 0;
         b.max_raises = 1 + next(3) as u8;
-        b.sizes[2].all_in = next(2) == 0;
+        // Chaque joueur a ses tailles, et une partie sur deux est prélevée.
+        b.sizes[1] = betting(1.0, 1.0, pick(next(4)), pick(next(4))).sizes[1].clone();
+        b.sizes[0][2].all_in = next(2) == 0;
+        b.sizes[1][2].all_in = next(2) == 0;
+        if next(2) == 0 {
+            b.rake = Rake { rate: 0.05, cap: 20.0 + next(80) as f32 };
+        }
         // Deux ranges tirées au sort peuvent s'exclure : le solveur doit alors le dire.
         let Ok(g) = Game::new(&board, &ranges, &b) else { continue };
         let mut s = Solver::new(g, 2);
@@ -442,7 +456,9 @@ fn gap_matches_naive_best_response_on_random_games() {
         let gap = s.exploitability();
         let v = s.values();
         let pot = b.pot as f64;
-        assert!((v[0] + v[1] - pot).abs() < 2e-3 * pot, "somme {v:?} pour {pot}");
+        let lost = pot - v[0] - v[1];
+        let expected = if b.rake.rate > 0.0 { b.rake.cap as f64 } else { 0.0 };
+        assert!(lost > -2e-3 * pot && lost < expected + 2e-3 * pot, "somme {v:?} pour {pot}");
         let mut best = 0.0;
         for p in 0..2 {
             let reach: Vec<f64> = s.game.weights[1 - p].iter().map(|w| *w as f64).collect();
@@ -461,7 +477,7 @@ fn gap_matches_naive_best_response_on_random_games() {
             }
             best += sum / pairs;
         }
-        let naive = (best - pot) / 2.0 / pot;
+        let naive = (best - v[0] - v[1]) / 2.0 / pot;
         assert!((gap - naive).abs() < 1e-4, "partie {round} : {gap} contre {naive}");
     }
 }
@@ -488,4 +504,65 @@ fn command_line_solves_and_explains_errors() {
     assert!(!ok && text.contains("--tapis manque"), "{text}");
     let (ok, text) = run(&[&spot[..], &["--tapis", "20", "--memoire", "0"]].concat());
     assert!(!ok && text.contains("Trop de mémoire"), "{text}");
+}
+
+/// Un joueur imposé garde sa stratégie, et l'autre trouve la meilleure réponse.
+#[test]
+fn a_locked_player_is_exploited() {
+    let b = betting(10.0, 10.0, &[1.0], &[]);
+    let mut s = Solver::new(game("Qs Jh 2h 8d 3c", "AA, 54o", "KK", &b), 1);
+    let ask = |s: &Solver, path: &[usize]| {
+        path.iter().fold(0, |id, a| match &s.game.tree.nodes[id].kind {
+            Kind::Action { moves, .. } => moves[*a].1,
+            _ => panic!(),
+        })
+    };
+    // KK suit toujours : les bluffs disparaissent, les as misent toujours.
+    let node = ask(&s, &[1]);
+    let n = s.game.hands[1].len();
+    let calls: Vec<f32> = (0..2 * n).map(|i| if i < n { 0.0 } else { 1.0 }).collect();
+    s.lock(node, &calls);
+    let (gap, _) = s.run(0.0005, 2000, |_, _| {});
+    assert!(gap <= 0.0005, "{gap}");
+    s.values();
+    let reply = s.look(&[1], &[]).unwrap();
+    assert!(reply.strategy[n..].iter().all(|x| (x - 1.0).abs() < 1e-3));
+    let view = s.look(&[], &[]).unwrap();
+    let m = s.game.hands[0].len();
+    for (i, h) in s.game.hands[0].iter().enumerate() {
+        let bet = view.strategy[m + i];
+        assert!(if h[0] >> 2 == 12 { bet > 0.99 } else { bet < 0.01 }, "{h:?} {bet}");
+    }
+}
+
+/// Ne garder qu'une partie des cartes à venir déplace peu les gains, et chaque main reste bien pesée.
+#[test]
+fn a_sample_of_runouts_stays_close() {
+    let b = betting(10.0, 30.0, &[0.6], &[0.7]);
+    let make = |keep: Option<[usize; 2]>| {
+        let mut g = game("Qs Jh 2h", "QQ, KTs, A5s, 76s", "JJ, AQs, T9s, 88", &b);
+        g.keep = keep;
+        Solver::new(g, 3)
+    };
+    let (mut full, mut part) = (make(None), make(Some([16, 8])));
+    let runouts = part.game.runouts(&part.game.board);
+    let total: f32 = runouts.iter().map(|r| r.weight * r.twins.len() as f32).sum();
+    assert!((total - 49.0).abs() < 1e-3 && runouts.len() <= 16);
+    assert!(part.game.memory() * 10 < full.game.memory());
+    full.run(0.003, 400, |_, _| {});
+    part.run(0.003, 400, |_, _| {});
+    let (a, c) = (full.values(), part.values());
+    assert!((a[0] - c[0]).abs() < 0.3, "{a:?} {c:?}");
+    assert!((c[0] + c[1] - 10.0).abs() < 0.05, "{c:?}");
+}
+
+/// Une main peut contenir les deux seules rivières gardées : elle ne doit pas donner de valeur infinie.
+#[test]
+fn a_hand_that_blocks_every_runout_stays_finite() {
+    let mut game = game("Ts 8h 5c", "random", "random", &betting(5.5, 20.0, &[0.75], &[]));
+    game.keep = Some([2, 2]);
+    let mut s = Solver::new(game, 2);
+    (0..3).for_each(|_| s.iterate());
+    assert!(s.exploitability().is_finite());
+    assert!(s.values().iter().all(|v| v.is_finite()));
 }

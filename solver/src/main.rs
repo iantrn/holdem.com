@@ -4,7 +4,7 @@ use solver::cards::{Card, card_name, parse_cards};
 use solver::game::Game;
 use solver::native::Solver;
 use solver::range::parse_range;
-use solver::tree::{Betting, Move, Sizes};
+use solver::tree::{Betting, Move, Rake, Sizes};
 use std::time::Instant;
 
 const HELP: &str = "\
@@ -21,6 +21,7 @@ Solveur postflop à deux joueurs.
   --relances  tailles de relance en % du pot, par rue (défaut 60/60/60)
   --a-tapis   propose aussi le tapis partout
   --donk      permet au joueur hors de position de miser dans l'agresseur
+  --prelevement part du pot prélevée, en % (défaut 0), et --plafond en grosses blindes
   --precision écart à l'équilibre visé, en % du pot (défaut 0.5)
   --max       nombre d'itérations au plus (défaut 1000)
   --fils      nombre de fils (défaut : tous les cœurs)
@@ -85,14 +86,21 @@ fn run() -> Result<(), String> {
         pot: args.number("pot", None)? as f32 * BB,
         stack: args.number("tapis", None)? as f32 * BB,
         min_bet: BB,
-        sizes: [0, 1, 2].map(|i| Sizes {
-            bets: bets[i].clone(),
-            raises: raises[i].clone(),
-            all_in: flag("--a-tapis"),
+        sizes: [0, 1].map(|_| {
+            [0, 1, 2].map(|i| Sizes {
+                bets: bets[i].clone(),
+                raises: raises[i].clone(),
+                all_in: flag("--a-tapis"),
+            })
         }),
         max_raises: 4,
         all_in_from: 0.85,
         donk: flag("--donk"),
+        leader: (board.len() == 3).then_some(1),
+        rake: Rake {
+            rate: args.number("prelevement", Some(0.0))? as f32 / 100.0,
+            cap: args.number("plafond", Some(0.0))? as f32 * BB,
+        },
     };
     let game = Game::new(&board, &ranges, &betting)?;
     let bytes = game.memory();

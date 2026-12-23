@@ -4,7 +4,7 @@ use solver::game::{Game, Ranking};
 use solver::native::Solver;
 use solver::range::parse_range;
 use solver::solve::{fold, showdown};
-use solver::tree::{Betting, Kind, Sizes};
+use solver::tree::{Betting, Kind, Rake, Sizes};
 use std::time::Instant;
 
 const OOP: &str = "22-JJ, A2s-AJs, K2s-KJs, Q4s-QJs, J6s-JTs, T6s-T9s, 96s-98s, 85s-87s, 75s-76s, 64s-65s, 53s-54s, 43s, A2o-AJo, K8o-KQo, Q9o-QJo, J9o-JTo, T8o-T9o, 98o, 87o";
@@ -16,10 +16,12 @@ fn main() {
         pot: 550.0,
         stack: 9750.0,
         min_bet: 100.0,
-        sizes: [s.clone(), s.clone(), s],
+        sizes: [[s.clone(), s.clone(), s.clone()], [s.clone(), s.clone(), s]],
         max_raises: 4,
         all_in_from: 0.85,
         donk: false,
+        leader: Some(1),
+        rake: Rake::default(),
     };
     let ranges = [parse_range(OOP).unwrap(), parse_range(IP).unwrap()];
     let g = Game::new(&parse_cards("Qs Jh 2h 8d 3c").unwrap(), &ranges, &b).unwrap();

@@ -3,6 +3,7 @@ import type { HandRecord } from '../domain/record.ts';
 import type { Filters } from '../training/bank.ts';
 import type { ReviewCard } from '../training/srs.ts';
 import type { Attempt } from '../training/stats.ts';
+import type { StreetSolution } from '../workers/street.ts';
 
 export interface Settings {
   theme: 'auto' | 'clair' | 'sombre';
@@ -51,6 +52,41 @@ export interface DrillSet extends Item {
   name: string;
   filters: Filters;
 }
+/** Règles de mise d'une question au solveur, telles que saisies. */
+export interface QuestionTree {
+  /** Hors de position, puis en position : pourcentages du pot par rue. */
+  sizes: [QuestionSizes, QuestionSizes];
+  /** Vrai si chaque joueur a ses propres tailles. */
+  split: boolean;
+  allIn: boolean;
+  donk: boolean;
+  maxRaises: number;
+}
+export interface QuestionSizes {
+  bets: [string, string, string];
+  raises: [string, string, string];
+}
+export interface Question {
+  board: string;
+  oop: string;
+  ip: string;
+  pot: string;
+  stack: string;
+  /** Prélèvement en % du pot, et son plafond en bb. */
+  rake: string;
+  cap: string;
+  /** Dernier relanceur avant le flop : hors de position, en position, ou personne. */
+  raiser: 'hors' | 'en' | 'aucun';
+  tree: QuestionTree;
+}
+export interface SavedSolution extends Item {
+  name: string;
+  question: Question;
+  mode: { type: 'seconde' } | { type: 'complet'; target: number };
+  seconds: number;
+  /** Résultat. Absent après un import : la question se recalcule à l'ouverture. */
+  street?: StreetSolution;
+}
 export interface RushRun {
   id?: number;
   at: number;
@@ -68,6 +104,7 @@ export interface Schema extends DBSchema {
   ranges: { key: string; value: SavedRange; indexes: { createdAt: number } };
   notes: { key: string; value: Note; indexes: { createdAt: number } };
   sets: { key: string; value: DrillSet; indexes: { createdAt: number } };
+  solutions: { key: string; value: SavedSolution; indexes: { createdAt: number } };
   rushes: { key: number; value: RushRun; indexes: { at: number } };
 }
 
@@ -75,7 +112,7 @@ export interface Schema extends DBSchema {
 export type InterfaceKey = 'partie' | 'table';
 
 export const DB_NAME = 'holdem-solo';
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 export const STORES = [
   'kv',
   'lessons',
@@ -85,6 +122,7 @@ export const STORES = [
   'ranges',
   'notes',
   'sets',
+  'solutions',
   'rushes',
 ] as const;
 
@@ -109,6 +147,8 @@ export function db(): Promise<IDBPDatabase<Schema>> {
         );
       }
       if (oldVersion < 2) tx.objectStore('attempts').createIndex('questionId', 'questionId');
+      if (oldVersion < 3)
+        d.createObjectStore('solutions', { keyPath: 'id' }).createIndex('createdAt', 'createdAt');
     },
     // Un autre onglet passe à une version plus récente : on libère la base au lieu de le bloquer.
     blocking: (_current, _blocked, event) => {

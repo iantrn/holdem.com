@@ -30,7 +30,7 @@ test('résoudre une rivière, lire une main et suivre une ligne', async ({ page 
 
   // La solution survit à un aller-retour, et signale une question modifiée.
   await page.goto('/#/etudier');
-  await page.getByRole('link', { name: 'Solveur' }).click();
+  await page.getByRole('link', { name: 'Solveur', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Solution' })).toBeVisible();
   await expect(page.getByText('La question a changé depuis.')).toBeVisible();
 });
@@ -39,6 +39,7 @@ test('résoudre un flop, puis choisir le turn et la rivière', async ({ page }) 
   await page.goto(
     '/#/etudier/solveur?tableau=Qs+Jh+2h&hors=QTs,+JJ,+A5s&en=AA,+KQs,+T9s&pot=6&tapis=20',
   );
+  await page.getByLabel('Précision').selectOption('0.005');
   await solve(page);
   await expect(page.getByText(/Hors de position a dit parole/)).toBeVisible();
   await page.getByRole('button', { name: /^Miser/ }).click();
@@ -75,7 +76,8 @@ test('refuser les questions impossibles ou trop lourdes, avec la marche à suivr
 
   await page.goto('/#/etudier/equite');
   await page.goto('/#/etudier/solveur?hors=random&en=random');
-  await page.getByText('Voir et modifier les tailles').click();
+  await page.getByLabel('Précision').selectOption('0.005');
+  await page.getByText('Tailles, prélèvement et règles de mise').click();
   for (const field of await page.getByLabel('Mises', { exact: true }).all())
     await field.fill('33 75 150');
   await expect(page.getByText(/Retirez des tailles/)).toBeVisible();
@@ -86,5 +88,77 @@ test('passer d’une main relue au solveur', async ({ page }) => {
   await page.goto('/#/analyser/exemple/valeur-trois-rues');
   await page.getByRole('link', { name: 'Étudier ce flop au solveur' }).click();
   await expect(page.getByRole('heading', { name: 'Solveur', level: 1 })).toBeVisible();
-  await expect(page.getByText(/^Mémoire nécessaire/)).toBeVisible();
+  await expect(page.getByText(/^Prêt/)).toBeVisible();
+});
+
+test('répondre en une seconde au flop, puis à chaque carte', async ({ page }) => {
+  await page.goto('/#/etudier/solveur');
+  await page.getByRole('button', { name: 'Résoudre' }).click();
+  // Le temps affiché va du clic à la réponse. Les machines de test, chargées, ont droit à une marge.
+  const answer = page.getByText(/^(Réponse en|Écart à l’équilibre)/);
+  await expect(answer).toBeVisible();
+  const seconds = /en ([\d,]+)\ss/.exec(await answer.innerText())![1];
+  expect(Number(seconds.replace(',', '.'))).toBeLessThan(2);
+  await page.getByRole('button', { name: /^Parole/ }).click();
+  await page.getByRole('button', { name: 'trois de carreau', exact: true }).click();
+  await expect(page.getByText(/^Turn\s: calcul relancé/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hors de position parle' })).toBeVisible();
+  await page.getByRole('button', { name: /^Parole/ }).click();
+  await page.getByRole('button', { name: /^Parole/ }).click();
+  await page.getByRole('button', { name: 'sept de trèfle', exact: true }).click();
+  await expect(page.getByText(/^Rivière\s: calcul relancé/)).toBeVisible();
+});
+
+test('partir du préflop et arriver sur un flop résolu', async ({ page }) => {
+  await page.goto('/#/etudier');
+  await page.getByRole('link', { name: 'Solveur préflop' }).click();
+  await expect(page.getByRole('heading', { name: 'Petite blinde parle' })).toBeVisible();
+  await page.getByRole('button', { name: /^AA/ }).click();
+  await expect(page.getByRole('table', { name: 'AA' }).getByRole('row')).toHaveCount(4);
+  await page.getByRole('button', { name: /^Relancer à 2,5 bb/ }).click();
+  await expect(page.getByRole('heading', { name: 'Grosse blinde parle' })).toBeVisible();
+  await page.getByRole('button', { name: /^Suivre/ }).click();
+  await page.getByRole('button', { name: 'Tirer un flop' }).click();
+  await page.getByRole('button', { name: 'Résoudre ce flop' }).click();
+  await expect(page.getByText(/^Réponse en/)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByLabel('Pot, en bb')).toHaveValue('5');
+  await page.goBack();
+  await page.getByLabel('Situation').selectOption('bb-face-btn');
+  await expect(page.getByRole('heading', { name: 'BB parle' })).toBeVisible();
+});
+
+test('imposer une stratégie, puis revenir à l’équilibre', async ({ page }) => {
+  await page.goto(RIVER);
+  await page.getByRole('button', { name: 'Résoudre' }).click();
+  await page.getByRole('button', { name: /^Miser 7,5 bb/ }).click();
+  await page.getByText('Imposer une stratégie ici').click();
+  // En position suit toujours : les bluffs ne servent plus à rien.
+  await page.getByLabel('Se coucher, en %').fill('0');
+  await page.getByLabel('Suivre 7,5 bb, en %').fill('100');
+  await page.getByRole('button', { name: 'Appliquer' }).click();
+  await page.getByRole('button', { name: 'Recalculer contre cette stratégie' }).click();
+  await expect(page.getByText('Une décision est imposée.')).toBeVisible();
+  // La lecture reprend au début, là où l'adaptation de l'adversaire se voit d'abord.
+  await expect(page.getByRole('button', { name: 'Revenir au début' })).toBeDisabled();
+  await expect(page.getByText(/bb à l’équilibre$/)).toHaveCount(2);
+  await expect(page.getByRole('button', { name: /^54o\s: Parole 100/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Revenir à l’équilibre' }).click();
+  await expect(page.getByText('Une décision est imposée.')).toBeHidden();
+});
+
+test('enregistrer une solution, la rouvrir après rechargement, la supprimer', async ({ page }) => {
+  await page.goto(RIVER);
+  await page.getByRole('button', { name: 'Résoudre' }).click();
+  await page.getByRole('button', { name: 'Enregistrer cette solution' }).click();
+  await page.getByLabel('Nom de la solution').fill('Rivière polarisée');
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(page.getByText('Solution enregistrée.')).toBeVisible();
+  await page.reload();
+  await page.goto('/#/etudier/solveur');
+  await page.getByRole('link', { name: 'Rivière polarisée' }).click();
+  await expect(page.getByRole('heading', { name: 'Hors de position parle' })).toBeVisible();
+  await expect(page.getByLabel('Pot, en bb')).toHaveValue('10');
+  await page.getByRole('button', { name: 'Supprimer Rivière polarisée' }).click();
+  await page.getByRole('button', { name: 'Supprimer définitivement Rivière polarisée' }).click();
+  await expect(page.getByRole('link', { name: 'Rivière polarisée' })).toHaveCount(0);
 });

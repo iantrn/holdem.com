@@ -10,7 +10,7 @@ import {
   parseBackup,
   type Backup,
 } from '../../src/storage/backup.ts';
-import { closeDb, DB_NAME, DEFAULT_SETTINGS } from '../../src/storage/db.ts';
+import { closeDb, DB_NAME, DEFAULT_SETTINGS, type QuestionSizes } from '../../src/storage/db.ts';
 import {
   addRush,
   allLessonProgress,
@@ -175,6 +175,30 @@ describe('modification partielle', () => {
   });
 });
 
+const sizes: QuestionSizes = { bets: ['33', '75', ''], raises: ['60', '60', '60'] };
+const solution = {
+  name: 'Q',
+  mode: { type: 'complet' as const, target: 0.005 },
+  seconds: 1,
+  question: {
+    board: 'Qs Jh 2h',
+    oop: '22+',
+    ip: 'AKs',
+    pot: '5,5',
+    stack: '97,5',
+    rake: '5',
+    cap: '3',
+    raiser: 'en' as const,
+    tree: {
+      sizes: [sizes, sizes] as [QuestionSizes, QuestionSizes],
+      split: false,
+      allIn: false,
+      donk: false,
+      maxRaises: 3,
+    },
+  },
+};
+
 describe('export, import et suppression', () => {
   const fill = async () => {
     const q = generateQuestion('outs', 'x');
@@ -186,6 +210,7 @@ describe('export, import et suppression', () => {
     await putItem('notes', { ...common, id: 'n', title: 'N', body: 'texte' });
     await putItem('sets', { ...common, id: 's', name: 'S', filters: NO_FILTERS });
     await addRush({ at: 3, correct: 4, answered: 6 });
+    await putItem('solutions', { ...common, id: 'q', ...solution });
     await saveSettings({ deck: 'deux' });
     await saveChartScore('ouverture-utg', { overlap: 0.75, at: 4, version: 1 });
   };
@@ -198,6 +223,20 @@ describe('export, import et suppression', () => {
     delete old.data.chartes;
     await importAll(JSON.stringify(old));
     expect(await getChartScores()).toEqual({});
+  });
+
+  it('exporte les questions au solveur sans leurs résultats, et refuse une question invalide', async () => {
+    await fill();
+    const item = (await getItem('solutions', 'q'))!;
+    await putItem('solutions', { ...item, street: { spots: {} } as never });
+    const file = JSON.parse(JSON.stringify(await exportAll(new Date(0)))) as Backup;
+    expect(file.data.solutions).toEqual([item]);
+    file.data.solutions![0].question.tree.maxRaises = 40;
+    await expect(importAll(JSON.stringify(file))).rejects.toThrow(/solutions/);
+    // Un fichier d'avant les solutions reste lisible.
+    delete file.data.solutions;
+    await importAll(JSON.stringify(file));
+    expect(await countItems('solutions')).toBe(0);
   });
 
   it('un export puis un import redonnent exactement les mêmes données', async () => {

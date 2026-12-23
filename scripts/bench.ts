@@ -1,5 +1,5 @@
 /**
- * Mesures de performance, comparées aux budgets d'ARCHITECTURE.md. Environ une minute.
+ * Mesures de performance, comparées aux budgets d'ARCHITECTURE.md. Environ deux minutes.
  * Calculs dans Node, puis interface construite dans Chromium avec un processeur ralenti quatre fois.
  */
 import { cpus } from 'node:os';
@@ -165,17 +165,32 @@ async function ui(): Promise<void> {
     }
     // Sans ralentissement : un solveur se lance sur un ordinateur.
     const page = await browser.newPage({ serviceWorkers: 'block' });
-    for (const [name, query, budget] of [
-      ['Solveur, rivière à 0,5 % du pot', '?tableau=Qs+Jh+2h+8d+3c', 2_000],
-      ['Solveur, turn à 0,5 % du pot', '?tableau=Qs+Jh+2h+8d', 10_000],
-      ['Solveur, flop à 0,5 % du pot', '', 60_000],
-    ] as const) {
+    const boards = [
+      ['rivière', '?tableau=Qs+Jh+2h+8d+3c', 2_000],
+      ['turn', '?tableau=Qs+Jh+2h+8d', 10_000],
+      ['flop', '', 60_000],
+    ] as const;
+    // Le temps que voit la personne, du clic à la réponse, calculateurs déjà prêts.
+    for (const [street, query] of boards) {
+      const times: number[] = [];
+      for (let i = 0; i < RUNS; i++) {
+        await page.goto(`${url}#/etudier/solveur${query}`);
+        await page.getByText(/^Prêt/).waitFor();
+        await page.waitForTimeout(300);
+        times.push(await interaction(page, 'form button[type=submit]', '.solveur-noeud'));
+        await page.goto(url);
+        await page.reload();
+      }
+      report(`Solveur en une seconde, ${street}`, times, 1_000);
+    }
+    for (const [street, query, budget] of boards) {
       await page.goto(`${url}#/etudier/solveur${query}`);
+      await page.getByLabel('Précision').selectOption('0.005');
       await page.getByText(/^Mémoire nécessaire/).waitFor();
       const start = performance.now();
       await page.getByRole('button', { name: 'Résoudre' }).click();
       await page.getByText(/^Écart à l’équilibre/).waitFor({ timeout: 2 * budget });
-      report(name, [performance.now() - start], budget);
+      report(`Solveur, ${street} à 0,5 % du pot`, [performance.now() - start], budget);
       await page.goto(url);
       await page.reload();
     }

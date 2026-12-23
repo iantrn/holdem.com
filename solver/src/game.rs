@@ -1,7 +1,7 @@
 //! Données d'un problème : mains des deux joueurs, tableau, symétries de couleurs, mémoire nécessaire.
 
 use crate::cards::{COMBOS, Card, combo_index, evaluate_cards};
-use crate::tree::{Betting, Tree};
+use crate::tree::{Betting, Rake, Tree};
 
 pub const NONE: u16 = u16::MAX;
 /// Échanges de couleurs possibles, `swap_id` donne le rang de chacun.
@@ -23,6 +23,7 @@ pub struct Game {
     pub board: Vec<Card>,
     pub tree: Tree,
     pub pot: f32,
+    pub rake: Rake,
     /// Mains de chaque joueur, joueur hors de position d'abord.
     pub hands: [Vec<[Card; 2]>; 2],
     pub weights: [Vec<f32>; 2],
@@ -30,6 +31,8 @@ pub struct Game {
     pub same: [Vec<u16>; 2],
     /// Permutation des mains par échange de couleurs, vide si une range n'est pas symétrique.
     swapped: [Vec<Vec<u16>>; 6],
+    /// Nombre de cartes gardées au turn puis à la rivière, `None` : toutes.
+    pub keep: Option<[usize; 2]>,
 }
 
 /// Une carte à venir et celles qui lui sont équivalentes par échange de couleurs.
@@ -38,6 +41,11 @@ pub struct Runout {
     pub card: Card,
     /// Cartes équivalentes et échange qui les ramène à `card`. Contient `card` elle-même, sans échange.
     pub twins: Vec<(Card, Option<usize>)>,
+    /// Poids du tirage : 1, sauf si on n'en garde qu'une partie.
+    pub weight: f32,
+    /// Correction de chaque main quand on ne garde qu'une partie des cartes : une main qui contient une
+    /// carte gardée verrait sinon trop peu de tirages. Vide sinon.
+    pub fix: [Vec<f32>; 2],
 }
 
 impl Game {
@@ -102,7 +110,17 @@ impl Game {
             }
         });
         let tree = Tree::new(betting, board.len() - 3)?;
-        Ok(Game { board: board.to_vec(), tree, pot: betting.pot, hands, weights, same, swapped })
+        Ok(Game {
+            board: board.to_vec(),
+            tree,
+            pot: betting.pot,
+            rake: betting.rake,
+            hands,
+            weights,
+            same,
+            swapped,
+            keep: None,
+        })
     }
 
     pub fn swap(&self, id: usize, player: usize) -> &[u16] {
@@ -137,9 +155,67 @@ impl Game {
             let card = c - (c & 3) + suit;
             match out.iter_mut().find(|r| r.card == card) {
                 Some(r) => r.twins.push((c, swap)),
-                None => out.push(Runout { card, twins: vec![(c, swap)] }),
+                None => out.push(Runout {
+                    card,
+                    twins: vec![(c, swap)],
+                    weight: 1.0,
+                    fix: Default::default(),
+                }),
             }
         }
+        match self.keep {
+            Some(k) => self.sample(out, k[board.len() - 3], board),
+            None => out,
+        }
+    }
+
+    /// Garde `count` tirages répartis sur les hauteurs et les couleurs, repondérés.
+    fn sample(&self, all: Vec<Runout>, count: usize, board: &[Card]) -> Vec<Runout> {
+        let total: usize = all.iter().map(|r| r.twins.len()).sum();
+        // Rang de chaque carte dans l'ordre des hauteurs, une carte de poids double comptant deux fois.
+        let step = total as f32 / count as f32;
+        let mut picked: Vec<(usize, f32)> = vec![];
+        let flat: Vec<usize> = {
+            let mut cards: Vec<(Card, usize)> = all
+                .iter()
+                .enumerate()
+                .flat_map(|(i, r)| r.twins.iter().map(move |t| (t.0, i)))
+                .collect();
+            let turn = board.iter().map(|c| *c as usize).sum::<usize>();
+            // Les couleurs tournent d'une hauteur à l'autre.
+            cards.sort_by_key(|(c, _)| (c >> 2, (*c as usize + (*c as usize >> 2) + turn) & 3));
+            cards.into_iter().map(|x| x.1).collect()
+        };
+        for k in 0..count {
+            let i = flat[(((k as f32 + 0.5) * step) as usize).min(total - 1)];
+            match picked.iter_mut().find(|p| p.0 == i) {
+                Some(p) => p.1 += step,
+                None => picked.push((i, step)),
+            }
+        }
+        let mut out: Vec<Runout> = picked
+            .into_iter()
+            .map(|(i, w)| {
+                let r = all[i].clone();
+                Runout { weight: w / r.twins.len() as f32, ..r }
+            })
+            .collect();
+        let fix = [0, 1].map(|p| {
+            self.hands[p]
+                .iter()
+                .map(|h| {
+                    let seen: f32 = out
+                        .iter()
+                        .flat_map(|r| r.twins.iter().map(|t| (t.0, r.weight)))
+                        .filter(|(c, _)| !h.contains(c))
+                        .map(|x| x.1)
+                        .sum();
+                    // Une main qui prend toutes les cartes gardées n'a plus de suite : gain nul.
+                    if seen > 0.0 { (total - 2) as f32 / seen } else { 0.0 }
+                })
+                .collect::<Vec<f32>>()
+        });
+        out.iter_mut().for_each(|r| r.fix = fix.clone());
         out
     }
 

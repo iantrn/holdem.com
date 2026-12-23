@@ -12,6 +12,7 @@
 | M7 | Tableau de bord, statistiques, bibliothèque, réglages | Bout en bout : enregistrer, chercher, exporter, supprimer |
 | M8 | Adaptatif, accessibilité, performance, livraison | Budgets mesurés, parcours au clavier, installation neuve depuis le README |
 | S1 | Solveur postflop à deux joueurs (Rust, WebAssembly) | Écart identique à une meilleure réponse naïve, solution connue retrouvée, flop résolu dans le navigateur |
+| S2 | Solveur du préflop à la rivière, réponse en une seconde | Chaque rue répond en une seconde au plus dans le navigateur (`npm run bench`) ; situations préflop calculées d'avance, écart à l'équilibre publié et contrôlé sur des flops jamais vus ; stratégie imposée exploitée par l'adversaire ; solution enregistrée puis rouverte |
 
 ## Nouvelles fonctionnalités
 

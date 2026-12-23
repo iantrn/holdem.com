@@ -29,10 +29,12 @@ export function solverPath(states: readonly HandState[]): string | null {
   const first = flop.toAct;
   const second = seats.find((i) => i !== first)!;
   const range = (seat: number) => formatRange(opponentRange(flop, seat, []).grid);
+  const raiser = flop.log.findLast((e) => e.street === 'preflop' && e.type === 'raise')?.seat;
   return `/etudier/solveur?${new URLSearchParams({
     tableau: visibleBoard(flop).map(cardToString).join(' '),
     hors: range(first),
     en: range(second),
+    relanceur: raiser === first ? 'hors' : raiser === second ? 'en' : 'aucun',
     pot: String(potTotal(flop) / 100),
     tapis: String(Math.min(...seats.map((i) => flop.stacks[i])) / 100),
   }).toString()}`;

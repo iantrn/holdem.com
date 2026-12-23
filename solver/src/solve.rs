@@ -15,6 +15,14 @@ struct Block {
     regret: Vec<i16>,
     average: Vec<u16>,
     scale: Vec<[f32; 2]>,
+    /// Décisions imposées : leur stratégie ne change plus. Vide s'il n'y en a pas.
+    fixed: Vec<bool>,
+}
+
+impl Block {
+    fn is_fixed(&self, index: usize) -> bool {
+        self.fixed.get(index).copied().unwrap_or(false)
+    }
 }
 
 /// Gains gardés pour l'affichage, en valeur contrefactuelle.
@@ -102,6 +110,7 @@ impl Layer {
                 regret: vec![0; cells],
                 average: vec![0; cells],
                 scale: vec![[0.0; 2]; game.tree.shapes[street].nodes],
+                fixed: vec![],
             },
             ranking: (street == 2).then(|| Ranking::new(game, board)),
             next,
@@ -117,6 +126,21 @@ impl Layer {
     pub fn scratch(game: &Game) -> Vec<f32> {
         let n = game.hands[0].len().max(game.hands[1].len());
         vec![0.0; (game.tree.depth + 2) * (2 * game.tree.max_moves + 3) * n]
+    }
+}
+
+impl Layer {
+    /// Impose la stratégie d'un nœud : une ligne par action, une colonne par main.
+    pub fn lock(&mut self, game: &Game, id: usize, strategy: &[f32]) {
+        let Kind::Action { first, index, .. } = &game.tree.nodes[id].kind else { return };
+        let at = offset(game, first);
+        for (i, x) in strategy.iter().enumerate() {
+            // Mêmes proportions dans les regrets et dans la moyenne : tous les modes la jouent.
+            self.block.regret[at + i] = (x * i16::MAX as f32).round() as i16;
+            self.block.average[at + i] = (x * u16::MAX as f32).round() as u16;
+        }
+        self.block.fixed.resize(game.tree.shapes[self.street].nodes, false);
+        self.block.fixed[*index] = true;
     }
 }
 
@@ -140,16 +164,19 @@ impl Branch {
         let (mine, rest) = scratch.split_at_mut(out.len());
         let (theirs, rest) = rest.split_at_mut(reach.len());
         block_card(game, 1 - pass.player, self.runout.card, reach, theirs);
+        let fix = &self.runout.fix;
+        theirs.iter_mut().zip(&fix[1 - pass.player]).for_each(|(x, f)| *x *= f);
         mine.fill(0.0);
         if theirs.iter().all(|r| *r == 0.0) {
             return;
         }
         pass.run(child, &mut self.layer, theirs, mine, rest);
         // Chacun a deux cartes : il en reste 45 possibles au turn, 44 à la rivière.
-        let chance = 1.0 / (46 - self.layer.street) as f32;
+        let chance = self.runout.weight / (46 - self.layer.street) as f32;
         for (hand, v) in game.hands[pass.player].iter().zip(mine.iter_mut()) {
             *v = if hand.contains(&self.runout.card) { 0.0 } else { *v * chance };
         }
+        mine.iter_mut().zip(&fix[pass.player]).for_each(|(x, f)| *x *= f);
         for (_, swap) in &self.runout.twins {
             match swap {
                 None => out.iter_mut().zip(mine.iter()).for_each(|(o, v)| *o += v),
@@ -358,11 +385,13 @@ impl Pass<'_> {
             }
             Kind::Showdown => {
                 let half = game.pot / 2.0;
-                let swing = half + node.put[0];
+                let put = half + node.put[0];
+                // Le vainqueur paie le prélèvement ; en cas de partage, chacun en paie la moitié.
+                let swing = put - game.rake.on(2.0 * put) / 2.0;
                 let all = &self.river.all[line * out.len()..][..out.len()];
                 let won = &self.river.won[line * out.len()..][..out.len()];
                 for ((o, t), w) in out.iter_mut().zip(all).zip(won) {
-                    *o = (half - swing) * t + swing * w;
+                    *o = (half - put) * t + swing * w;
                 }
             }
             Kind::Chance { .. } => unreachable!("aucune carte après la rivière"),
@@ -405,7 +434,7 @@ impl Pass<'_> {
         for row in next.chunks_exact_mut(reach.len()) {
             row.iter_mut().zip(reach).for_each(|(s, r)| *s *= r);
         }
-        if learn && !self.collecting() {
+        if learn && !self.collecting() && !layer.block.is_fixed(index) {
             let stored = &mut layer.block.average[at..][..cells];
             self.learn_average(stored, &mut layer.block.scale[index][1], next);
         }
@@ -425,7 +454,8 @@ impl Pass<'_> {
         if let Some(s) = &mut layer.saved {
             s.by_action[at..][..values.len()].copy_from_slice(values);
         }
-        if self.mode == Mode::Best {
+        let fixed = layer.block.is_fixed(index);
+        if self.mode == Mode::Best && !fixed {
             out.copy_from_slice(&values[..n]);
             for row in values[n..].chunks_exact(n) {
                 out.iter_mut().zip(row).for_each(|(o, v)| *o = if *v > *o { *v } else { *o });
@@ -442,7 +472,7 @@ impl Pass<'_> {
         for (v, s) in values.chunks_exact(n).zip(strategy.chunks_exact(n)) {
             out.iter_mut().zip(v).zip(s).for_each(|((o, v), s)| *o += v * s);
         }
-        if learn && !self.collecting() {
+        if learn && !self.collecting() && !fixed {
             let stored = &mut layer.block.regret[at..][..values.len()];
             self.learn_regrets(stored, &mut layer.block.scale[index][0], values, out);
         }
@@ -464,8 +494,7 @@ impl Pass<'_> {
             }
         }
         let top = peak(values, values, |v, _| v.abs());
-        *scale = top / i16::MAX as f32;
-        let inverse = if top > 0.0 { 1.0 / *scale } else { 0.0 };
+        let inverse = unit(scale, top, i16::MAX as f32);
         for (s, v) in stored.iter_mut().zip(values.iter()) {
             let x = v * inverse;
             // SAFETY: `|x| <= i16::MAX`, puisque `inverse` ramène la plus grande valeur à ce maximum.
@@ -479,8 +508,7 @@ impl Pass<'_> {
         let keep = self.keep[2] * *scale;
         // Deux passages au lieu d'un brouillon : la plus grande valeur, puis l'écriture.
         let top = peak(stored, played, |o, s| s + o as f32 * keep);
-        *scale = top / u16::MAX as f32;
-        let inverse = if top > 0.0 { 1.0 / *scale } else { 0.0 };
+        let inverse = unit(scale, top, u16::MAX as f32);
         for (o, s) in stored.iter_mut().zip(played) {
             let x = (s + *o as f32 * keep) * inverse + 0.5;
             // SAFETY: `0 <= x <= u16::MAX + 1`, pour la même raison que les regrets.
@@ -489,13 +517,25 @@ impl Pass<'_> {
     }
 }
 
+/// Règle l'échelle pour que `top` tienne sur `max`, et rend son inverse. Là où plus personne n'arrive,
+/// les regrets sont divisés par deux à chaque itération : trop petits pour être inversés, ils valent zéro.
+fn unit(scale: &mut f32, top: f32, max: f32) -> f32 {
+    let alive = top > 1e-30;
+    *scale = if alive { top / max } else { 0.0 };
+    if alive { 1.0 / *scale } else { 0.0 }
+}
+
 /// Début des données d'un nœud dans le bloc de sa rue.
 fn offset(game: &Game, first: &[usize; 2]) -> usize {
     first[0] * game.hands[0].len() + first[1] * game.hands[1].len()
 }
 
 fn fold_gain(game: &Game, node: &Node, loser: usize, player: usize) -> f32 {
-    if loser == player { -node.put[player] } else { game.pot + node.put[1 - player] }
+    if loser == player {
+        return -node.put[player];
+    }
+    let put = node.put[loser];
+    game.pot + put - game.rake.on(game.pot + 2.0 * put)
 }
 
 const LANES: usize = 8;
@@ -860,7 +900,7 @@ impl Layer {
         });
     }
 
-    fn strategy_at(&self, game: &Game, id: usize) -> Vec<f32> {
+    pub(crate) fn strategy_at(&self, game: &Game, id: usize) -> Vec<f32> {
         let Kind::Action { player, moves, first, .. } = &game.tree.nodes[id].kind else {
             return vec![];
         };
@@ -1000,4 +1040,18 @@ pub fn look_branch(
 
 fn permute(x: &[f32], perm: &[u16]) -> Vec<f32> {
     x.chunks_exact(perm.len()).flat_map(|row| perm.iter().map(|i| row[*i as usize])).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::unit;
+
+    #[test]
+    fn a_vanishing_node_never_overflows() {
+        let mut scale = 1.0;
+        for top in [0.0, 1e-44, 1e-38, 1e-31, 1e-29, 1.0, 1e9] {
+            let inverse = unit(&mut scale, top, i16::MAX as f32);
+            assert!(inverse.is_finite() && (top * inverse) <= i16::MAX as f32 * 1.0001, "{top}");
+        }
+    }
 }

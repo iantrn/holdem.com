@@ -9,6 +9,10 @@ publish = false
 crate-type = ["rlib", "cdylib"]
 
 [[bin]]
+name = "preflop"
+path = "src/bin/preflop.rs"
+
+[[bin]]
 name = "solver"
 path = "src/main.rs"
 

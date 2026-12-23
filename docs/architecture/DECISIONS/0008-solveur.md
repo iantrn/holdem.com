@@ -4,7 +4,7 @@
 
 **Décision.** Un moteur Rust sans dépendance (`solver/`), compilé en WebAssembly pour l'application et en outil natif pour la ligne de commande. Le module compilé est versionné (`src/workers/solver.wasm`) : utiliser ou modifier l'application ne demande pas Rust. Une empreinte des sources (`solver/wasm.sha256`), contrôlée par les tests, interdit un module périmé.
 
-**Portée.** Deux joueurs, du flop, du turn ou de la rivière jusqu'à l'abattage. Ranges, pot, tapis et tailles de mise au choix. Toutes les cartes à venir sont énumérées, sans regroupement de mains. Avant le flop, plus de deux joueurs, ante et prélèvement : hors de portée.
+**Portée.** Deux joueurs, du flop, du turn ou de la rivière jusqu'à l'abattage. Ranges, pot, tapis et tailles de mise au choix. Toutes les cartes à venir sont énumérées, sans regroupement de mains. Plus de deux joueurs : hors de portée. Le préflop, le prélèvement et la réponse en une seconde sont venus ensuite (ADR 0011).
 
 **Méthode.**
 

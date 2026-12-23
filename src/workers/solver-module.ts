@@ -5,6 +5,7 @@ export type SolverCall =
   | 'hands'
   | 'open_trunk'
   | 'open_branch'
+  | 'lock'
   | 'pass_start'
   | 'pass_respond'
   | 'pass_finish'

@@ -22,6 +22,7 @@ const ROUTES = [
   '/etudier/chartes/bb-face-co/memoire',
   '/etudier/ranges',
   '/etudier/equite',
+  '/etudier/preflop',
   '/etudier/solveur',
   '/etudier/cotes',
   '/etudier/combinaisons',

@@ -14,6 +14,7 @@ import {
   type RushRun,
   type InterfaceKey,
   type SavedRange,
+  type SavedSolution,
   type Settings,
   type StoredHand,
 } from './db.ts';
@@ -138,6 +139,7 @@ export interface LibraryTypes {
   ranges: SavedRange;
   notes: Note;
   sets: DrillSet;
+  solutions: SavedSolution;
 }
 export type LibraryStore = keyof LibraryTypes;
 
@@ -180,6 +182,7 @@ const searchable: { [S in LibraryStore]: (x: LibraryTypes[S]) => string } = {
   ranges: (r) => [r.name, r.notes, r.range].join(' '),
   notes: (n) => [n.title, n.body].join(' '),
   sets: (s) => s.name,
+  solutions: (s) => [s.name, s.question.board].join(' '),
 };
 
 export interface Page<T> {

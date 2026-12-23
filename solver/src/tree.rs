@@ -16,15 +16,29 @@ pub struct Betting {
     pub stack: f32,
     /// Plus petite mise permise.
     pub min_bet: f32,
-    /// Tailles par rue : flop, turn, rivière.
-    pub sizes: [Sizes; 3],
+    /// Tailles de chaque joueur, par rue : flop, turn, rivière.
+    pub sizes: [[Sizes; 3]; 2],
     /// Mises et relances au plus par rue. Ensuite, seulement suivre ou se coucher.
     pub max_raises: u8,
     /// Au-delà de cette part du tapis, la mise devient tapis.
     pub all_in_from: f32,
     /// Permet au joueur hors de position de miser quand l'autre a pris l'initiative sur la rue d'avant.
-    /// Avant le flop, l'initiative est supposée au joueur en position.
     pub donk: bool,
+    /// Dernier à avoir misé avant le début du calcul.
+    pub leader: Option<usize>,
+    pub rake: Rake,
+}
+
+/// Prélèvement sur le pot final : une part, avec un plafond.
+#[derive(Clone, Copy, Default, Debug)]
+pub struct Rake {
+    pub rate: f32,
+    pub cap: f32,
+}
+impl Rake {
+    pub fn on(&self, pot: f32) -> f32 {
+        (self.rate * pot).min(self.cap)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -110,7 +124,7 @@ impl Tree {
             player: 0,
             raises: 0,
             checked: false,
-            leader: (first_street == 0).then_some(1),
+            leader: b.leader,
         };
         tree.add(b, s, 1)?;
         Ok(tree)
@@ -219,7 +233,7 @@ impl Tree {
         if lead && !b.donk && s.leader == Some(1) {
             return vec![];
         }
-        let sizes = &b.sizes[s.street];
+        let sizes = &b.sizes[s.player][s.street];
         let pot = b.pot + s.put[0] + s.put[1] + to_call;
         let min = if to_call > 0.0 { facing + to_call } else { b.min_bet };
         let list = if to_call > 0.0 { &sizes.raises } else { &sizes.bets };

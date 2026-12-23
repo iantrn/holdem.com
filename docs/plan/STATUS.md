@@ -18,6 +18,7 @@
 | F3 | Validé : charte de mémoire, quatre cas, recouvrement en combinaisons, meilleure copie gardée et exportée |
 | F4 | Validé : sens des erreurs dans les statistiques, calculé sur les réponses déjà enregistrées |
 | F5 | Validé : question « La meilleure main possible », réponse exacte par énumération |
+| S2 | Validé : solveur du préflop à la rivière. 17 situations préflop calculées d'avance, chaque rue en une seconde, calcul complet au choix, prélèvement, tailles par joueur, stratégie imposée, solutions enregistrées (ADR 0011) |
 
 ## Dernières vérifications
 
@@ -58,8 +59,10 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Première ouverture d'« Exercices » depuis l'accueil, processeur ×4 : 320 à 390 ms, au-dessus du budget de 200 ms. L'indicateur de chargement paraît en moins de 20 ms. Même durée avant F1 à F5 (371 ms de médiane des deux côtés, 11 mesures).
 - Le bilan d'une séance ou d'une main non enregistrée se perd en quittant l'écran. Une séance compte toujours 10 questions.
 - Le sens des erreurs dépend des exercices choisis, et ne compte pas les décisions prises à la table.
-- Conseils, revues et bots sont heuristiques. Sont résolus : le tapis ou fold en tête-à-tête, jusqu'à 12 bb, et ce que l'on pose dans « Solveur ».
-- Solveur : deux joueurs, à partir du flop. Pas de préflop, pas de pot à trois. La solution vaut pour les ranges et les tailles saisies. Elle ne s'enregistre pas et se perd au rechargement.
+- Conseils, revues et bots sont heuristiques. Sont résolus : le tapis ou fold en tête-à-tête, jusqu'à 12 bb, et ce que montrent « Solveur » et « Solveur préflop ».
+- Solveur : deux joueurs, pas de pot à trois. La solution vaut pour les ranges et les tailles saisies.
+- En une seconde, le flop n'est calculé que sur une partie des turns et des rivières, et chaque rue suivante est résolue de nouveau. L'écran donne l'écart et la perte mesurée. Avec beaucoup de tailles et des ranges très larges, la seconde ne suffit pas : l'écran le dit. Mesures faites sur 4 cœurs ; un appareil plus lent répond aussi en une seconde, moins précisément.
+- Préflop : 17 situations fixes, une taille par relance, une taille de mise par rue après le flop, 39 flops représentatifs. Un gain par main est une estimation, à 0,1 bb près environ.
 - Avec un joueur à tapis et un pot annexe, l'équité est comparée au pot total : le conseil peut sous-estimer un paiement. L'écran le signale.
 - Chartes préflop prévues pour 100 bb. Au-dessous de 60 bb, l'écran prévient qu'elles sont moins sûres ; un prix inhabituel est jugé à la cote.
 - Import d'un seul format texte, propre au projet (`docs/product/FORMAT-MAINS.md`).
