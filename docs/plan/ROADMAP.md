@@ -13,6 +13,47 @@
 | M8 | Adaptatif, accessibilité, performance, livraison | Budgets mesurés, parcours au clavier, installation neuve depuis le README |
 | S1 | Solveur postflop à deux joueurs (Rust, WebAssembly) | Écart identique à une meilleure réponse naïve, solution connue retrouvée, flop résolu dans le navigateur |
 
+## Nouvelles fonctionnalités
+
+Choix expliqué dans `docs/product/IDEAS.md`. Chaque critère est contrôlé par un test, sauf mention contraire. Pour toutes : lisible à 1 440 et 375 px, axe sans défaut, `npm run verify` au vert.
+
+### F1. Bilan de fin de main
+
+- À la fin d'une main, en guidé comme en défi, la table montre chaque décision du joueur avec sa rue, son action et son verdict. Rien n'est à enregistrer.
+- Une décision acceptable ou à revoir affiche sa raison ; les thèmes à travailler mènent à leur leçon.
+- Les verdicts du bilan, de l'avis guidé et de la revue de la main enregistrée sont identiques.
+- Une main reprise d'une situation ne juge que les décisions prises à la table.
+- En défi, aucun avis n'apparaît avant la fin de la main.
+
+### F2. Séances de 10 questions
+
+- L'entraînement adaptatif et les séries s'arrêtent après 10 réponses et montrent un bilan : score, chaque question avec ses cartes, la réponse donnée et le verdict.
+- On peut arrêter plus tôt et obtenir le même bilan.
+- « Refaire les erreurs » repose les questions ratées, et elles seules. La cote ne change pas et la révision du lendemain reste prévue.
+- Un Rush terminé montre aussi les questions ratées et propose de les refaire.
+
+### F3. Charte de mémoire
+
+- Chaque charte s'ouvre en grille vide à peindre, avec les actions de cette charte, à la souris, au doigt et au clavier.
+- La vérification sépare quatre cas : juste, oubliée, en trop, mauvaise action. Le recouvrement est compté en combinaisons, et vaut 100 % seulement pour une copie parfaite.
+- Le meilleur recouvrement de chaque charte est gardé, exporté et importé. Un export plus ancien reste importable.
+- L'écran dit que le décompte est exact et que la charte est heuristique.
+
+### F4. Sens des erreurs
+
+- Les statistiques séparent quatre tendances : se coucher, suivre, rester passif et miser ou relancer à tort.
+- Chaque tendance compte les erreurs sur les occasions de la commettre, avec un intervalle à 95 %. Sous 10 occasions, aucun taux n'est affiché.
+- Une tendance n'est mise en avant que si tout son intervalle dépasse la moyenne des quatre.
+- Les réponses déjà enregistrées sont prises en compte, sans changer le modèle de données.
+- 5 000 réponses s'analysent en moins de 200 ms.
+
+### F5. La meilleure main possible
+
+- Nouveau type de question : un tableau de 3 à 5 cartes, quatre catégories, une seule bonne réponse, exacte.
+- La réponse est comparée, dans les tests, à une énumération de toutes les mains de deux cartes.
+- Chaque choix explique pourquoi la catégorie est impossible ou battue, et la correction nomme une main qui donne la meilleure.
+- Le type se choisit dans « Composer une série » et entre dans l'entraînement, le Rush et les statistiques.
+
 ## Après la version 1
 
 - Traduction anglaise (les textes passent déjà par `t()`).
