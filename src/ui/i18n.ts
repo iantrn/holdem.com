@@ -8,8 +8,12 @@ export function setDictionary(d: Record<string, string>): void {
   dictionary = d;
 }
 
+/** Espaces insécables avant la ponctuation double et autour des guillemets français. */
+export const nbsp = (text: string): string =>
+  text.replace(/ ([:;?!»%÷])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+
 export function t(text: string, params?: Record<string, string | number>): string {
-  const template = dictionary[text] ?? text;
+  const template = nbsp(dictionary[text] ?? text);
   if (!params) return template;
   return template.replace(/\{(\w+)\}/g, (whole, key: string) =>
     key in params ? String(params[key]) : whole,

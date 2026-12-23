@@ -177,6 +177,8 @@ input[type='radio'] {
 }
 label {
   display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 100%;
   gap: var(--e1);
 }
 .cases {

@@ -1,0 +1,140 @@
+.outils {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--e5) var(--e6);
+}
+.outils li {
+  position: relative;
+  padding-top: var(--e3);
+  border-top: 4px solid var(--bleu);
+}
+.outils li:hover {
+  border-top-color: var(--jaune);
+}
+.outils a {
+  color: var(--encre);
+  text-decoration: none;
+}
+.outils a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.etude {
+  display: grid;
+  grid-template-columns: minmax(16rem, 1fr) minmax(0, 36rem);
+  gap: var(--e6);
+  align-items: start;
+}
+.etude > *,
+.etude-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--e4);
+  min-width: 0;
+}
+.etude-large {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+.calculs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: var(--e5);
+  align-items: start;
+}
+.calculs > *,
+.calculs fieldset {
+  min-width: 0;
+}
+.saisie-main {
+  display: grid;
+  gap: var(--e1);
+  min-width: 0;
+}
+.saisie-main-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+}
+.saisie-main-ligne input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.saisie-main-ligne select {
+  flex: 0 1 9rem;
+  width: 9rem;
+}
+.champ-nombre {
+  display: grid;
+  gap: var(--e1);
+}
+.champ-nombre input {
+  width: 8rem;
+}
+.outs {
+  display: grid;
+  gap: var(--e2);
+}
+.outs > label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e2);
+  min-height: 2.75rem;
+}
+.outs .cartes {
+  flex-wrap: wrap;
+  flex-basis: 100%;
+}
+.defile {
+  overflow-x: auto;
+}
+.tableau-donnees {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tableau-donnees th,
+.tableau-donnees td {
+  padding: var(--e2) var(--e2) var(--e2) 0;
+  border-bottom: 1px solid var(--trait);
+  text-align: right;
+  vertical-align: top;
+}
+.tableau-donnees td {
+  white-space: nowrap;
+}
+.tableau-donnees th:first-child {
+  text-align: left;
+  font-weight: 400;
+}
+.tableau-donnees thead th {
+  color: var(--encre-douce);
+  font-size: var(--t-petit);
+  font-weight: 400;
+}
+.jauge {
+  display: block;
+  height: 6px;
+  margin-top: var(--e1);
+  border-radius: 3px;
+  background: var(--creux);
+  overflow: hidden;
+}
+.jauge > span {
+  display: block;
+  height: 100%;
+  background: var(--bleu);
+}
+input[type='range'] {
+  width: 100%;
+  min-height: 2.75rem;
+  accent-color: var(--bleu);
+}
+
+@media (max-width: 60rem) {
+  .etude,
+  .etude-large {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

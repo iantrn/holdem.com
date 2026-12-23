@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { t } from '../i18n.ts';
+import { t, nbsp } from '../i18n.ts';
 import { href } from '../router.ts';
 
 let firstPage = true;
@@ -70,7 +70,7 @@ export function Loading() {
 export function Rich({ text }: { text: string }) {
   return (
     <>
-      {text
+      {nbsp(text)
         .split(/\*\*(.+?)\*\*/g)
         .map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
     </>

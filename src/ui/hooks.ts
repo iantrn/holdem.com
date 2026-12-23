@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { onChange } from '../storage/db.ts';
 
 export interface Loaded<T> {
@@ -56,11 +56,12 @@ export function useAsync<T>(key: string | null, run: () => Promise<T>): Loaded<T
 
 /** Raccourcis clavier globaux, inactifs pendant la saisie. */
 export function useKeys(handler: (key: string, event: KeyboardEvent) => void): void {
+  // Avant l'affichage : une touche frappée dès l'apparition de l'écran ne doit pas se perdre.
   const current = useRef(handler);
-  useEffect(() => {
+  useLayoutEffect(() => {
     current.current = handler;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const listen = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
       if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, dialog'))

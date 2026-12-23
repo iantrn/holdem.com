@@ -1,0 +1,65 @@
+.saisie-cartes {
+  display: grid;
+  gap: var(--e1);
+}
+.saisie-cartes-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e2);
+}
+.saisie-cartes-ligne input {
+  width: 8.5rem;
+  flex: 1 1 7rem;
+}
+.champ-erreur {
+  color: var(--rouge);
+  font-size: var(--t-petit);
+}
+.jeu-52 {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 2px;
+  max-width: 34rem;
+}
+.jeu-52 button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-height: 2.6rem;
+  padding: 0;
+  border: 1px solid var(--trait);
+  border-radius: 4px;
+  background: var(--carte);
+  color: var(--pique);
+  font: 700 0.85rem/1 var(--titre);
+  cursor: pointer;
+}
+.jeu-52 .coeur {
+  color: var(--coeur);
+}
+.jeu-52 .carreau {
+  color: var(--carreau);
+}
+.jeu-52 .trefle {
+  color: var(--trefle);
+}
+[data-deck='deux'] .jeu-52 .carreau {
+  color: var(--coeur);
+}
+[data-deck='deux'] .jeu-52 .trefle {
+  color: var(--pique);
+}
+.jeu-52 svg {
+  width: 0.7rem;
+  height: 0.7rem;
+}
+.jeu-52 button[aria-pressed='true'] {
+  background: var(--jaune);
+  border-color: #17203d;
+}
+.jeu-52 button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}

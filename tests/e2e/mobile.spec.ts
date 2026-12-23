@@ -9,6 +9,13 @@ const ROUTES = [
   '/analyser/saisir',
   '/analyser/importer',
   '/analyser/exemple/valeur-trois-rues',
+  '/etudier',
+  '/etudier/chartes',
+  '/etudier/ranges/nouvelle',
+  '/etudier/equite',
+  '/etudier/cotes',
+  '/etudier/combinaisons',
+  '/etudier/tapis-courts',
   '/menu',
 ];
 

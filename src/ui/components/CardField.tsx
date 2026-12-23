@@ -3,6 +3,7 @@ import { cardToString, parseCards, RANKS, type Card } from '../../domain/cards.t
 import { t } from '../i18n.ts';
 import { cardLabel } from '../labels.ts';
 import { Pip, PlayingCard } from './Card.tsx';
+import '../styles/cards-field.css';
 
 interface Props {
   label: string;
