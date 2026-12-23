@@ -54,6 +54,8 @@ export function ChartMemory({ chart }: { chart: Chart }) {
   const [brush, setBrush] = useState<ChartMove>('raise');
   const [check, setCheck] = useState<ChartCheck>();
   const [cell, setCell] = useState<number>();
+  // Une copie reprise après la correction n'est plus faite de mémoire : son score n'est pas gardé.
+  const [helped, setHelped] = useState(false);
   const [error, setError] = useState('');
   const scores = useData('chartes', getChartScores);
   const best = currentScore(scores.data, chart.id);
@@ -94,14 +96,16 @@ export function ChartMemory({ chart }: { chart: Chart }) {
     const result = checkChart(chart, painted);
     setCheck(result);
     setCell(undefined);
+    if (helped) return;
     saveChartScore(chart.id, {
       overlap: result.overlap,
       at: now(),
       version: CHART_VERSION,
     }).catch((e: Error) => setError(t('Enregistrement impossible. {e}', { e: e.message })));
   };
-  const resume = (grid: ChartMove[]) => {
+  const resume = (grid: ChartMove[], corrected: boolean) => {
     setPainted(grid);
+    setHelped(corrected);
     setCheck(undefined);
   };
   const empty = painted.every((m) => m === 'fold');
@@ -140,13 +144,13 @@ export function ChartMemory({ chart }: { chart: Chart }) {
             </p>
             <p>{chart.note}</p>
             <div className="actions">
-              <button type="button" className="bouton" onClick={() => resume(blank())}>
+              <button type="button" className="bouton" onClick={() => resume(blank(), false)}>
                 {t('Recommencer')}
               </button>
               <button
                 type="button"
                 className="bouton bouton-clair"
-                onClick={() => resume([...painted])}
+                onClick={() => resume(painted, true)}
               >
                 {t('Corriger ma copie')}
               </button>
@@ -201,6 +205,11 @@ export function ChartMemory({ chart }: { chart: Chart }) {
           </>
         )}
         {error && <ErrorNote>{error}</ErrorNote>}
+        {helped && (
+          <p className="nature">
+            {t('Copie reprise après correction : son score n’est pas gardé.')}
+          </p>
+        )}
         {best && (
           <p className="nature">
             {t('Meilleure copie : {x} de recouvrement.', { x: overlapText(best.overlap) })}

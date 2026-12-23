@@ -55,6 +55,8 @@ Effort : S (moins d'une demi-journée), M (une à deux journées), L (davantage)
 
 ## Choix
 
+Les idées 1 à 5 sont livrées (F1 à F5 dans `docs/plan/ROADMAP.md`). Les suivantes restent à faire.
+
 Retenues, dans l'ordre de réalisation : **1, 2, 4, 3, 5**.
 
 - Les cinq répondent aux manques 1 à 7, vus pendant l'essai, avec un effort S et sans nouvelle dépendance.

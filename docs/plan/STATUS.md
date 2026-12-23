@@ -30,23 +30,24 @@
 | Solveur contre meilleure réponse naïve, problèmes au hasard, et rivière à solution connue | PASS ; trois erreurs glissées exprès sont détectées |
 | `npm run bench` | PASS, voir ci-dessous |
 
-Mesures du 23 décembre 2026, après la refonte visuelle, 95e centile, Xeon 2,8 GHz à 4 cœurs, Node 22 et Chromium sans affichage :
+Mesures du 23 décembre 2026, après F1 à F5, 95e centile, Xeon 2,8 GHz à 4 cœurs, Node 22 et Chromium sans affichage :
 
 | Mesure | Résultat | Budget |
 |---|---|---|
-| JavaScript initial (gzip) | 79,7 Ko | 130 Ko |
-| Total JavaScript et CSS (gzip) | 255,4 Ko | 320 Ko |
-| Contenu principal, processeur ×4 | 548 ms | 2 500 ms |
-| Répondre à un exercice, processeur ×4 | 46 ms | 200 ms |
-| Avancer dans une main, processeur ×4 | 15 ms | 200 ms |
-| Changer de rubrique, processeur ×4 | 142 ms | 200 ms |
-| Équité main contre main, exacte, préflop | 186 ms | 1 500 ms |
-| Équité range contre range au flop | 273 ms | 1 000 ms |
-| Décision d'un bot | 2,1 ms | 50 ms |
+| JavaScript initial (gzip) | 79,8 Ko | 130 Ko |
+| Total JavaScript et CSS (gzip) | 261,5 Ko | 320 Ko |
+| Contenu principal, processeur ×4 | 600 ms | 2 500 ms |
+| Répondre à un exercice, processeur ×4 | 53 ms | 200 ms |
+| Avancer dans une main, processeur ×4 | 14 ms | 200 ms |
+| Changer de rubrique, écrans déjà ouverts une fois, processeur ×4 | 196 ms (médiane 152) | 200 ms |
+| Équité main contre main, exacte, préflop | 169 ms | 1 500 ms |
+| Équité range contre range au flop | 274 ms | 1 000 ms |
+| Décision d'un bot | 1,9 ms | 50 ms |
+| Sens des erreurs sur 5 000 réponses | 131 ms | 200 ms |
 | Module du solveur (gzip) | 48 Ko | 80 Ko |
-| Solveur, rivière à 0,5 % du pot | 0,1 s | 2 s |
-| Solveur, turn à 0,5 % du pot | 0,8 s | 10 s |
-| Solveur, flop à 0,5 % du pot | 40 s | 60 s |
+| Solveur, rivière à 0,5 % du pot | 0,2 s | 2 s |
+| Solveur, turn à 0,5 % du pot | 1,4 s | 10 s |
+| Solveur, flop à 0,5 % du pot | 38 s | 60 s |
 
 Solveur : une mesure par cas, ranges bouton contre grosse blinde à 100 bb, une taille de mise par rue, dans Chromium. Le même flop avec deux tailles au flop demande 0,9 Go et plus d'une minute et demie ; avec deux tailles partout, 2,2 Go, durée non mesurée.
 
@@ -54,6 +55,9 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 
 ## Limites connues
 
+- Première ouverture d'« Exercices » depuis l'accueil, processeur ×4 : 320 à 390 ms, au-dessus du budget de 200 ms. L'indicateur de chargement paraît en moins de 20 ms. Même durée avant F1 à F5 (371 ms de médiane des deux côtés, 11 mesures).
+- Le bilan d'une séance ou d'une main non enregistrée se perd en quittant l'écran. Une séance compte toujours 10 questions.
+- Le sens des erreurs dépend des exercices choisis, et ne compte pas les décisions prises à la table.
 - Conseils, revues et bots sont heuristiques. Sont résolus : le tapis ou fold en tête-à-tête, jusqu'à 12 bb, et ce que l'on pose dans « Solveur ».
 - Solveur : deux joueurs, à partir du flop. Pas de préflop, pas de pot à trois. La solution vaut pour les ranges et les tailles saisies. Elle ne s'enregistre pas et se perd au rechargement.
 - Avec un joueur à tapis et un pot annexe, l'équité est comparée au pot total : le conseil peut sous-estimer un paiement. L'écran le signale.
@@ -64,4 +68,4 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Un réglage de nom, de dessin ou de notes de range non enregistré se perd en quittant l'éditeur. Les notes, elles, sont gardées en brouillon jusqu'au rechargement.
 - Lecteurs d'écran : structure contrôlée par axe, aucun essai avec un lecteur réel. Tests dans Chromium uniquement.
 
-**Prochaine action** : F5, la meilleure main possible (`ROADMAP.md`, « Nouvelles fonctionnalités »).
+**Prochaine action** : aucune en cours. Les idées de réserve sont, dans l'ordre, 6 (dernières mains jouées), 12 (choisir sa place) et 21 (aide des raccourcis) : voir `docs/product/IDEAS.md`. La branche locale `features` n'est ni poussée ni publiée.

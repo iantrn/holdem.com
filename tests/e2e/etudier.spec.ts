@@ -91,6 +91,18 @@ test('reconstituer une charte de mémoire, à la souris puis au clavier', async 
   ).toBeVisible();
   await expect(page.getByText(/La charte, elle, est heuristique/)).toBeVisible();
 
+  // Reprendre sa copie en connaissant la correction n'améliore pas le score gardé.
+  const best = page.getByText(/^Meilleure copie/);
+  const score = (await best.textContent())!;
+  await page.getByRole('button', { name: 'Corriger ma copie' }).click();
+  await expect(page.getByText(/son score n’est pas gardé/)).toBeVisible();
+  await cell('KK').click();
+  await page.getByRole('radio', { name: 'Sur-relancer' }).check();
+  for (const name of ['KK', 'QQ', 'JJ', 'AKo', 'AQs']) await cell(name).click();
+  await page.getByRole('button', { name: 'Vérifier' }).click();
+  await expect(page.locator('.donnees')).not.toContainText('Justes10');
+  await expect(best).toHaveText(score);
+
   await page.getByRole('link', { name: 'Voir la charte' }).click();
   await page.reload();
   await expect(page.getByText(/Meilleure copie de mémoire/)).toBeVisible();

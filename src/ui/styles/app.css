@@ -475,7 +475,7 @@ code {
   overflow-wrap: anywhere;
 }
 .liste-texte p,
-.liste-texte span {
+.liste-texte > span {
   color: var(--encre-douce);
   font-size: var(--t-petit);
 }
@@ -802,6 +802,9 @@ figcaption {
 }
 .recapitulatif strong {
   font-weight: 500;
+}
+.recapitulatif .liste-texte > .cartes {
+  margin: var(--e1) 0;
 }
 @media (max-width: 40rem) {
   /* Le verdict passe sous le texte, qui garde toute la largeur. */

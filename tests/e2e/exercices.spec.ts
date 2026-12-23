@@ -131,6 +131,9 @@ test('la meilleure main possible se choisit comme type et explique chaque choix'
   const correction = page.locator('.correction');
   await expect(correction).toContainText(/combinaisons de deux cartes/);
   await expect(correction).toContainText('Exact');
+  // Dans le bilan, le tableau dit de quelle question il s'agit.
+  await page.getByRole('button', { name: 'Terminer la séance' }).click();
+  await expect(page.locator('.recapitulatif .liste > li').getByRole('img').first()).toBeVisible();
   await page.goto('/#/statistiques');
   await expect(page.getByRole('rowheader', { name: 'Meilleure main' })).toBeVisible();
 });

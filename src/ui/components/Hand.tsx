@@ -9,3 +9,8 @@ export function QuestionHand({ question }: { question: Question }) {
     scenario?.setup.holes[scenario.hero] ?? hole;
   return cards ? <Cards cards={cards} size="s" /> : null;
 }
+
+/** Le tableau d'une question courte, sans quoi son titre ne dit pas laquelle c'est. */
+export function QuestionBoard({ question }: { question: Question }) {
+  return question.scenario || !question.board ? null : <Cards cards={question.board} size="s" />;
+}

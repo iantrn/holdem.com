@@ -19,10 +19,10 @@ Une personne francophone qui veut progresser au Texas Hold'em No-Limit, seule, �
 |---|---|
 | Accueil | Reprise, leçon suivante, défi du jour, révisions dues, activité récente |
 | Apprendre | Parcours, leçons avec quiz, glossaire, signets, recherche |
-| Exercices | Défi du jour et archives, entraînement adaptatif, thèmes et filtres, Rush chronométré, révision des erreurs |
-| Jouer seul | Table de 2 à 6 places contre des bots décrits, mode guidé ou défi, reprise d'un spot |
+| Exercices | Défi du jour et archives, séances adaptatives de 10 questions avec bilan et reprise des erreurs, thèmes et filtres, Rush chronométré, révision des erreurs |
+| Jouer seul | Table de 2 à 6 places contre des bots décrits, mode guidé ou défi, bilan des décisions en fin de main, reprise d'un spot |
 | Analyser | Saisie manuelle, import, lecture rue par rue, revue, branches alternatives, notes |
-| Étudier | Ranges préflop, équité, cote du pot, outs, SPR, combos, tailles de mise, push/fold, solveur postflop à deux joueurs |
+| Étudier | Chartes préflop, à lire ou à reconstituer de mémoire, ranges, équité, cote du pot, outs, SPR, combos, tailles de mise, push/fold, solveur postflop à deux joueurs |
 | Statistiques | Résultats par thème, rue, position ; sens des erreurs ; tendances avec taille d'échantillon |
 | Bibliothèque | Mains, ranges, notes, séries personnalisées ; recherche, étiquettes, export |
 | Paramètres | Affichage, accessibilité, export, import, suppression |

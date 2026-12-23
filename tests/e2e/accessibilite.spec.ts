@@ -83,6 +83,28 @@ for (const colorScheme of ['light', 'dark'] as const)
       await expect(page.locator('.conseil')).toBeVisible();
       await check(page, 'table');
     });
+    test('un bilan de séance, un bilan de main et une copie de charte', async ({ page }) => {
+      await page.goto('/#/exercices/entrainement');
+      for (let i = 0; i < 3; i++) {
+        await page.locator('.choix button:enabled').last().click();
+        if (i < 2) await page.getByRole('button', { name: 'Question suivante' }).click();
+      }
+      await page.getByRole('button', { name: 'Terminer la séance' }).click();
+      await expect(page.locator('.recapitulatif .liste > li')).toHaveCount(3);
+      await check(page, 'bilan de séance');
+      await page.goto('/#/jouer?spot=tirage-couleur-max-flop');
+      await page.getByRole('button', { name: 'Commencer' }).click();
+      await page.getByRole('button', { name: /Se coucher/ }).click();
+      await expect(page.locator('.bilan > li')).toHaveCount(1);
+      await check(page, 'bilan de main');
+      await page.goto('/#/etudier/chartes/bb-face-co/memoire');
+      for (const i of [0, 1, 100]) await page.locator(`[data-case="${i}"]`).click();
+      await page.getByRole('radio', { name: 'Suivre' }).check();
+      await page.locator('[data-case="2"]').click();
+      await page.getByRole('button', { name: 'Vérifier' }).click();
+      await expect(page.getByRole('heading', { name: /^Recouvrement/ })).toBeVisible();
+      await check(page, 'copie de charte');
+    });
     test('une solution du solveur', async ({ page }) => {
       await page.goto(
         '/#/etudier/solveur?tableau=Qs+Jh+2h+8d+3c&hors=AA,+54o&en=KK,+QJs&pot=10&tapis=30',

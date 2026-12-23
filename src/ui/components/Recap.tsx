@@ -3,7 +3,7 @@ import { recapOf, verdictOf, type Answered } from '../../training/session.ts';
 import { focusOnMount } from '../hooks.ts';
 import { nbsp, plural, t } from '../i18n.ts';
 import { ToWork } from './Decisions.tsx';
-import { QuestionHand } from './Hand.tsx';
+import { QuestionBoard, QuestionHand } from './Hand.tsx';
 import { VerdictMark } from './Verdict.tsx';
 
 /** Au-delà, la liste ne dit plus par où commencer. */
@@ -61,6 +61,7 @@ function RecapRow({ question, choice }: Answered) {
       <QuestionHand question={question} />
       <div className="liste-texte">
         <strong>{nbsp(question.title)}</strong>
+        <QuestionBoard question={question} />
         {facts && <p>{nbsp(facts)}</p>}
         <p>{t('Votre réponse : {x}', { x: question.choices[choice].label })}</p>
         {verdict !== 'best' && <p>{t('Recommandé : {x}', { x: best.label })}</p>}
