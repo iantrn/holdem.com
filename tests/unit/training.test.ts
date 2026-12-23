@@ -16,6 +16,7 @@ import { GENERATED_KINDS, generateQuestion } from '../../src/training/generators
 import { expectedScore, START_RATING, updateRating } from '../../src/training/rating.ts';
 import { reviewAfter } from '../../src/training/srs.ts';
 import {
+  byWeek,
   conceptNeeds,
   groupBy,
   weakConcepts,
@@ -186,6 +187,13 @@ describe('révision espacée', () => {
 });
 
 describe('statistiques', () => {
+  it('range les réponses par semaine, de la plus ancienne à la plus récente', () => {
+    const now = 100 * DAY;
+    const at = (days: number) => ({ at: now - days * DAY, verdict: 'best' }) as Attempt;
+    const weeks = byWeek([at(0), at(6.9), at(7), at(20), at(21), at(-1)], now, 3);
+    expect(weeks.map((w) => w.tally.count)).toEqual([1, 1, 2]);
+    expect(weeks[2].from).toBe(now - 7 * DAY);
+  });
   const attempt = (o: Partial<Attempt>): Attempt => ({
     at: 0,
     questionId: 'x',

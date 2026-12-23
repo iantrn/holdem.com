@@ -178,6 +178,13 @@ export function QuestionView({ question, onAnswer, after }: Props) {
               ))}
             </p>
           )}
+          {spot && (
+            <p>
+              <a href={href(`/jouer?spot=${spot.scenario.id}`)}>
+                {t('Jouer la suite de ce spot contre un bot')}
+              </a>
+            </p>
+          )}
           {after(choice)}
         </section>
       )}

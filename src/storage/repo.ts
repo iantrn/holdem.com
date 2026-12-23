@@ -11,6 +11,7 @@ import {
   type LessonProgress,
   type Note,
   type RushRun,
+  type InterfaceKey,
   type SavedRange,
   type Settings,
   type StoredHand,
@@ -213,4 +214,14 @@ export async function addRush(run: RushRun): Promise<void> {
 }
 export async function allRushes(): Promise<RushRun[]> {
   return (await db()).getAllFromIndex('rushes', 'at');
+}
+
+/** Petites données d'interface sans index : partie en cours, derniers réglages de table. */
+export async function getValue<T>(key: InterfaceKey): Promise<T | undefined> {
+  return (await (await db()).get('kv', key)) as T | undefined;
+}
+export async function setValue(key: InterfaceKey, value: unknown): Promise<void> {
+  const store = await db();
+  await (value === undefined ? store.delete('kv', key) : store.put('kv', value, key));
+  notifyChange();
 }

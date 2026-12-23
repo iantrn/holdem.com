@@ -5,18 +5,39 @@ import { ErrorNote, Loading, Page } from './components/Page.tsx';
 import { useData } from './hooks.ts';
 import { t } from './i18n.ts';
 import { href, parseHash, useHash, type Location } from './router.ts';
-import { Home } from './screens/Home.tsx';
 
 export interface ScreenProps {
   location: Location;
 }
+const loaders: (() => Promise<unknown>)[] = [];
 const screen = <T extends string>(
   load: () => Promise<Record<T, ComponentType<ScreenProps>>>,
   name: T,
-) => lazy(() => load().then((m) => ({ default: m[name] })));
+) => {
+  loaders.push(load);
+  return lazy(() => load().then((m) => ({ default: m[name] })));
+};
 
+/** Charge les autres écrans une fois le premier affiché : changer de rubrique devient immédiat. */
+function usePreload(): void {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loaders.reduce(
+        (before, load) => before.then(load).catch(() => undefined),
+        Promise.resolve<unknown>(undefined),
+      );
+    }, 500);
+    return () => clearTimeout(timer);
+  }, []);
+}
+
+const Home = screen(() => import('./screens/Home.tsx'), 'Home');
+const Stats = screen(() => import('./screens/Stats.tsx'), 'Stats');
+const Library = screen(() => import('./screens/Library.tsx'), 'Library');
+const SettingsScreen = screen(() => import('./screens/Settings.tsx'), 'SettingsScreen');
 const Learn = screen(() => import('./screens/Learn.tsx'), 'Learn');
 const Analyze = screen(() => import('./screens/Analyze.tsx'), 'Analyze');
+const Play = screen(() => import('./screens/Play.tsx'), 'Play');
 const Study = screen(() => import('./screens/Study.tsx'), 'Study');
 const Exercises = screen(() => import('./screens/Exercises.tsx'), 'Exercises');
 
@@ -25,8 +46,12 @@ const AREAS: { path: string; label: string; screen: ComponentType<ScreenProps> }
   { path: '', label: t('Accueil'), screen: Home },
   { path: 'apprendre', label: t('Apprendre'), screen: Learn },
   { path: 'exercices', label: t('Exercices'), screen: Exercises },
+  { path: 'jouer', label: t('Jouer'), screen: Play },
   { path: 'analyser', label: t('Analyser'), screen: Analyze },
   { path: 'etudier', label: t('Étudier'), screen: Study },
+  { path: 'bibliotheque', label: t('Bibliothèque'), screen: Library },
+  { path: 'statistiques', label: t('Statistiques'), screen: Stats },
+  { path: 'parametres', label: t('Paramètres'), screen: SettingsScreen },
 ];
 /** Sur téléphone, la barre basse montre ces zones ; les autres sont dans « Plus ». */
 const MOBILE = ['', 'apprendre', 'exercices', 'jouer'];
@@ -109,6 +134,7 @@ export function App() {
   const current = AREAS.find((a) => a.path === area);
   const Screen = current?.screen;
   useSettings();
+  usePreload();
   const link = (path: string, label: string) => (
     <a key={path} href={href('/' + path)} aria-current={area === path ? 'page' : undefined}>
       {label}

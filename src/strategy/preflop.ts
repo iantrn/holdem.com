@@ -48,6 +48,9 @@ export function preflopNode(
         }
       : { ...base, spot: 'ouverture', chart: openingChart(position, seats) };
   const opener = positionOf(raiser, config.button, seats);
+  // Entré sans relancer, puis relancé : aucune charte ne décrit ce cas.
+  if (raises.length === 1 && before.some((e) => e.seat === seat && e.type === 'call'))
+    return { ...base, spot: 'face-ouverture', chart: null };
   if (raises.length === 1)
     return { ...base, spot: 'face-ouverture', chart: facingOpenChart(position, opener, seats) };
   if (raises.length === 2 && opened) {

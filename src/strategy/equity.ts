@@ -63,6 +63,7 @@ export function computeEquity(request: EquityRequest): EquityResult {
 }
 
 const NO_HAND = -1;
+const INCOMPATIBLE = 'Ces mains sont incompatibles entre elles';
 
 function enumerate(players: Combos[], board: readonly Card[]): EquityResult {
   const n = players.length;
@@ -192,7 +193,7 @@ function enumerate(players: Combos[], board: readonly Card[]): EquityResult {
     }
   };
   deal(0, 5 - board.length);
-  if (!total) throw new RangeError('Ces mains sont incompatibles entre elles');
+  if (!total) throw new RangeError(INCOMPATIBLE);
   const ratio = (xs: Float64Array) => Array.from(xs, (x) => x / total);
   return {
     method: 'exact',
@@ -295,8 +296,10 @@ function sample(
       }
       for (let k = 0; k < missing; k++) used[drawn[k]] = 0;
       trials++;
-    } else if (++rejected > 1_000_000 && !trials) {
-      throw new RangeError('Ces mains sont incompatibles entre elles');
+    } else if (++rejected > 1_000_000) {
+      // Mains presque toujours en conflit : garder les tirages réussis, s'il y en a assez pour une estimation.
+      if (trials < 100) throw new RangeError(INCOMPATIBLE);
+      break;
     }
     for (let p = 0; p < dealt; p++) used[hands[2 * p]] = used[hands[2 * p + 1]] = 0;
   }

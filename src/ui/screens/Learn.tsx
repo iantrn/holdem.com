@@ -16,12 +16,10 @@ import { useData } from '../hooks.ts';
 import { pct, plural, t } from '../i18n.ts';
 import { href } from '../router.ts';
 import { matchesText } from '../search.ts';
-import { drillPath } from '../paths.ts';
+import { drillPath, lessonPath, resumePath } from '../paths.ts';
 import '../styles/learn.css';
 
 const back = { to: '/apprendre', label: t('Apprendre') };
-export const lessonPath = (id: string, step: number | 'quiz' = 1) =>
-  `/apprendre/${id}${step === 1 ? '' : `/${step}`}`;
 
 export function Learn({ location }: ScreenProps) {
   const [, id, step] = location.segments;
@@ -40,12 +38,6 @@ export function Learn({ location }: ScreenProps) {
 
 type ProgressMap = Map<string, LessonProgress>;
 
-/** Où reprendre une leçon commencée : la dernière partie ouverte, ou le quiz s'il a été tenté. */
-function resumePath(lesson: Lesson, p: LessonProgress | undefined): string {
-  if (!p || p.completedAt) return lessonPath(lesson.id);
-  return lessonPath(lesson.id, p.bestScore === null ? Math.max(1, p.block) : 'quiz');
-}
-
 function state(p: LessonProgress | undefined): string {
   if (!p || (!p.block && !p.completedAt)) return '';
   return p.completedAt ? t('Terminée') : t('En cours');
@@ -58,7 +50,7 @@ function LessonRow({ lesson, progress }: { lesson: Lesson; progress: ProgressMap
       <span className="lecon-marque" aria-hidden="true" />
       <div>
         <h3>
-          <a href={href(resumePath(lesson, p))}>{lesson.title}</a>
+          <a href={href(resumePath(lesson.id, p))}>{lesson.title}</a>
         </h3>
         <p>{lesson.summary}</p>
       </div>
@@ -111,7 +103,10 @@ function Hub() {
               : t('{done} leçons terminées sur {total}', { done, total: LESSONS.length })}
           </p>
           <div className="actions">
-            <a className="bouton bouton-jaune" href={href(resumePath(next, progress.get(next.id)))}>
+            <a
+              className="bouton bouton-jaune"
+              href={href(resumePath(next.id, progress.get(next.id)))}
+            >
               {current ? t('Reprendre la leçon') : t('Commencer la leçon')}
             </a>
           </div>
@@ -365,6 +360,7 @@ function Quiz({ lesson }: { lesson: Lesson }) {
               {t('Meilleur résultat jusqu’ici : {p}', { p: pct(progress.data.bestScore, 0) })}
             </p>
           )}
+          <h2 className="sr-only">{t('Questions')}</h2>
           {lesson.quiz.map((q, i) => (
             <Check
               key={`${round}-${i}`}

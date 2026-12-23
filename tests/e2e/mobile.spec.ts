@@ -16,6 +16,12 @@ const ROUTES = [
   '/etudier/cotes',
   '/etudier/combinaisons',
   '/etudier/tapis-courts',
+  '/jouer',
+  '/bibliotheque',
+  '/bibliotheque/notes/nouvelle',
+  '/statistiques',
+  '/parametres',
+  '/jouer?spot=tirage-couleur-max-flop',
   '/menu',
 ];
 

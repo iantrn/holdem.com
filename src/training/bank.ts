@@ -107,6 +107,7 @@ let spots: Question[] | null = null;
 export const allSpots = (): Question[] => (spots ??= SCENARIOS.map(scenarioQuestion));
 export const matchingSpots = (f: Filters): Question[] => allSpots().filter((q) => matches(q, f));
 
+const TRIALS = Array.from({ length: 24 }, (_, i) => i);
 let lastKinds: { key: string; kinds: GeneratedKind[] } | null = null;
 
 /**
@@ -119,9 +120,8 @@ export function matchingKinds(f: Filters): GeneratedKind[] {
   const kinds = GENERATED_KINDS.filter(
     (k) =>
       (!f.kinds.length || f.kinds.includes(k)) &&
-      Array.from({ length: 24 }, (_, i) => generateQuestion(k, `essai-${i}`)).some((q) =>
-        matches(q, f),
-      ),
+      // S'arrête au premier essai qui convient : sans filtre, un seul par type.
+      TRIALS.some((i) => matches(generateQuestion(k, `essai-${i}`), f)),
   );
   lastKinds = { key, kinds };
   return kinds;

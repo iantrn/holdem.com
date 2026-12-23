@@ -102,3 +102,19 @@ export function conceptNeeds(attempts: readonly Attempt[]): Map<Concept, number>
     }),
   );
 }
+
+const WEEK = 7 * 86_400_000;
+
+/** Réponses des `weeks` dernières périodes de sept jours, la plus ancienne d'abord. */
+export function byWeek(
+  attempts: readonly Attempt[],
+  now: number,
+  weeks: number,
+): { from: number; tally: Tally }[] {
+  const lists = Array.from({ length: weeks }, (): Attempt[] => []);
+  for (const a of attempts) {
+    const age = Math.floor((now - a.at) / WEEK);
+    if (age >= 0 && age < weeks) lists[weeks - 1 - age].push(a);
+  }
+  return lists.map((list, i) => ({ from: now - (weeks - i) * WEEK, tally: tally(list) }));
+}

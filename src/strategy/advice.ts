@@ -15,11 +15,19 @@ import {
 } from '../domain/hand.ts';
 import type { Concept, Verdict } from '../domain/scenario.ts';
 import { CHART_ASSUMPTIONS, chartRanges, HEADS_UP_ASSUMPTIONS } from './charts.ts';
-import { computeEquity, type EquityResult } from './equity.ts';
-import { classifier, opponentRange, weigh, type OpponentRange } from './opponents.ts';
+import type { EquityResult } from './equity.ts';
+import {
+  classifier,
+  engaged,
+  equityVersus,
+  opponentRange,
+  oversized,
+  weigh,
+  type OpponentRange,
+} from './opponents.ts';
 import { preflopNode, type PreflopNode } from './preflop.ts';
 import { PUSH_FOLD_GAME, pushFoldAt } from './pushfold.ts';
-import { cellIndex, cellInfo, cellName, cellOfCards, singleCombo, type Range } from './ranges.ts';
+import { cellIndex, cellInfo, cellName, cellOfCards, type Range } from './ranges.ts';
 import {
   describeHand,
   flopTexture,
@@ -108,9 +116,9 @@ function equityAgainst(
   board: readonly Card[],
   ranges: OpponentRange[],
   { seed, samples }: AdviceOptions,
-): EquityResult {
-  return computeEquity({
-    players: [singleCombo(hole[0], hole[1]), ...ranges.map((r) => r.combos)],
+): ReturnType<typeof equityVersus> {
+  const combos = ranges.map((r) => r.combos);
+  return equityVersus(hole, combos, {
     board,
     seed,
     samples: samples ?? 40_000,
@@ -120,6 +128,24 @@ function equityAgainst(
         ? 'sampled'
         : undefined,
   });
+}
+
+const ESTIMATED =
+  'Ranges adverses estimées d’après les chartes et les actions, sans regarder les cartes réelles.';
+
+/** Hypothèses à énoncer avec une équité estimée. */
+function rangeNotes(s: HandState, seat: number, ranges: OpponentRange[], widened: boolean) {
+  const notes = [ESTIMATED];
+  if (widened || ranges.some((r) => r.widened))
+    notes.push(
+      'Ces actions ne laissent aucune main plausible avec les cartes visibles : toutes les mains possibles sont supposées.',
+    );
+  const live = rivals(s, seat);
+  if (live.length > 1 && live.some((i) => s.stacks[i] === 0))
+    notes.push(
+      'Un joueur est à tapis : l’équité est comparée au pot total, sans séparer les pots annexes.',
+    );
+  return notes;
 }
 
 const brief = (e: EquityResult): Advice['equity'] => ({
@@ -220,13 +246,10 @@ function preflop(s: HandState, legal: LegalActions, hole: Hole, options: AdviceO
       : SPOT_CONCEPT[node.spot];
 
   const solved = seats === 2 && depth <= PUSH_FOLD_DEPTH ? pushFoldAt(depth) : null;
-  if (
-    solved &&
-    (node.raiser < 0
-      ? node.position === 'BTN' && !s.log.length
-      : legal.callIsAllIn || closesAction(s, legal))
-  ) {
-    const pushing = node.raiser < 0;
+  // Le jeu résolu : tapis d'entrée au bouton, puis réponse de la grosse blinde. Rien d'autre.
+  const pushing = !s.log.length && node.position === 'BTN' && !closesAction(s, legal);
+  const answering = s.log.length === 1 && s.log[0].type === 'raise' && s.log[0].allIn;
+  if (solved && (pushing || answering)) {
     const range = pushing ? solved.push : solved.call;
     const yes = range[cell] >= 0.5;
     const near = yes ? atEdge(range, cell) : nearRange(range, cell) || range[cell] > 0;
@@ -250,38 +273,69 @@ function preflop(s: HandState, legal: LegalActions, hole: Hole, options: AdviceO
     } else lines.push({ type: 'call', verdict: act, why: text + border });
     return {
       ...base,
-      lines,
+      lines: ensureBest(lines),
       basis: 'solveur',
       concepts: ['tapis-court'],
       assumptions: [PUSH_FOLD_GAME],
     };
   }
 
-  // Un paiement qui met fin aux mises se juge à la cote, contre les ranges estimées.
-  if (closesAction(s, legal)) {
-    const opponents = others.map((i) => opponentRange(s, i, hole));
+  // Paiement qui met fin aux mises, prix inhabituel ou situation sans charte : la cote décide.
+  const closes = closesAction(s, legal);
+  if (
+    legal.callAmount &&
+    (closes ||
+      legal.callIsAllIn ||
+      legal.callAmount > 0.25 * s.config.stacks[seat] ||
+      oversized(s) ||
+      (!node.chart && node.raiser >= 0))
+  ) {
+    const opponents = engaged(s, seat).map((i) => opponentRange(s, i, hole));
     const e = equityAgainst(hole, [], opponents, options);
+    const eq = e.equity[0];
     const need = facts.requiredEquity!;
-    const gap = e.equity[0] - need;
-    const numbers = `Il faut ${pc(need)} d’équité, la main en a environ ${pc(e.equity[0])} contre les ranges estimées.`;
+    // S'il reste des mises ou des joueurs à venir, une partie de l'équité se perdra.
+    const realized = closes || legal.callIsAllIn ? 1 : 0.92;
+    const gap = eq * realized - need;
+    const fair = 1 / (opponents.length + 1);
+    const live = opponents.some((o) => s.stacks[o.seat] > 0);
+    const why =
+      `Il faut ${pc(need)} d’équité, la main en a environ ${pc(eq)} contre les ranges estimées.` +
+      (realized < 1 && eq > need && gap < CLOSE
+        ? ' Une partie se perdra, car le coup n’est pas fini.'
+        : '');
+    const jam = legal.raise !== null && live && eq >= fair + 0.08 && gap > 0;
     const lines: Line[] = [
-      { type: 'fold', verdict: gap <= 0 ? 'best' : gap < CLOSE ? 'ok' : 'mistake', why: numbers },
-      { type: 'call', verdict: gap > 0 ? 'best' : gap > -CLOSE ? 'ok' : 'mistake', why: numbers },
+      { type: 'fold', verdict: gap <= 0 ? 'best' : gap < CLOSE ? 'ok' : 'mistake', why },
+      {
+        type: 'call',
+        verdict: gap > 0 ? (jam ? 'ok' : 'best') : gap > -CLOSE ? 'ok' : 'mistake',
+        why,
+      },
     ];
     if (legal.raise)
       lines.push({
         type: 'raise',
         to: legal.raise.max,
-        verdict: gap > CLOSE ? 'ok' : 'mistake',
-        why: 'Relancer n’ajoute rien contre un joueur déjà à tapis, sauf pour écarter les autres.',
+        verdict: jam ? 'best' : gap > CLOSE ? 'ok' : 'mistake',
+        why: !live
+          ? 'Relancer n’ajoute rien contre un joueur déjà à tapis, sauf pour écarter les autres.'
+          : jam
+            ? `Avec environ ${pc(eq)} d’équité contre ces ranges, mettre le reste du tapis est favorable.`
+            : `Avec environ ${pc(eq)} d’équité contre ces ranges, mettre le reste du tapis est risqué.`,
       });
+    const assumptions = rangeNotes(s, seat, opponents, e.widened);
+    if (!closes && !node.chart)
+      assumptions.push('Aucune charte ne couvre une relance subie après une simple entrée.');
+    else if (!closes)
+      assumptions.push('Le prix à payer sort des chartes : la décision se juge à la cote.');
     return {
       ...base,
-      lines,
+      lines: ensureBest(lines),
       equity: brief(e),
       opponents,
       concepts: ['cote-du-pot', ...(depth <= 25 ? (['tapis-court'] as Concept[]) : [])],
-      assumptions: ['Ranges adverses estimées d’après les chartes et les actions.'],
+      assumptions,
     };
   }
 
@@ -300,10 +354,11 @@ function preflop(s: HandState, legal: LegalActions, hole: Hole, options: AdviceO
       : node.spot === 'option'
         ? 'ne relance pas'
         : 'couche';
-  const said = `La charte « ${title} » ${place} ${inCall ? 'avec ' : ''}${name}`.replace(
-    /(relance|ne relance pas) (\S+)$/,
-    '$1 avec $2',
-  );
+  const said =
+    `${node.spot === 'option' ? 'Repère : la' : 'La'} charte « ${title} » ${place} ${inCall ? 'avec ' : ''}${name}`.replace(
+      /(relance|ne relance pas) (\S+)$/,
+      '$1 avec $2',
+    );
   const border = edge ? ' La main est à la frontière de la range.' : '';
   const lines: Line[] = [];
   if (legal.canFold)
@@ -364,6 +419,10 @@ function preflop(s: HandState, legal: LegalActions, hole: Hole, options: AdviceO
     assumptions.push(
       `Le tapis effectif est ici de ${amount(depth * bigBlind, bigBlind)} : la charte reste un repère, moins sûr à cette profondeur.`,
     );
+  if (node.spot === 'option')
+    assumptions.push(
+      'Aucune charte ne couvre exactement un pot sans relance : la plus proche sert de repère.',
+    );
   if (node.limpers || node.callers)
     assumptions.push('Plusieurs joueurs sont déjà entrés : la charte suppose un duel.');
   return { ...base, lines: ensureBest(lines), concepts: [concept], assumptions };
@@ -405,6 +464,7 @@ function postflop(s: HandState, legal: LegalActions, hole: Hole, options: Advice
     !initiative &&
     aggressor !== undefined &&
     others.includes(aggressor) &&
+    s.stacks[aggressor] > 0 &&
     actsAfter(aggressor, seat, button, s.stacks.length);
   const vs = n === 1 ? 'la range estimée' : 'les ranges estimées';
   /** Équité contre les seules mains qui continueraient face à une mise. */
@@ -425,9 +485,7 @@ function postflop(s: HandState, legal: LegalActions, hole: Hole, options: Advice
     equity: brief(e),
     opponents,
     basis: 'heuristique' as const,
-    assumptions: [
-      'Ranges adverses estimées d’après les chartes et les actions, sans regarder les cartes réelles.',
-    ],
+    assumptions: rangeNotes(s, seat, opponents, e.widened),
   };
   const lines: Line[] = [];
   const concepts: Concept[] = [];
@@ -458,7 +516,11 @@ function postflop(s: HandState, legal: LegalActions, hole: Hole, options: Advice
           ? 'Le dernier relanceur parle après vous et misera souvent : la parole lui laisse cette occasion, et vous gardez le choix de relancer.'
           : must
             ? 'Personne ne peut plus miser après vous : la parole renonce au paiement des mains moins bonnes.'
-            : 'La parole garde le pot petit et peut inciter à bluffer, mais elle laisse une carte ou une mise gratuite.',
+            : river
+              ? last
+                ? 'La parole mène à l’abattage sans rien gagner de plus.'
+                : 'La parole peut inciter à bluffer, mais elle risque de mener à l’abattage sans rien gagner de plus.'
+              : 'La parole garde le pot petit et peut inciter à bluffer, mais elle laisse voir une carte gratuite.',
       };
       concepts.push('valeur');
     } else if (strongDraw) {
@@ -478,11 +540,16 @@ function postflop(s: HandState, legal: LegalActions, hole: Hole, options: Advice
     } else if (bucket === 'moyen' || bucket === 'bon' || eq >= 0.4) {
       bet = {
         verdict: river && called < 0.35 ? 'mistake' : 'ok',
-        why: `Les mains qui paient vous battent souvent : ${pc(called)} d’équité contre elles. ${river ? 'La mise tourne en bluff une main qui pouvait gagner à l’abattage.' : 'Une petite mise peut protéger la main, sans plus.'}`,
+        why: `${called >= fair ? `Contre les mains qui paieraient, vous avez ${pc(called)} d’équité : trop peu d’avance pour une vraie mise de valeur.` : `Les mains qui paient vous battent souvent : ${pc(called)} d’équité contre elles.`} ${river ? 'La mise tourne en bluff une main qui pouvait gagner à l’abattage.' : 'Une petite mise peut protéger la main, sans plus.'}`,
       };
       check = {
         verdict: 'best',
-        why: `La main vaut l’abattage, avec ${pc(eq)} d’équité contre ${vs}, mais pas trois mises.`,
+        why:
+          eq < 0.6 * fair
+            ? `Avec ${pc(eq)} d’équité contre ${vs}, la main gagne rarement : la parole ne coûte rien.`
+            : river
+              ? `Avec ${pc(eq)} d’équité contre ${vs}, la main peut gagner à l’abattage sans grossir le pot.`
+              : `La main vaut l’abattage, avec ${pc(eq)} d’équité contre ${vs}, mais pas ${s.street === 'flop' ? 'trois' : 'deux'} grosses mises.`,
       };
       concepts.push(river ? 'valeur' : 'taille-de-mise');
     } else {
@@ -493,7 +560,9 @@ function postflop(s: HandState, legal: LegalActions, hole: Hole, options: Advice
           ? `Vous ne gagnez guère à l’abattage (${pc(eq)} d’équité) : un bluff se défend, si l’adversaire sait se coucher. ${sizeText}`
           : n > 1
             ? 'Bluffer plusieurs joueurs à la fois réussit rarement.'
-            : 'Sans initiative ni position, ce bluff raconte une histoire peu crédible.',
+            : initiative || last
+              ? `La main gagne parfois à l’abattage (${pc(eq)} d’équité) : la transformer en bluff n’apporte rien.`
+              : 'Sans initiative ni position, ce bluff raconte une histoire peu crédible.',
       };
       check = {
         verdict: 'best',
@@ -532,7 +601,14 @@ function postflop(s: HandState, legal: LegalActions, hole: Hole, options: Advice
   if (realized < 1 && gap < CLOSE && eq > need)
     notes.push('Une partie se perdra, car vous devrez parfois abandonner avant l’abattage.');
   if (implied) notes.push('Les gains possibles si le tirage se complète comptent aussi.');
-  if (Math.abs(gap) < CLOSE) notes.push('La décision est serrée.');
+  if (Math.abs(gap) < CLOSE)
+    notes.push(
+      implied && eq * realized < need - CLOSE
+        ? gap > 0
+          ? 'Sans ces gains, il faudrait se coucher.'
+          : 'Même avec eux, le compte est un peu court.'
+        : 'La décision est serrée.',
+    );
   const why = notes.join(' ');
 
   let raise: Omit<Line, 'type'> | null = null;
@@ -592,12 +668,20 @@ function betSize(s: HandState, legal: LegalActions, board: readonly Card[]): num
   const wanted = Math.round((dry ? 1 / 3 : 2 / 3) * pot);
   const step = s.config.bigBlind / 4;
   const to = Math.max(legal.bet.min, Math.round(wanted / step) * step);
+  const most = useful(s, legal.seat, legal.bet);
   // Miser presque tout son tapis sans le mettre n'a pas de sens.
-  return to >= 0.7 * legal.bet.max ? legal.bet.max : Math.round(to);
+  return to >= 0.7 * most ? most : Math.round(to);
 }
 
 function raiseSize(s: HandState, legal: LegalActions): number {
   if (!legal.raise) return 0;
   const to = Math.max(legal.raise.min, 3 * s.currentBet);
-  return to >= 0.6 * legal.raise.max ? legal.raise.max : Math.round(to);
+  const most = useful(s, legal.seat, legal.raise);
+  return to >= 0.6 * most ? most : Math.round(to);
+}
+
+/** Plus grosse mise utile : au-delà, aucun adversaire ne peut suivre. */
+function useful(s: HandState, seat: number, { min, max }: { min: number; max: number }): number {
+  const reach = Math.max(...rivals(s, seat).map((i) => s.stacks[i] + s.streetBets[i]));
+  return Math.min(max, Math.max(min, reach));
 }

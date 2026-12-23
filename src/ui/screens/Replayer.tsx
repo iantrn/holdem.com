@@ -39,6 +39,7 @@ export function Replayer({ record, initialStep, comments, path }: Props) {
   const review = useAsync(hasCards ? record.id : null, () =>
     compute('review', { setup, actions, hero }),
   );
+  const example = record.source === 'example';
   const state = states[step];
   const seats = setup.stacks.length;
   const nameOf = (seat: number) =>
@@ -115,6 +116,14 @@ export function Replayer({ record, initialStep, comments, path }: Props) {
           <a className="bouton bouton-clair" href={href(`${path}/variante?etape=${step}`)}>
             {t('Essayer une autre ligne')}
           </a>
+          {hasCards && !state.folded[hero] && state.status === 'betting' && (
+            <a
+              className="bouton bouton-clair"
+              href={href(`/jouer?${example ? 'exemple' : 'main'}=${record.id}&etape=${step}`)}
+            >
+              {t('Jouer la suite contre des bots')}
+            </a>
+          )}
           {setup.holes.some((h, i) => h && i !== hero) && (
             <label className="case">
               <input

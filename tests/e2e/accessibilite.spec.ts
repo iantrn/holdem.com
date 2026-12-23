@@ -1,0 +1,151 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const ROUTES = [
+  '/',
+  '/menu',
+  '/apprendre',
+  '/apprendre/glossaire',
+  '/apprendre/cote-du-pot',
+  '/apprendre/cote-du-pot/quiz',
+  '/exercices',
+  '/exercices/question/spot:tirage-couleur-max-flop',
+  '/exercices/rush',
+  '/jouer',
+  '/jouer?spot=tirage-couleur-max-flop',
+  '/analyser',
+  '/analyser/saisir',
+  '/analyser/importer',
+  '/analyser/exemple/pot-a-trois',
+  '/etudier',
+  '/etudier/chartes',
+  '/etudier/ranges',
+  '/etudier/equite',
+  '/etudier/cotes',
+  '/etudier/combinaisons',
+  '/etudier/tapis-courts',
+  '/bibliotheque/notes/nouvelle',
+  '/statistiques',
+  '/parametres',
+];
+
+async function check(page: Page, name: string) {
+  // axe embarque sa propre copie des types de Playwright, d'où la conversion.
+  const { violations } = await new AxeBuilder({ page: page as never })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+    .analyze();
+  expect(
+    violations.map((v) => `${v.id} : ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`),
+    name,
+  ).toEqual([]);
+}
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test.describe(`axe, thème ${colorScheme}`, () => {
+    test.use({ colorScheme, contextOptions: { reducedMotion: 'reduce' } });
+    for (const route of ROUTES)
+      test(route, async ({ page }) => {
+        await page.goto('/#' + route);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+        await expect(page.locator('.chargement')).toHaveCount(0);
+        await check(page, route);
+      });
+    test('une correction et une table de jeu', async ({ page }) => {
+      await page.goto('/#/exercices/question/spot:tirage-couleur-max-flop');
+      await page.locator('.choix button').first().click();
+      await expect(page.locator('.correction')).toBeVisible();
+      await check(page, 'correction');
+      await page.goto('/#/jouer?spot=tirage-couleur-max-flop');
+      await page.getByRole('button', { name: 'Commencer' }).click();
+      await page.getByRole('button', { name: 'Voir un indice' }).click();
+      await expect(page.locator('.conseil')).toBeVisible();
+      await check(page, 'table');
+    });
+  });
+
+/** Avance avec Tab jusqu'à l'élément voulu, comme une personne sans souris. */
+async function tabTo(page: Page, name: RegExp, max = 60) {
+  for (let i = 0; i < max; i++) {
+    await page.keyboard.press('Tab');
+    const text = await page.evaluate(() => {
+      const e = document.activeElement as HTMLElement | null;
+      const label = e instanceof HTMLInputElement ? e.labels?.[0]?.textContent : null;
+      return (e?.getAttribute('aria-label') ?? label ?? e?.textContent ?? '').trim();
+    });
+    if (name.test(text.replace(/\s/g, ' '))) return;
+  }
+  throw new Error(`Inaccessible au clavier : ${name}`);
+}
+
+test('parcours complet au clavier seul', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // Lien d'évitement, puis défi du jour.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Aller au contenu' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await tabTo(page, /^Défi du jour/);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.choix')).toBeVisible();
+  await page.keyboard.press('1');
+  await expect(page.locator('.correction h3')).toBeFocused();
+
+  // Une main contre des bots.
+  await page.evaluate(() => document.getElementById('contenu')?.focus());
+  await page.goto('/#/jouer');
+  await expect(page.getByRole('heading', { level: 1, name: 'Jouer' })).toBeFocused();
+  await tabTo(page, /^Adversaires rapides/);
+  await page.keyboard.press('Space');
+  await tabTo(page, /^Distribuer une main/);
+  await page.keyboard.press('Enter');
+  const outcome = page.locator('.resultat');
+  const mine = page.getByText('À vous de parler.');
+  for (let i = 0; i < 30; i++) {
+    await expect(outcome.or(mine)).toBeVisible({ timeout: 15_000 });
+    if (await outcome.isVisible()) break;
+    await page.keyboard.press('c');
+    await page.waitForTimeout(150);
+  }
+  await expect(outcome).toBeVisible();
+  await tabTo(page, /^Enregistrer et relire/);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Vos décisions' })).toBeVisible();
+  await tabTo(page, /^Suivant/);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(/^Étape 1 sur/)).toBeVisible();
+
+  // Écrire une note, puis changer un réglage.
+  await page.goto('/#/bibliotheque/notes/nouvelle');
+  await expect(page.getByRole('heading', { level: 1, name: 'Nouvelle note' })).toBeFocused();
+  await tabTo(page, /^Titre/);
+  await page.keyboard.type('Clavier');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/notes\/[0-9a-f-]{36}$/);
+  await page.goto('/#/parametres');
+  await expect(page.getByRole('heading', { level: 1, name: 'Paramètres' })).toBeFocused();
+  await tabTo(page, /^Comme l.appareil/);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test.describe('hors ligne', () => {
+  test.use({ serviceWorkers: 'allow' });
+  test('l’application fonctionne sans réseau après une première visite', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/');
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.goto('/#/jouer?spot=tirage-couleur-max-flop');
+    await page.getByRole('button', { name: 'Commencer' }).click();
+    await expect(page.getByText('À vous de parler.')).toBeVisible();
+  });
+});

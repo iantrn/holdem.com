@@ -14,6 +14,11 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator)
     navigator.serviceWorker.register('./sw.js').catch(() => undefined);
   });
 
+// Avant le premier affichage : évite un éclair clair sur un appareil en thème sombre.
+document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches
+  ? 'dark'
+  : 'light';
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

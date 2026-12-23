@@ -1,6 +1,7 @@
 import { categoryOf, evaluate } from '../../domain/evaluator.ts';
 import { visibleBoard, type HandState } from '../../domain/hand.ts';
 import { bb, t } from '../i18n.ts';
+import '../styles/action.css';
 
 const CATEGORIES = [
   t('une carte haute'),

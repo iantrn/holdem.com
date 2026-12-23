@@ -21,7 +21,7 @@ Les dépendances vont vers le haut de cette liste uniquement. ESLint refuse le r
 - **HandState** : état immuable. `applyAction(state, action)` rend un nouvel état ou lève `IllegalActionError` sans rien modifier.
 - **HandRecord** : main enregistrée et versionnée (configuration + actions). Tout le reste (pots, rues, résultat) est recalculé en la rejouant dans le moteur.
 - **Scenario** : préfixe de main + objectif + politique de réponse. Le pot et les actions légales viennent du moteur, jamais du fichier.
-- **SeatView** : ce qu'un bot a le droit de voir. Les cartes adverses n'y figurent pas.
+- **`viewFor(state, place)`** : ce qu'une place a le droit de voir. Les cartes adverses et à venir en sont effacées ; bots et conseils ne reçoivent que cela.
 
 ## Calculs lourds
 

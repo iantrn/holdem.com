@@ -21,22 +21,6 @@
   position: absolute;
   inset: 0;
 }
-.etude {
-  display: grid;
-  grid-template-columns: minmax(16rem, 1fr) minmax(0, 36rem);
-  gap: var(--e6);
-  align-items: start;
-}
-.etude > *,
-.etude-grille {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--e4);
-  min-width: 0;
-}
-.etude-large {
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-}
 .calculs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
@@ -87,32 +71,6 @@
   flex-wrap: wrap;
   flex-basis: 100%;
 }
-.defile {
-  overflow-x: auto;
-}
-.tableau-donnees {
-  width: 100%;
-  border-collapse: collapse;
-}
-.tableau-donnees th,
-.tableau-donnees td {
-  padding: var(--e2) var(--e2) var(--e2) 0;
-  border-bottom: 1px solid var(--trait);
-  text-align: right;
-  vertical-align: top;
-}
-.tableau-donnees td {
-  white-space: nowrap;
-}
-.tableau-donnees th:first-child {
-  text-align: left;
-  font-weight: 400;
-}
-.tableau-donnees thead th {
-  color: var(--encre-douce);
-  font-size: var(--t-petit);
-  font-weight: 400;
-}
 .jauge {
   display: block;
   height: 6px;
@@ -130,11 +88,4 @@ input[type='range'] {
   width: 100%;
   min-height: 2.75rem;
   accent-color: var(--bleu);
-}
-
-@media (max-width: 60rem) {
-  .etude,
-  .etude-large {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

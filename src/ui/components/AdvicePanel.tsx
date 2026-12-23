@@ -3,6 +3,7 @@ import { positionOf, type Action, type HandState } from '../../domain/hand.ts';
 import { lessonTitle } from '../../content/titles.ts';
 import { CONCEPT_LESSON } from '../../content/concepts.ts';
 import { bb, num, pct, t } from '../i18n.ts';
+import '../styles/action.css';
 import {
   BASIS_LABELS,
   CONCEPT_LABELS,

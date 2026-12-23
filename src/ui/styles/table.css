@@ -109,11 +109,15 @@
   line-height: 1.25;
 }
 .place-nom {
-  font-weight: 700;
+  display: flex;
+  gap: 0.3em;
   max-width: 100%;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.place-nom > :first-child {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .place-position {
   font-weight: 400;
@@ -132,7 +136,7 @@
 .bouton-donneur {
   position: absolute;
   right: -0.6rem;
-  top: -0.6rem;
+  top: -1rem;
   display: grid;
   place-items: center;
   width: 1.5rem;
@@ -211,7 +215,7 @@
   .table {
     --rx: 35%;
     --ry: 40%;
-    aspect-ratio: 4 / 5;
+    aspect-ratio: 3 / 4;
     min-height: 27rem;
     font-size: 0.875rem;
   }
@@ -223,5 +227,17 @@
   }
   .table-pot-detail {
     display: none;
+  }
+  /* Sous la plaque, la mise couvrirait le tableau : elle passe à côté des cartes. */
+  .place-droite .place-mise {
+    top: 0;
+    right: calc(50% + 2.2rem);
+    left: auto;
+    transform: none;
+  }
+  .place-gauche .place-mise {
+    top: 0;
+    left: calc(50% + 2.2rem);
+    transform: none;
   }
 }

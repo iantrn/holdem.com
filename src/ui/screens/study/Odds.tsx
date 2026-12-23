@@ -74,28 +74,30 @@ function PotOdds() {
       </div>
       {ok && (
         <>
-          <dl className="donnees" role="status">
-            <div>
-              <dt>{t('Équité nécessaire pour suivre')}</dt>
-              <dd>{pct(requiredEquity(p, b))}</dd>
-            </div>
-            <div>
-              <dt>{t('Cote')}</dt>
-              <dd>{t('{x} contre 1', { x: num((p + b) / b, 2) })}</dd>
-            </div>
-            <div>
-              <dt>{t('Taille de la mise')}</dt>
-              <dd>{t('{x} du pot', { x: pct(b / p, 0) })}</dd>
-            </div>
-            <div>
-              <dt>{t('Un bluff gagne si l’adversaire se couche')}</dt>
-              <dd>{pct(breakEvenFolds(p, b))}</dd>
-            </div>
-            <div>
-              <dt>{t('Fréquence minimale de défense')}</dt>
-              <dd>{pct(minimumDefense(p, b))}</dd>
-            </div>
-          </dl>
+          <div role="status">
+            <dl className="donnees">
+              <div>
+                <dt>{t('Équité nécessaire pour suivre')}</dt>
+                <dd>{pct(requiredEquity(p, b))}</dd>
+              </div>
+              <div>
+                <dt>{t('Cote')}</dt>
+                <dd>{t('{x} contre 1', { x: num((p + b) / b, 2) })}</dd>
+              </div>
+              <div>
+                <dt>{t('Taille de la mise')}</dt>
+                <dd>{t('{x} du pot', { x: pct(b / p, 0) })}</dd>
+              </div>
+              <div>
+                <dt>{t('Un bluff gagne si l’adversaire se couche')}</dt>
+                <dd>{pct(breakEvenFolds(p, b))}</dd>
+              </div>
+              <div>
+                <dt>{t('Fréquence minimale de défense')}</dt>
+                <dd>{pct(minimumDefense(p, b))}</dd>
+              </div>
+            </dl>
+          </div>
           <p>
             {t('{b} à payer pour un pot final de {f} : {b} ÷ {f} = {x}.', {
               b: bbs(b),
@@ -174,29 +176,31 @@ function Outs() {
               </label>
             ))}
           </fieldset>
-          <dl className="donnees" role="status">
-            <div>
-              <dt>{t('Cartes utiles')}</dt>
-              <dd>{outs}</dd>
-            </div>
-            <div>
-              <dt>{t('À la prochaine carte')}</dt>
-              <dd>{pct(next)}</dd>
-            </div>
-            {both !== null && (
+          <div role="status">
+            <dl className="donnees">
               <div>
-                <dt>{t('D’ici la rivière')}</dt>
-                <dd>{pct(both)}</dd>
+                <dt>{t('Cartes utiles')}</dt>
+                <dd>{outs}</dd>
               </div>
-            )}
-            <div>
-              <dt>{both === null ? t('Règle du 2') : t('Règle du 2 et du 4')}</dt>
-              <dd>
-                {num(outs * 2)} %{both !== null && ` / ${num(outs * 4)} %`}{' '}
-                <span className="nature">{t('approximation')}</span>
-              </dd>
-            </div>
-          </dl>
+              <div>
+                <dt>{t('À la prochaine carte')}</dt>
+                <dd>{pct(next)}</dd>
+              </div>
+              {both !== null && (
+                <div>
+                  <dt>{t('D’ici la rivière')}</dt>
+                  <dd>{pct(both)}</dd>
+                </div>
+              )}
+              <div>
+                <dt>{both === null ? t('Règle du 2') : t('Règle du 2 et du 4')}</dt>
+                <dd>
+                  {num(outs * 2)} %{both !== null && ` / ${num(outs * 4)} %`}{' '}
+                  <span className="nature">{t('approximation')}</span>
+                </dd>
+              </div>
+            </dl>
+          </div>
           <p className="nature">
             {t(
               'Probabilités exactes de voir au moins une de ces cartes parmi {n} cartes non vues. Ce n’est pas une équité : l’adversaire peut aussi s’améliorer, ou être déjà battu.',
@@ -249,20 +253,22 @@ function StackToPot() {
       </div>
       {ok && (
         <>
-          <dl className="donnees" role="status">
-            <div>
-              <dt>{t('Rapport tapis/pot')}</dt>
-              <dd>{num(spr, 1)}</dd>
-            </div>
-            <div>
-              <dt>{t('Pour engager le tapis en trois mises égales')}</dt>
-              <dd>{t('{x} du pot', { x: pct(evenSizing(p, s, 3), 0) })}</dd>
-            </div>
-            <div>
-              <dt>{t('En deux mises')}</dt>
-              <dd>{t('{x} du pot', { x: pct(evenSizing(p, s, 2), 0) })}</dd>
-            </div>
-          </dl>
+          <div role="status">
+            <dl className="donnees">
+              <div>
+                <dt>{t('Rapport tapis/pot')}</dt>
+                <dd>{num(spr, 1)}</dd>
+              </div>
+              <div>
+                <dt>{t('Pour engager le tapis en trois mises égales')}</dt>
+                <dd>{t('{x} du pot', { x: pct(evenSizing(p, s, 3), 0) })}</dd>
+              </div>
+              <div>
+                <dt>{t('En deux mises')}</dt>
+                <dd>{t('{x} du pot', { x: pct(evenSizing(p, s, 2), 0) })}</dd>
+              </div>
+            </dl>
+          </div>
           <p>
             {spr <= 3
               ? t('Rapport faible : une paire maximale peut souvent engager le tapis.')

@@ -1,7 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { HandRecord } from '../domain/record.ts';
 import type { Filters } from '../training/bank.ts';
-import type { Rating } from '../training/rating.ts';
 import type { ReviewCard } from '../training/srs.ts';
 import type { Attempt } from '../training/stats.ts';
 
@@ -11,14 +10,12 @@ export interface Settings {
   deck: 'quatre' | 'deux';
   motion: 'auto' | 'reduit';
   textSize: 'normal' | 'grand';
-  sound: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'auto',
   deck: 'quatre',
   motion: 'auto',
   textSize: 'normal',
-  sound: false,
 };
 
 export interface LessonProgress {
@@ -60,7 +57,7 @@ export interface RushRun {
 export type StoredHand = HandRecord & { updatedAt: number };
 
 export interface Schema extends DBSchema {
-  kv: { key: 'settings' | 'rating'; value: Settings | Rating };
+  kv: { key: 'settings' | 'rating' | InterfaceKey; value: unknown };
   lessons: { key: string; value: LessonProgress; indexes: { updatedAt: number } };
   attempts: { key: number; value: Attempt; indexes: { at: number } };
   reviews: { key: string; value: ReviewCard; indexes: { due: number } };
@@ -70,6 +67,9 @@ export interface Schema extends DBSchema {
   sets: { key: string; value: DrillSet; indexes: { createdAt: number } };
   rushes: { key: number; value: RushRun; indexes: { at: number } };
 }
+
+/** Confort d'interface, hors export : main en cours contre les bots, derniers réglages de table. */
+export type InterfaceKey = 'partie' | 'table';
 
 export const DB_NAME = 'holdem-solo';
 export const DB_VERSION = 1;

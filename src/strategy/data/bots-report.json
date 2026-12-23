@@ -1,0 +1,73 @@
+{
+  "method": "5000 donnes à cinq joueurs jouées cinq fois, un profil par place ; 1500 donnes en tête-à-tête jouées deux fois. Tapis de 100 bb, graines fixes.",
+  "hands": 25000,
+  "profiles": {
+    "debutant": {
+      "entered": 0.465,
+      "raised": 0.092,
+      "aggression": 0.463,
+      "foldsToBet": 0.207,
+      "per100": {
+        "mean": -57,
+        "margin": 23
+      },
+      "lostToBalanced": {
+        "mean": 112,
+        "margin": 41
+      }
+    },
+    "payeur": {
+      "entered": 0.425,
+      "raised": 0.062,
+      "aggression": 0.178,
+      "foldsToBet": 0.186,
+      "per100": {
+        "mean": -46,
+        "margin": 22
+      },
+      "lostToBalanced": {
+        "mean": 93,
+        "margin": 27
+      }
+    },
+    "prudent": {
+      "entered": 0.148,
+      "raised": 0.112,
+      "aggression": 3.569,
+      "foldsToBet": 0.606,
+      "per100": {
+        "mean": 19,
+        "margin": 10
+      },
+      "lostToBalanced": {
+        "mean": 8,
+        "margin": 12
+      }
+    },
+    "agressif": {
+      "entered": 0.456,
+      "raised": 0.435,
+      "aggression": 15.07,
+      "foldsToBet": 0.6,
+      "per100": {
+        "mean": 26,
+        "margin": 24
+      },
+      "lostToBalanced": {
+        "mean": -72,
+        "margin": 27
+      }
+    },
+    "equilibre": {
+      "entered": 0.255,
+      "raised": 0.208,
+      "aggression": 4.332,
+      "foldsToBet": 0.5,
+      "per100": {
+        "mean": 58,
+        "margin": 14
+      },
+      "lostToBalanced": null
+    }
+  }
+}

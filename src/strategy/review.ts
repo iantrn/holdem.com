@@ -1,10 +1,10 @@
-import { type Action, type Street } from '../domain/hand.ts';
+import { legalActions, type Action, type HandState, type Street } from '../domain/hand.ts';
 import { replay, type HandRecord } from '../domain/record.ts';
 import type { Concept, Verdict } from '../domain/scenario.ts';
 import { advise, type Advice, type Line } from './advice.ts';
 
 /** À augmenter quand les règles changent : une revue n'est comparable qu'à version égale. */
-export const REVIEW_VERSION = 1;
+export const REVIEW_VERSION = 2;
 
 export interface DecisionReview {
   /** Position dans la liste des actions de la main. */
@@ -26,26 +26,58 @@ export interface Review {
   toWork: Concept[];
 }
 
+/**
+ * Juge une action d'après le conseil donné au même moment. Sert à la revue et au jeu guidé, pour que
+ * les deux disent toujours la même chose. La taille compte : une mise démesurée n'est pas recommandée.
+ */
+export function judge(
+  state: HandState,
+  played: Action,
+  advice: Advice,
+): Pick<DecisionReview, 'verdict' | 'why' | 'sizing'> | null {
+  const line = advice.lines.find((l) => l.type === played.type);
+  if (!line) return null;
+  const size = judgeSize(state, played, line, advice);
+  return {
+    verdict: size?.off && line.verdict === 'best' ? 'ok' : line.verdict,
+    why: line.why,
+    sizing: size?.text ?? null,
+  };
+}
+
+const SMALL: Record<Street, string> = {
+  preflop: 'Les adversaires entrent à bon prix.',
+  flop: 'Les tirages paient à bon prix.',
+  turn: 'Les tirages paient à bon prix.',
+  river: 'Vos bonnes mains gagnent moins.',
+};
+
 /** Compare la taille jouée à la taille habituelle. `off` : écart assez grand pour changer le jugement. */
 function judgeSize(
+  state: HandState,
   played: Action,
   line: Line,
   advice: Advice,
-  bigBlind: number,
 ): { text: string; off: boolean } | null {
   if (!('to' in played) || !line.to) return null;
-  const { pot, stack } = advice.facts;
+  const legal = legalActions(state);
+  const { bigBlind } = state.config;
+  const allIn = played.to === (legal?.bet ?? legal?.raise)?.max;
   const ratio = played.to / line.to;
-  const allIn = played.to >= stack;
-  if (ratio >= 0.6 && ratio <= 1.6) return null;
   const fr = (x: number) =>
     `${String(Math.round((100 * x) / bigBlind) / 100).replace('.', ',')} bb`;
+  if (advice.basis === 'solveur' && !allIn && ratio < 0.95)
+    return {
+      text: `${fr(played.to)} n’existe pas dans le jeu résolu, qui ne connaît que tapis ou fold.`,
+      off: true,
+    };
+  if (ratio >= 0.6 && ratio <= 1.6) return null;
   if (ratio < 0.6)
     return {
-      text: `Taille petite : ${fr(played.to)}, contre ${fr(line.to)} d’habitude. Les tirages paient à bon prix.`,
-      off: false,
+      text: `Taille petite : ${fr(played.to)}, contre ${fr(line.to)} d’habitude. ${SMALL[advice.street]}`,
+      off: ratio < 0.3,
     };
-  const off = advice.street === 'preflop' ? ratio > 2.5 : played.to > 2 * pot;
+  const off = advice.street === 'preflop' ? ratio > 2.5 : played.to > 2 * advice.facts.pot;
   return {
     text: `${allIn ? 'Tapis' : 'Taille forte'} : ${fr(played.to)}, contre ${fr(line.to)} d’habitude. Une taille plus grosse fait coucher davantage de mains que vous battez.`,
     off,
@@ -65,18 +97,8 @@ export function reviewHand(record: Pick<HandRecord, 'setup' | 'actions' | 'hero'
     const state = states[index];
     if (state.toAct !== hero) return;
     const advice = advise(state, { seed: `revue-${REVIEW_VERSION}-${index}`, samples: undefined });
-    const line = advice.lines.find((l) => l.type === played.type);
-    if (!line) return;
-    const size = judgeSize(played, line, advice, setup.bigBlind);
-    decisions.push({
-      index,
-      street: state.street,
-      played,
-      verdict: size?.off && line.verdict === 'best' ? 'ok' : line.verdict,
-      why: line.why,
-      sizing: size?.text ?? null,
-      advice,
-    });
+    const verdict = judge(state, played, advice);
+    if (verdict) decisions.push({ index, street: state.street, played, ...verdict, advice });
   });
   const counts = { best: 0, ok: 0, mistake: 0 };
   const themes = new Map<Concept, number>();

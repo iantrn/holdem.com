@@ -1,0 +1,339 @@
+import { useState } from 'react';
+import { LESSONS } from '../../content/lessons/index.ts';
+import { CONCEPTS, type Concept } from '../../domain/scenario.ts';
+import { allLessonProgress, allRushes, attemptsSince, getRating } from '../../storage/repo.ts';
+import { QUESTION_KINDS, type QuestionKind } from '../../training/question.ts';
+import { PROVISIONAL_COUNT } from '../../training/rating.ts';
+import {
+  byWeek,
+  groupBy,
+  MIN_SAMPLE,
+  tally,
+  weakConcepts,
+  wilson,
+  type Dimension,
+  type Tally,
+} from '../../training/stats.ts';
+import type { ScreenProps } from '../App.tsx';
+import { now } from '../clock.ts';
+import { ErrorNote, Loading, Page } from '../components/Page.tsx';
+import { enough, RateBar, rateText } from '../components/Rate.tsx';
+import { useData } from '../hooks.ts';
+import { num, plural, t } from '../i18n.ts';
+import { CONCEPT_LABELS, KIND_LABELS, STREET_LABELS } from '../labels.ts';
+import { drillPath } from '../paths.ts';
+import { href, navigate } from '../router.ts';
+
+const DAY = 86_400_000;
+const PERIODS = {
+  '30': t('30 derniers jours'),
+  '90': t('90 derniers jours'),
+  tout: t('Depuis le début'),
+};
+type Period = keyof typeof PERIODS;
+const WEEKS = 12;
+
+type Row = { key: string; label: string; to: string };
+const ROWS: { dimension: Dimension; title: string; column: string; rows: Row[] }[] = [
+  {
+    dimension: 'concept',
+    title: t('Par thème'),
+    column: t('Thème'),
+    rows: CONCEPTS.map((c: Concept) => ({
+      key: c,
+      label: CONCEPT_LABELS[c],
+      to: drillPath({ concepts: [c] }),
+    })),
+  },
+  {
+    dimension: 'street',
+    title: t('Par rue'),
+    column: t('Rue'),
+    rows: (['preflop', 'flop', 'turn', 'river'] as const).map((s) => ({
+      key: s,
+      label: STREET_LABELS[s],
+      to: drillPath({ streets: [s] }),
+    })),
+  },
+  {
+    dimension: 'position',
+    title: t('Par position'),
+    column: t('Position'),
+    rows: (['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB'] as const).map((p) => ({
+      key: p,
+      label: p,
+      to: drillPath({ positions: [p] }),
+    })),
+  },
+  {
+    dimension: 'stack',
+    title: t('Par profondeur de tapis'),
+    column: t('Tapis effectif'),
+    rows: [
+      { key: 'court', label: t('Court, 25 bb ou moins'), to: drillPath({ stacks: ['court'] }) },
+      { key: 'moyen', label: t('Moyen, 26 à 60 bb'), to: drillPath({ stacks: ['moyen'] }) },
+      {
+        key: 'profond',
+        label: t('Profond, plus de 60 bb'),
+        to: drillPath({ stacks: ['profond'] }),
+      },
+    ],
+  },
+  {
+    dimension: 'kind',
+    title: t('Par type d’exercice'),
+    column: t('Type'),
+    rows: QUESTION_KINDS.map((k: QuestionKind) => ({
+      key: k,
+      label: KIND_LABELS[k],
+      to: drillPath({ kinds: [k] }),
+    })),
+  },
+];
+
+export function Stats({ location }: ScreenProps) {
+  const asked = location.query.get('periode');
+  const period: Period = asked === '30' || asked === 'tout' ? asked : '90';
+  const at = now();
+  const from = period === 'tout' ? 0 : at - Number(period) * DAY;
+  const { data, error } = useData(`stats-${period}`, async () => ({
+    attempts: await attemptsSince(from),
+    recent: await attemptsSince(at - WEEKS * 7 * DAY),
+    rating: await getRating(),
+    lessons: await allLessonProgress(),
+    rushes: await allRushes(),
+  }));
+  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (!data) return <Loading />;
+  const { attempts, recent, rating, lessons, rushes } = data;
+  const all = tally(attempts);
+  const known = new Set(LESSONS.map((l) => l.id));
+  const done = lessons.filter((l) => l.completedAt && known.has(l.id)).length;
+  const best = Math.max(0, ...rushes.map((r) => r.correct));
+  const weak = weakConcepts(attempts);
+  return (
+    <Page
+      title={t('Statistiques')}
+      intro={t('Vos réponses aux exercices et aux quiz, sur cet appareil.')}
+      actions={
+        <label>
+          {t('Période')}
+          <select
+            value={period}
+            onChange={(e) => navigate(`/statistiques?periode=${e.target.value}`, true)}
+          >
+            {Object.entries(PERIODS).map(([k, label]) => (
+              <option key={k} value={k}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      }
+    >
+      <dl className="donnees">
+        <div>
+          <dt>{t('Réponses')}</dt>
+          <dd>{num(all.count)}</dd>
+        </div>
+        <div>
+          <dt>{t('Réussite')}</dt>
+          <dd>{rateText(all)}</dd>
+        </div>
+        <div>
+          <dt>{rating.count < PROVISIONAL_COUNT ? t('Cote provisoire') : t('Cote')}</dt>
+          <dd>
+            {num(rating.value)} ± {num(1.96 * rating.deviation)}
+          </dd>
+        </div>
+        <div>
+          <dt>{t('Leçons terminées')}</dt>
+          <dd>{t('{a} sur {b}', { a: done, b: LESSONS.length })}</dd>
+        </div>
+        {best > 0 && (
+          <div>
+            <dt>{t('Meilleur Rush')}</dt>
+            <dd>{best}</dd>
+          </div>
+        )}
+      </dl>
+
+      {all.count === 0 ? (
+        <section className="vide">
+          <p>
+            {recent.length > 0 || period !== 'tout'
+              ? t('Aucune réponse sur cette période.')
+              : t('Aucune réponse pour l’instant. Vos résultats apparaîtront après un exercice.')}
+          </p>
+          <a className="bouton" href={href('/exercices/entrainement')}>
+            {t('Faire un exercice')}
+          </a>
+        </section>
+      ) : (
+        <>
+          <section>
+            <h2>{t('À travailler')}</h2>
+            {weak.length ? (
+              <ul className="liens">
+                {weak.slice(0, 3).map(({ concept, tally: x }) => (
+                  <li key={concept}>
+                    <a href={href(drillPath({ concepts: [concept] }))}>{CONCEPT_LABELS[concept]}</a>{' '}
+                    : {rateText(x)}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>
+                {all.count < MIN_SAMPLE
+                  ? t('Répondez à {n} questions pour obtenir un premier diagnostic.', {
+                      n: MIN_SAMPLE,
+                    })
+                  : t('Aucun thème assez pratiqué n’est en retrait sur cette période.')}
+              </p>
+            )}
+          </section>
+          <Trend weeks={byWeek(recent, at, WEEKS)} />
+          {ROWS.map((r) => (
+            <Breakdown key={r.dimension} {...r} groups={groupBy(attempts, r.dimension)} />
+          ))}
+        </>
+      )}
+      <p className="nature">
+        {t(
+          'Réussite : part des réponses recommandées ou acceptables. Entre parenthèses, l’intervalle de confiance à 95 % (méthode de Wilson). Sous {n} réponses, aucun taux n’est affiché. La cote mesure ces exercices, pas votre niveau à une vraie table.',
+          { n: MIN_SAMPLE },
+        )}
+      </p>
+    </Page>
+  );
+}
+
+const day = (ms: number) =>
+  new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+
+function Trend({ weeks }: { weeks: ReturnType<typeof byWeek> }) {
+  const [table, setTable] = useState(false);
+  if (weeks.filter((w) => enough(w.tally)).length < 2)
+    return (
+      <section>
+        <h2>{t('Évolution')}</h2>
+        <p>
+          {t('Visible après deux semaines d’au moins {n} réponses chacune.', { n: MIN_SAMPLE })}
+        </p>
+      </section>
+    );
+  return (
+    <section>
+      <h2>{t('Évolution de la réussite par semaine')}</h2>
+      {table ? (
+        <table className="tableau-donnees">
+          <thead>
+            <tr>
+              <th scope="col">{t('Semaine du')}</th>
+              <th scope="col">{t('Réussite')}</th>
+              <th scope="col">{t('Réponses')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {weeks.map((w) => (
+              <tr key={w.from}>
+                <th scope="row">{day(w.from)}</th>
+                <td>{rateText(w.tally)}</td>
+                <td>{num(w.tally.count)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <div className="semaines" aria-hidden="true">
+          <div className="semaines-echelle">
+            <span>100 %</span>
+            <span>50 %</span>
+            <span>0 %</span>
+          </div>
+          <ol className="semaines-trace">
+            {weeks.map((w) => (
+              <li key={w.from}>
+                <WeekMark x={w.tally} />
+                <span className="semaines-date">{day(w.from)}</span>
+                <span className="semaines-bulle">
+                  {t('Semaine du {d}', { d: day(w.from) })}
+                  <br />
+                  {rateText(w.tally)}
+                  <br />
+                  {plural(w.tally.count, '{n} réponse', '{n} réponses')}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      <div className="actions">
+        <button type="button" className="bouton bouton-clair" onClick={() => setTable((x) => !x)}>
+          {table ? t('Voir le graphique') : t('Voir les chiffres')}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function WeekMark({ x }: { x: Tally }) {
+  if (!enough(x)) return <span className="semaines-colonne" />;
+  const { low, high } = wilson(x.good, x.count);
+  return (
+    <span className="semaines-colonne">
+      <span
+        className="semaines-intervalle"
+        style={{ bottom: `${low * 100}%`, height: `${(high - low) * 100}%` }}
+      />
+      <span className="semaines-point" style={{ bottom: `${(x.good / x.count) * 100}%` }} />
+    </span>
+  );
+}
+
+function Breakdown({
+  title,
+  column,
+  rows,
+  groups,
+}: {
+  title: string;
+  column: string;
+  rows: Row[];
+  groups: Map<string, Tally>;
+}) {
+  const present = rows.flatMap((r) => {
+    const x = groups.get(r.key);
+    return x ? [{ ...r, x }] : [];
+  });
+  if (!present.length) return null;
+  return (
+    <section>
+      <h2>{title}</h2>
+      <table className="tableau-donnees stats-tableau">
+        <thead>
+          <tr>
+            <th scope="col">{column}</th>
+            <th scope="col">{t('De 0 à 100 %')}</th>
+            <th scope="col">{t('Réussite')}</th>
+            <th scope="col">{t('Réponses')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {present.map((r) => (
+            <tr key={r.key}>
+              <th scope="row">
+                <a href={href(r.to)}>{r.label}</a>
+              </th>
+              <td>
+                <RateBar x={r.x} />
+              </td>
+              <td>{rateText(r.x)}</td>
+              <td>{num(r.x.count)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}

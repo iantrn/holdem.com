@@ -52,9 +52,12 @@ export function PokerTable({ state, hero, names, revealed = [], winners = [] }: 
       {state.stacks.map((stack, seat) => {
         const offset = (seat - hero + seats) % seats;
         const angle = Math.PI / 2 + (2 * Math.PI * offset) / seats;
+        // Les places de côté s'écartent du tableau, qui occupe le milieu.
+        const sin = Math.sin(angle);
+        const y = Math.abs(sin) < 0.5 ? (sin > 0.01 ? 0.5 : -0.5) : sin;
         const style = {
           '--x': Math.cos(angle).toFixed(4),
-          '--y': Math.sin(angle).toFixed(4),
+          '--y': y.toFixed(4),
         } as CSSProperties;
         const hole = state.config.holes[seat];
         const show = hole && (seat === hero || revealed.includes(seat));
@@ -67,8 +70,9 @@ export function PokerTable({ state, hero, names, revealed = [], winners = [] }: 
           state.folded[seat] && 'place-couchee',
           winners.includes(seat) && 'place-gagnante',
           seat === hero && 'place-heros',
-          Math.sin(angle) > 0.01 && 'place-basse',
-          Math.sin(angle) < -0.95 && 'place-haute',
+          y > 0 && 'place-basse',
+          y < -0.95 && 'place-haute',
+          y < 0 && y > -0.95 && (Math.cos(angle) > 0 ? 'place-droite' : 'place-gauche'),
         ];
         return (
           <div key={seat} className={classes.filter(Boolean).join(' ')} style={style}>
@@ -83,8 +87,8 @@ export function PokerTable({ state, hero, names, revealed = [], winners = [] }: 
             )}
             <div className="place-plaque">
               <span className="place-nom">
-                {name}
-                {name !== position && <span className="place-position"> {position}</span>}
+                <span>{name}</span>
+                {name !== position && <span className="place-position">{position}</span>}
               </span>
               <span className="place-tapis">
                 {state.folded[seat] ? t('couché') : stack === 0 ? t('à tapis') : bb(stack)}

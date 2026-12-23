@@ -1,0 +1,61 @@
+.onglets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2) var(--e5);
+  border-bottom: 1px solid var(--trait);
+}
+.onglets a {
+  padding: var(--e2) 0;
+  margin-bottom: -1px;
+  border-bottom: 4px solid transparent;
+  color: var(--encre);
+  text-decoration: none;
+}
+.onglets a:hover {
+  border-bottom-color: var(--trait-fort);
+}
+.onglets a[aria-current] {
+  border-bottom-color: var(--jaune);
+  font-weight: 700;
+}
+.rayon {
+  list-style: none;
+}
+.rayon > li {
+  display: grid;
+  gap: var(--e2);
+  padding: var(--e3) 0;
+  border-bottom: 1px solid var(--trait);
+}
+.rayon-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e2) var(--e4);
+}
+.rayon-texte {
+  flex: 1 1 14rem;
+  display: grid;
+  min-width: 0;
+}
+.rayon-texte a {
+  font-weight: 700;
+}
+.rayon-texte span {
+  overflow-wrap: anywhere;
+}
+.rayon-texte span,
+.rayon-date {
+  color: var(--encre-douce);
+}
+.rayon .etiquettes {
+  list-style: none;
+}
+.rayon-gestion {
+  display: grid;
+  gap: var(--e3);
+  justify-items: start;
+  padding: var(--e4);
+  border-radius: 8px;
+  background: var(--carton);
+}

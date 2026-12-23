@@ -170,8 +170,8 @@ export async function importAll(source: string): Promise<void> {
   try {
     await Promise.all(STORES.map((s) => tx.objectStore(s).clear()));
     const kv = tx.objectStore('kv');
-    if (data.settings) await kv.put(data.settings as never, 'settings');
-    if (data.rating) await kv.put(data.rating as never, 'rating');
+    if (data.settings) await kv.put(data.settings, 'settings');
+    if (data.rating) await kv.put(data.rating, 'rating');
     for (const store of STORES)
       if (store !== 'kv') for (const row of data[store]) await tx.objectStore(store).put(row);
     await tx.done;

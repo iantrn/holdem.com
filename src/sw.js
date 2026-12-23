@@ -27,8 +27,14 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
     // Réseau d'abord pour la page : une nouvelle version est prise dès qu'elle est disponible.
-    event.respondWith(fetch(request).catch(() => caches.match('./index.html')));
+    event.respondWith(
+      fetch(request).catch(() => caches.match('./index.html', { ignoreVary: true })),
+    );
     return;
   }
-  event.respondWith(caches.match(request).then((hit) => hit ?? fetch(request)));
+  // Un serveur peut répondre « Vary: Origin » : sans ignoreVary, le module JavaScript gardé en cache
+  // n'est pas reconnu et l'application ne s'ouvre pas hors ligne.
+  event.respondWith(
+    caches.match(request, { ignoreVary: true }).then((hit) => hit ?? fetch(request)),
+  );
 });

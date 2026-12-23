@@ -8,6 +8,7 @@ import {
   type Street,
 } from '../domain/hand.ts';
 import { chartRanges } from './charts.ts';
+import { computeEquity, type EquityRequest, type EquityResult } from './equity.ts';
 import { preflopNode } from './preflop.ts';
 import { pushFoldAt } from './pushfold.ts';
 import {
@@ -18,6 +19,7 @@ import {
   fullRange,
   parseRange,
   rangeShare,
+  singleCombo,
   type Combos,
   type Range,
 } from './ranges.ts';
@@ -33,6 +35,8 @@ export interface OpponentRange {
   combos: Combos;
   /** Poids moyen par case de la grille, pour l'affichage. */
   grid: number[];
+  /** Aucune main plausible ne restait : toutes les mains possibles sont supposées. */
+  widened: boolean;
   /** Raisonnement, une phrase par rue. */
   steps: { street: Street; text: string }[];
 }
@@ -40,6 +44,8 @@ export interface OpponentRange {
 const LIMP = parseRange(
   '22-99, A2s-A9s, K5s-KTs, Q8s+, J8s+, T8s+, 97s+, 86s+, 75s+, 65s, 54s, A2o-ATo, K9o-KJo, QTo+, JTo',
 );
+/** Relance après une simple entrée, que les chartes ne couvrent pas. */
+const LIMP_RERAISE = parseRange('TT+, AQs+, AKo');
 const FLAT = parseRange('22-JJ, A2s-AQs, KTs+, QTs+, JTs, T9s, 98s, 87s, AJo-AQo, KQo');
 
 /**
@@ -64,8 +70,29 @@ function monsterValue(board: readonly Card[]): number {
   return values[Math.floor(MONSTER_SHARE * values.length)];
 }
 
-/** Classe des mains sur un tableau donné. */
+const recent = new Map<string, (hole: Hole) => Bucket>();
+const REMEMBERED_BOARDS = 8;
+
+/** Classe des mains sur un tableau donné. Les derniers tableaux sont gardés : une décision y revient plusieurs fois. */
 export function classifier(board: readonly Card[]): (hole: Hole) => Bucket {
+  const key = board.join();
+  let classify = recent.get(key);
+  if (!classify) {
+    const compute = makeClassifier(board);
+    const known = new Map<number, Bucket>();
+    classify = (hole) => {
+      const id = hole[0] < hole[1] ? hole[0] * 52 + hole[1] : hole[1] * 52 + hole[0];
+      let bucket = known.get(id);
+      if (!bucket) known.set(id, (bucket = compute(hole)));
+      return bucket;
+    };
+    recent.set(key, classify);
+    if (recent.size > REMEMBERED_BOARDS) recent.delete(recent.keys().next().value!);
+  }
+  return classify;
+}
+
+function makeClassifier(board: readonly Card[]): (hole: Hole) => Bucket {
   const top = monsterValue(board);
   return (hole) => {
     const hand = describeHand(hole, board);
@@ -142,7 +169,14 @@ function preflopRange(state: HandState, seat: number): { range: Range; text: str
       config.stacks[seat],
       Math.max(...config.stacks.filter((_, k) => k !== seat)),
     );
-    const solved = seats === 2 && e.allIn ? pushFoldAt(stack / config.bigBlind) : null;
+    // Le jeu résolu ne connaît que deux coups : tapis d'entrée au bouton, puis réponse de la grosse blinde.
+    const first = state.log[0];
+    const inGame =
+      seats === 2 &&
+      first.allIn &&
+      first.type === 'raise' &&
+      (i === 0 || (i === 1 && e.type === 'call'));
+    const solved = inGame ? pushFoldAt(stack / config.bigBlind) : null;
     let step: Range;
     let source = node.chart ? `charte « ${node.chart.title} »` : '';
     if (solved) {
@@ -160,7 +194,11 @@ function preflopRange(state: HandState, seat: number): { range: Range; text: str
         step = FLAT;
         source = 'la charte ne paie pas ici : range moyenne supposée';
       }
-    } else step = chart ? chart.raise : fullRange();
+    } else if (chart) step = chart.raise;
+    else {
+      step = LIMP_RERAISE;
+      source = 'relance après une simple entrée : mains fortes supposées';
+    }
     const both = range.map((w, c) => Math.min(w, step[c]));
     range = rangeShare(both) > 0 ? both : step;
     texts.push(`${NAMES[e.type]} (${source})`);
@@ -194,7 +232,10 @@ export function opponentRange(
   ];
   const board: Record<Exclude<Street, 'preflop'>, number> = { flop: 3, turn: 4, river: 5 };
   const seen = state.street === 'preflop' ? [] : runout.slice(0, board[state.street]);
-  const all = expandRange(pre.range, [...dead, ...seen]);
+  const gone = [...dead, ...seen];
+  const plausible = expandRange(pre.range, gone);
+  const widened = !plausible.a.length;
+  const all = widened ? expandRange(fullRange(), gone) : plausible;
   const weight = Float64Array.from(all.weight);
   for (const street of ['flop', 'turn', 'river'] as const) {
     const actions = state.log.filter((e) => e.seat === seat && e.street === street);
@@ -216,7 +257,48 @@ export function opponentRange(
     b: Uint8Array.from(keep, (i) => all.b[i]),
     weight: Float64Array.from(keep, (i) => weight[i] / top),
   };
-  return { seat, combos, grid: gridOf(combos), steps };
+  return { seat, combos, grid: gridOf(combos), widened, steps };
+}
+
+/**
+ * Équité d'une main contre des ranges estimées. Des estimations trop étroites peuvent se contredire
+ * (deux adversaires qui auraient les mêmes cartes) : toutes les mains possibles les remplacent alors.
+ */
+export function equityVersus(
+  hole: Hole,
+  ranges: readonly Combos[],
+  request: Omit<EquityRequest, 'players'>,
+): EquityResult & { widened: boolean } {
+  const hero = singleCombo(hole[0], hole[1]);
+  try {
+    return { ...computeEquity({ ...request, players: [hero, ...ranges] }), widened: false };
+  } catch (e) {
+    if (!(e instanceof RangeError)) throw e;
+    const any = expandRange(fullRange(), [...hole, ...request.board]);
+    const players = [hero, ...ranges.map(() => any)];
+    return { ...computeEquity({ ...request, method: 'sampled', players }), widened: true };
+  }
+}
+
+/**
+ * Adversaires à compter dans l'équité : avant le flop, un joueur qui n'a pas encore choisi d'entrer
+ * se couchera le plus souvent. Il ne compte pas, sauf s'il est seul ou déjà à tapis.
+ */
+export function engaged(s: HandState, seat: number): number[] {
+  const others = s.stacks.map((_, i) => i).filter((i) => i !== seat && !s.folded[i]);
+  if (s.street !== 'preflop') return others;
+  const entered = others.filter(
+    (i) => s.stacks[i] === 0 || s.log.some((e) => e.seat === i && e.type !== 'fold'),
+  );
+  return entered.length ? entered : others;
+}
+
+/** Relance nettement plus grosse que les tailles prévues par les chartes. */
+export function oversized(s: HandState): boolean {
+  const raises = s.log.filter((e) => e.street === 'preflop' && e.type === 'raise');
+  if (!raises.length) return false;
+  const usual = raises.length === 1 ? 3 * s.config.bigBlind : 4 * raises[raises.length - 2].to;
+  return raises[raises.length - 1].to > 2 * usual;
 }
 
 /** Garde les mains qui continueraient face à une mise, avec leur nouveau poids. */

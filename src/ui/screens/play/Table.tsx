@@ -1,0 +1,293 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Advice } from '../../../strategy/advice.ts';
+import { BOTS, type BotId } from '../../../strategy/bots.ts';
+import {
+  legalActions,
+  positionOf,
+  viewFor,
+  type Action,
+  type HandState,
+} from '../../../domain/hand.ts';
+import { fromConfig, replay, type HandSetup } from '../../../domain/record.ts';
+import type { Verdict } from '../../../domain/scenario.ts';
+import { judge } from '../../../strategy/review.ts';
+import { newId, saveHand } from '../../../storage/repo.ts';
+import { now } from '../../clock.ts';
+import { ActionBar } from '../../components/ActionBar.tsx';
+import { AdvicePanel, LINE_LABELS } from '../../components/AdvicePanel.tsx';
+import { Outcome, winnersOf } from '../../components/Outcome.tsx';
+import { ErrorNote, Page } from '../../components/Page.tsx';
+import { ActionLog, actionText, PokerTable } from '../../components/PokerTable.tsx';
+import { compute } from '../../compute.ts';
+import { useAsync, useKeys } from '../../hooks.ts';
+import { t } from '../../i18n.ts';
+import { VERDICT_LABELS } from '../../labels.ts';
+import { href, navigate } from '../../router.ts';
+
+/** Main en cours. Seules cette main et ses cartes sont gardées, jamais un résultat cumulé. */
+export interface Game {
+  /** Nom de la main et source d'aléa des bots. Sans lien avec le tirage des cartes. */
+  seed: string;
+  setup: HandSetup;
+  actions: Action[];
+  /** Actions déjà jouées au départ, quand la main reprend une situation. */
+  given: number;
+  hero: number;
+  /** Profil par place, null pour le héros. */
+  bots: (BotId | null)[];
+  mode: 'guide' | 'defi';
+  fast: boolean;
+  from?: { title: string; path: string };
+}
+
+interface Feedback {
+  action: Action;
+  verdict: Verdict;
+  why: string;
+  sizing: string | null;
+}
+
+/** Ce que voit une place, prêt à être envoyé au calcul. */
+const masked = (state: HandState): HandSetup => fromConfig(viewFor(state, state.toAct).config);
+
+export function Table({
+  game,
+  onChange,
+  onNext,
+  onQuit,
+}: {
+  game: Game;
+  onChange: (g: Game) => void;
+  onNext?: () => void;
+  onQuit: () => void;
+}) {
+  const { setup, hero, bots, mode, seed } = game;
+  const [actions, setActions] = useState(game.actions);
+  const [error, setError] = useState('');
+  const [hint, setHint] = useState(false);
+  const [reveal, setReveal] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback>();
+  const states = replay(setup, actions);
+  const state = states[states.length - 1];
+  const step = actions.length;
+  const seats = setup.stacks.length;
+  const legal = legalActions(state);
+  const myTurn = legal?.seat === hero;
+  const done = state.status === 'complete';
+  const heroOut = state.folded[hero];
+  const saved = useRef(onChange);
+  useEffect(() => {
+    saved.current = onChange;
+  });
+
+  const play = (action: Action) => {
+    const next = [...actions, action];
+    setActions(next);
+    setHint(false);
+    saved.current({ ...game, actions: next });
+  };
+
+  // Tour d'un bot : il ne reçoit que ses cartes, le tableau visible et les actions.
+  const botTurn = legal && !myTurn ? step : null;
+  const delay = heroOut ? 60 : game.fast ? 200 : 700;
+  const latest = useRef({ play, state, actions });
+  useEffect(() => {
+    latest.current = { play, state, actions };
+  });
+  useEffect(() => {
+    if (botTurn === null) return;
+    let alive = true;
+    const { state: s, actions: past } = latest.current;
+    const wait = new Promise((r) => setTimeout(r, delay));
+    Promise.all([
+      compute('bot', {
+        setup: masked(s),
+        actions: past,
+        bot: bots[s.toAct] ?? 'equilibre',
+        seed: `${seed} ${botTurn}`,
+      }),
+      wait,
+    ]).then(
+      ([action]) => alive && latest.current.play(action),
+      (e: Error) => alive && setError(e.message),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [botTurn, delay, bots, seed]);
+
+  const guided = mode === 'guide';
+  const asked = useRef<Promise<Advice>>(undefined);
+  const advice = useAsync<Advice>(guided && myTurn ? `${seed} ${step}` : null, () => {
+    asked.current = compute('advice', {
+      setup: masked(state),
+      actions,
+      seed: `${seed} ${step}`,
+    });
+    return asked.current;
+  });
+
+  const act = (action: Action) => {
+    setFeedback(undefined);
+    // L'avis peut arriver après une action rapide : il s'affiche dès qu'il est prêt.
+    if (guided)
+      void asked.current?.then((a) => {
+        const verdict = judge(state, action, a);
+        if (verdict) setFeedback({ action, ...verdict });
+      });
+    play(action);
+  };
+
+  const position = (seat: number) => positionOf(seat, setup.button, seats);
+  const nameOf = (seat: number) =>
+    seat === hero ? t('Vous') : t(BOTS[bots[seat] ?? 'equilibre'].name);
+  const names = setup.stacks.map((_, i) => nameOf(i));
+  const full = (seat: number) =>
+    seat === hero ? t('Vous') : `${nameOf(seat)} (${position(seat)})`;
+  const last = step > game.given ? state.log.at(-1) : undefined;
+
+  const save = async () => {
+    const at = now();
+    const id = newId();
+    try {
+      await saveHand(
+        {
+          schema: 1,
+          id,
+          createdAt: at,
+          source: 'bot',
+          title: game.from
+            ? t('Suite : {x}', { x: game.from.title }).slice(0, 200)
+            : t('Main contre des bots, {p}', { p: position(hero) }),
+          hero,
+          names,
+          setup,
+          actions,
+          tags: [t('bots')],
+          notes: '',
+        },
+        at,
+      );
+      navigate(`/analyser/main/${id}`);
+    } catch (e) {
+      setError(t('Enregistrement impossible. {e}', { e: (e as Error).message }));
+    }
+  };
+
+  useKeys((key) => {
+    if (done && key.toLowerCase() === 'n' && onNext) onNext();
+  });
+
+  return (
+    <Page
+      title={game.from ? game.from.title : t('Main contre des bots')}
+      actions={
+        <button type="button" className="bouton bouton-clair" onClick={onQuit}>
+          {done ? t('Changer de table') : t('Abandonner la main')}
+        </button>
+      }
+    >
+      <div className="jeu">
+        <div className="jeu-table">
+          <PokerTable
+            state={state}
+            hero={hero}
+            names={names}
+            revealed={
+              done && (reveal || state.result?.showdown)
+                ? setup.holes.flatMap((h, i) => (h && (reveal || !state.folded[i]) ? [i] : []))
+                : []
+            }
+            winners={winnersOf(state)}
+          />
+          <p role="status" className="jeu-etat">
+            {last && `${actionText(last, last.seat === hero, full(last.seat))}. `}
+            {done ? (
+              ''
+            ) : myTurn ? (
+              <strong>{t('À vous de parler.')}</strong>
+            ) : (
+              t('Un bot réfléchit…')
+            )}
+          </p>
+          {error && <ErrorNote>{error}</ErrorNote>}
+          {myTurn && <ActionBar key={step} state={state} legal={legal} onAction={act} keys />}
+          <Outcome state={state} hero={hero} nameOf={full} />
+          {done && (
+            <div className="actions">
+              {onNext ? (
+                <button type="button" className="bouton" onClick={onNext}>
+                  {t('Main suivante')}
+                </button>
+              ) : (
+                <a className="bouton" href={href(game.from!.path)} onClick={onQuit}>
+                  {t('Revenir à la situation')}
+                </a>
+              )}
+              <button type="button" className="bouton bouton-clair" onClick={() => void save()}>
+                {t('Enregistrer et relire')}
+              </button>
+              <button
+                type="button"
+                className="bouton bouton-clair"
+                onClick={() => {
+                  setFeedback(undefined);
+                  setReveal(false);
+                  const past = actions.slice(0, game.given);
+                  setActions(past);
+                  onChange({ ...game, actions: past });
+                }}
+              >
+                {t('Rejouer la même donne')}
+              </button>
+              <label className="case">
+                <input
+                  type="checkbox"
+                  checked={reveal}
+                  onChange={(e) => setReveal(e.target.checked)}
+                />
+                {t('Montrer toutes les cartes')}
+              </label>
+            </div>
+          )}
+        </div>
+        <aside className="jeu-cote" aria-label={t('Aide et déroulé')}>
+          {guided && feedback && (
+            <section className="avis" data-verdict={feedback.verdict} aria-live="polite">
+              <h2>
+                {LINE_LABELS[feedback.action.type]} :{' '}
+                {VERDICT_LABELS[feedback.verdict].toLowerCase()}
+              </h2>
+              <p>{feedback.why}</p>
+              {feedback.sizing && <p>{feedback.sizing}</p>}
+            </section>
+          )}
+          {guided && myTurn && (
+            <section>
+              <button
+                type="button"
+                className="bouton bouton-clair"
+                aria-expanded={hint}
+                disabled={!advice.data}
+                onClick={() => setHint((h) => !h)}
+              >
+                {hint ? t('Masquer l’indice') : t('Voir un indice')}
+              </button>
+              {advice.error && <ErrorNote>{advice.error}</ErrorNote>}
+              {hint && advice.data && (
+                <>
+                  <h2>{t('Indice')}</h2>
+                  <AdvicePanel advice={advice.data} state={state} />
+                </>
+              )}
+            </section>
+          )}
+          <section>
+            <h2>{t('Déroulé')}</h2>
+            <ActionLog state={state} hero={hero} />
+          </section>
+        </aside>
+      </div>
+    </Page>
+  );
+}

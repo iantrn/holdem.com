@@ -1,0 +1,55 @@
+.jeu {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: var(--e5);
+  align-items: start;
+}
+.jeu-table,
+.jeu-cote,
+.jeu-cote > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--e4);
+}
+.jeu-cote {
+  gap: var(--e5);
+}
+.jeu-cote > section > .bouton {
+  justify-self: start;
+}
+.jeu-etat {
+  min-height: 1.6em;
+}
+.avis {
+  padding-left: var(--e4);
+  border-left: 6px solid var(--trait-fort);
+}
+.avis[data-verdict='best'] {
+  border-left-color: var(--vert);
+}
+.avis[data-verdict='mistake'] {
+  border-left-color: var(--rouge);
+}
+.profils,
+.profils article {
+  display: grid;
+  gap: var(--e3);
+}
+.profils {
+  gap: var(--e5);
+}
+.profils article {
+  padding-bottom: var(--e5);
+  border-bottom: 1px solid var(--trait);
+}
+.profils h3 .etiquette {
+  margin-left: var(--e2);
+  font-family: var(--texte);
+  font-weight: 400;
+}
+
+@media (max-width: 60rem) {
+  .jeu {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { potTotal, type Action, type HandState, type LegalActions } from '../../domain/hand.ts';
+import { useKeys } from '../hooks.ts';
 import { bb, num, t } from '../i18n.ts';
+import '../styles/action.css';
 
 interface Props {
   state: HandState;
@@ -60,6 +62,14 @@ export function ActionBar({ state, legal, onAction, keys }: Props) {
   const value = Math.round(Number(text.replace(',', '.')) * bigBlind);
   const valid =
     range !== null && Number.isFinite(value) && value >= range.min && value <= range.max;
+  const wager = () => valid && onAction({ type: legal.bet ? 'bet' : 'raise', to: value });
+  useKeys((key) => {
+    if (!keys) return;
+    const k = key.toLowerCase();
+    if (k === 'f' && legal.canFold) onAction({ type: 'fold' });
+    else if (k === 'c') onAction({ type: legal.canCheck ? 'check' : 'call' });
+    else if (k === 'r') wager();
+  });
   const hint = (k: string) => keys && <kbd aria-hidden="true">{k}</kbd>;
   return (
     <div className="barre-actions" role="group" aria-label={t('Actions possibles')}>
@@ -91,12 +101,7 @@ export function ActionBar({ state, legal, onAction, keys }: Props) {
           </button>
         )}
         {range && (
-          <button
-            type="button"
-            className="bouton"
-            disabled={!valid}
-            onClick={() => onAction({ type: legal.bet ? 'bet' : 'raise', to: value })}
-          >
+          <button type="button" className="bouton" disabled={!valid} onClick={wager}>
             {hint('R')}{' '}
             {legal.bet
               ? t('Miser {x}', { x: valid ? bb(value) : '' })
@@ -114,10 +119,9 @@ export function ActionBar({ state, legal, onAction, keys }: Props) {
               aria-invalid={!valid}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && valid) {
-                  e.preventDefault();
-                  onAction({ type: legal.bet ? 'bet' : 'raise', to: value });
-                }
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                wager();
               }}
             />
           </label>
