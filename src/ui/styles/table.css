@@ -275,7 +275,7 @@
 }
 /* À côté des cartes : au-dessus, la mise du héros toucherait le pot. */
 .place-heros .place-mise {
-  left: calc(50% + 5.25rem);
+  left: calc(50% + 6rem);
   top: 1.75rem;
 }
 

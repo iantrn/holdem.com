@@ -64,3 +64,6 @@
     padding-inline: var(--e3);
   }
 }
+.fiche-note {
+  max-width: 48rem;
+}

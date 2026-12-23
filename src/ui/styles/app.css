@@ -51,6 +51,10 @@
   color: var(--pique);
   box-shadow: 0 0 0 1px var(--trait);
 }
+/* Carte blanche sur navigation blanche : il lui faut un vrai bord. */
+[data-theme='light'] .marque-carte {
+  box-shadow: 0 0 0 1px var(--trait-fort);
+}
 .marque-carte svg {
   width: 0.75rem;
   height: 0.75rem;
@@ -940,6 +944,12 @@ figcaption {
   }
 }
 @media (max-width: 40rem) {
+  .page-tete {
+    gap: var(--e2);
+  }
+  .page-titre {
+    row-gap: var(--e3);
+  }
   .reglages > * {
     grid-template-columns: minmax(0, 1fr);
   }

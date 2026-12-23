@@ -344,7 +344,7 @@ function NoteEditor({ note }: { note: Note | null }) {
   return (
     <Page title={note ? t('Note') : t('Nouvelle note')} back={back}>
       <form
-        className="formulaire"
+        className="formulaire fiche-note"
         onSubmit={(e) => {
           e.preventDefault();
           void save();
