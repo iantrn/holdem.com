@@ -1,0 +1,143 @@
+import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import type { HandRecord } from '../domain/record.ts';
+import type { Filters } from '../training/bank.ts';
+import type { Rating } from '../training/rating.ts';
+import type { ReviewCard } from '../training/srs.ts';
+import type { Attempt } from '../training/stats.ts';
+
+export interface Settings {
+  theme: 'auto' | 'clair' | 'sombre';
+  /** Quatre couleurs distinguent mieux les cartes ; deux couleurs suivent la tradition. */
+  deck: 'quatre' | 'deux';
+  motion: 'auto' | 'reduit';
+  textSize: 'normal' | 'grand';
+  sound: boolean;
+}
+export const DEFAULT_SETTINGS: Settings = {
+  theme: 'auto',
+  deck: 'quatre',
+  motion: 'auto',
+  textSize: 'normal',
+  sound: false,
+};
+
+export interface LessonProgress {
+  id: string;
+  /** Dernier bloc atteint, pour reprendre. */
+  block: number;
+  completedAt: number | null;
+  /** Meilleur score au quiz, de 0 à 1. */
+  bestScore: number | null;
+  bookmarked: boolean;
+  updatedAt: number;
+}
+
+interface Item {
+  id: string;
+  tags: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+export interface SavedRange extends Item {
+  name: string;
+  range: string;
+  notes: string;
+}
+export interface Note extends Item {
+  title: string;
+  body: string;
+}
+export interface DrillSet extends Item {
+  name: string;
+  filters: Filters;
+}
+export interface RushRun {
+  id?: number;
+  at: number;
+  correct: number;
+  answered: number;
+}
+export type StoredHand = HandRecord & { updatedAt: number };
+
+export interface Schema extends DBSchema {
+  kv: { key: 'settings' | 'rating'; value: Settings | Rating };
+  lessons: { key: string; value: LessonProgress; indexes: { updatedAt: number } };
+  attempts: { key: number; value: Attempt; indexes: { at: number } };
+  reviews: { key: string; value: ReviewCard; indexes: { due: number } };
+  hands: { key: string; value: StoredHand; indexes: { createdAt: number } };
+  ranges: { key: string; value: SavedRange; indexes: { createdAt: number } };
+  notes: { key: string; value: Note; indexes: { createdAt: number } };
+  sets: { key: string; value: DrillSet; indexes: { createdAt: number } };
+  rushes: { key: number; value: RushRun; indexes: { at: number } };
+}
+
+export const DB_NAME = 'holdem-solo';
+export const DB_VERSION = 1;
+export const STORES = [
+  'kv',
+  'lessons',
+  'attempts',
+  'reviews',
+  'hands',
+  'ranges',
+  'notes',
+  'sets',
+  'rushes',
+] as const;
+
+let connection: Promise<IDBPDatabase<Schema>> | null = null;
+
+export function db(): Promise<IDBPDatabase<Schema>> {
+  connection ??= openDB<Schema>(DB_NAME, DB_VERSION, {
+    upgrade(d, oldVersion) {
+      if (oldVersion < 1) {
+        d.createObjectStore('kv');
+        d.createObjectStore('lessons', { keyPath: 'id' }).createIndex('updatedAt', 'updatedAt');
+        d.createObjectStore('attempts', { keyPath: 'id', autoIncrement: true }).createIndex(
+          'at',
+          'at',
+        );
+        d.createObjectStore('reviews', { keyPath: 'questionId' }).createIndex('due', 'due');
+        for (const name of ['hands', 'ranges', 'notes', 'sets'] as const)
+          d.createObjectStore(name, { keyPath: 'id' }).createIndex('createdAt', 'createdAt');
+        d.createObjectStore('rushes', { keyPath: 'id', autoIncrement: true }).createIndex(
+          'at',
+          'at',
+        );
+      }
+    },
+    // Un autre onglet passe à une version plus récente : on libère la base au lieu de le bloquer.
+    blocking: (_current, _blocked, event) => {
+      (event.target as IDBDatabase).close();
+      connection = null;
+    },
+    terminated: () => {
+      connection = null;
+    },
+  });
+  connection.catch(() => (connection = null));
+  return connection;
+}
+
+/** Ferme la connexion (tests). */
+export async function closeDb(): Promise<void> {
+  const current = connection;
+  connection = null;
+  (await current)?.close();
+}
+
+const CHANGE = 'holdem-solo-donnees';
+const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CHANGE);
+const listeners = new Set<() => void>();
+const notifyLocal = () => listeners.forEach((l) => l());
+channel?.addEventListener('message', notifyLocal);
+
+/** Prévient les écrans de cet onglet et des autres. */
+export function notifyChange(): void {
+  notifyLocal();
+  channel?.postMessage(1);
+}
+export function onChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}

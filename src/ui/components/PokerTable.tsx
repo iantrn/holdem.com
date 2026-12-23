@@ -1,0 +1,186 @@
+import type { CSSProperties } from 'react';
+import type { Card } from '../../domain/cards.ts';
+import {
+  positionOf,
+  potTotal,
+  visibleBoard,
+  type HandState,
+  type LogEntry,
+  type Street,
+} from '../../domain/hand.ts';
+import { bb, t } from '../i18n.ts';
+import { STREET_LABELS } from '../labels.ts';
+import { Cards, PlayingCard } from './Card.tsx';
+
+interface Props {
+  state: HandState;
+  hero: number;
+  names?: readonly string[];
+  /** Places dont les cartes sont montrées, en plus du héros. */
+  revealed?: readonly number[];
+  /** Places gagnantes à mettre en avant. */
+  winners?: readonly number[];
+}
+
+/** Table vue par le héros, toujours en bas. Le tapis rectangulaire rappelle une carte à jouer. */
+export function PokerTable({ state, hero, names, revealed = [], winners = [] }: Props) {
+  const seats = state.stacks.length;
+  const board = visibleBoard(state);
+  const collected = potTotal(state) - state.streetBets.reduce((a, b) => a + b, 0);
+  return (
+    <div className="table" data-seats={seats}>
+      <div className="table-centre">
+        <div className="table-tableau">
+          {Array.from({ length: 5 }, (_, i) =>
+            board[i] === undefined ? (
+              <span key={i} className="carte carte-m carte-vide" aria-hidden="true" />
+            ) : (
+              <PlayingCard key={i} card={board[i]} />
+            ),
+          )}
+        </div>
+        <p className="table-pot">
+          {t('Pot')} <strong>{bb(potTotal(state))}</strong>
+          {collected > 0 && collected !== potTotal(state) && (
+            <span className="table-pot-detail">
+              {' '}
+              {t('dont {x} aux tours précédents', { x: bb(collected) })}
+            </span>
+          )}
+        </p>
+      </div>
+      {state.stacks.map((stack, seat) => {
+        const offset = (seat - hero + seats) % seats;
+        const angle = Math.PI / 2 + (2 * Math.PI * offset) / seats;
+        const style = {
+          '--x': Math.cos(angle).toFixed(4),
+          '--y': Math.sin(angle).toFixed(4),
+        } as CSSProperties;
+        const hole = state.config.holes[seat];
+        const show = hole && (seat === hero || revealed.includes(seat));
+        const position = positionOf(seat, state.config.button, seats);
+        const name = names?.[seat] ?? (seat === hero ? t('Vous') : position);
+        const active = state.toAct === seat;
+        const classes = [
+          'place',
+          active && 'place-active',
+          state.folded[seat] && 'place-couchee',
+          winners.includes(seat) && 'place-gagnante',
+          seat === hero && 'place-heros',
+          Math.sin(angle) > 0.01 && 'place-basse',
+        ];
+        return (
+          <div key={seat} className={classes.filter(Boolean).join(' ')} style={style}>
+            {!state.folded[seat] && (
+              <div className="place-cartes">
+                {show ? (
+                  <Cards cards={hole} size={seat === hero ? 'm' : 's'} />
+                ) : (
+                  <Cards cards={[null, null]} size="s" />
+                )}
+              </div>
+            )}
+            <div className="place-plaque">
+              <span className="place-nom">
+                {name}
+                {name !== position && <span className="place-position"> {position}</span>}
+              </span>
+              <span className="place-tapis">
+                {state.folded[seat] ? t('couché') : stack === 0 ? t('à tapis') : bb(stack)}
+              </span>
+              {seat === state.config.button && (
+                <span className="bouton-donneur" role="img" aria-label={t('bouton')}>
+                  D
+                </span>
+              )}
+            </div>
+            {state.streetBets[seat] > 0 && state.status === 'betting' && (
+              <span className="place-mise">
+                <span className="sr-only">{t('a engagé')} </span>
+                {bb(state.streetBets[seat])}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const VERBS = {
+  fold: ['se couche', 'Vous vous couchez'],
+  check: ['dit parole', 'Vous dites parole'],
+  call: ['suit', 'Vous suivez'],
+  bet: ['mise', 'Vous misez'],
+  raise: ['relance à', 'Vous relancez à'],
+} as const;
+
+/** Une action en une phrase : « BTN relance à 2,5 bb ». */
+export function actionText(entry: LogEntry, isHero: boolean, name: string): string {
+  const [other, you] = VERBS[entry.type];
+  let amount = '';
+  if (entry.type === 'call') amount = ` ${bb(entry.added)}`;
+  if (entry.type === 'bet' || entry.type === 'raise') amount = ` ${bb(entry.to)}`;
+  return `${isHero ? t(you) : `${name} ${t(other)}`}${amount}${entry.allIn ? ` (${t('tapis')})` : ''}`;
+}
+
+/** Déroulé textuel des actions, rue par rue : version lisible sans la table. */
+export function ActionLog({
+  state,
+  hero,
+  names,
+  current,
+  onSelect,
+}: {
+  state: HandState;
+  hero: number;
+  names?: readonly string[];
+  /** Index de l'action mise en avant. */
+  current?: number;
+  onSelect?: (index: number) => void;
+}) {
+  const seats = state.stacks.length;
+  const streets = (['preflop', 'flop', 'turn', 'river'] as Street[]).filter(
+    (s) => s === 'preflop' || state.log.some((e) => e.street === s) || s === state.street,
+  );
+  const boardAt: Record<Street, Card[]> = {
+    preflop: [],
+    flop: state.config.runout.slice(0, 3),
+    turn: state.config.runout.slice(3, 4),
+    river: state.config.runout.slice(4, 5),
+  };
+  return (
+    <ol className="deroule">
+      {streets.map((street) => (
+        <li key={street}>
+          <span className="deroule-rue">
+            {STREET_LABELS[street]}{' '}
+            {boardAt[street].length > 0 && <Cards cards={boardAt[street]} size="s" />}
+          </span>
+          <ol>
+            {state.log.map((e, i) => {
+              if (e.street !== street) return null;
+              const name = names?.[e.seat] ?? positionOf(e.seat, state.config.button, seats);
+              const text = actionText(e, e.seat === hero, name);
+              return (
+                <li key={i} className={e.seat === hero ? 'deroule-heros' : undefined}>
+                  {onSelect ? (
+                    <button
+                      type="button"
+                      aria-current={current === i ? 'step' : undefined}
+                      onClick={() => onSelect(i)}
+                    >
+                      {text}
+                    </button>
+                  ) : (
+                    text
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </li>
+      ))}
+    </ol>
+  );
+}

@@ -28,6 +28,9 @@
   --carte: #ffffff;
   --carte-encre: #17203d;
 
+  --table-haut: #2347a5;
+  --table-bas: #1b3a8c;
+
   --titre: 'Bricolage Grotesque Variable', 'Trebuchet MS', sans-serif;
   --texte: 'Atkinson Hyperlegible Next Variable', 'Verdana', sans-serif;
 
@@ -65,4 +68,10 @@
   --vert: #74d3a0;
   --vert-pale: #1b4238;
   --lien: #a9c0ff;
+  --table-haut: #26489f;
+  --table-bas: #1d3a86;
+}
+
+[data-text='grand'] {
+  font-size: 118.75%;
 }

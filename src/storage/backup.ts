@@ -1,0 +1,196 @@
+import { CONCEPTS } from '../domain/scenario.ts';
+import { validateRecord } from '../domain/record.ts';
+import { parseRange } from '../strategy/ranges.ts';
+import { QUESTION_KINDS } from '../training/question.ts';
+import { MODES } from '../training/stats.ts';
+import { db, DEFAULT_SETTINGS, notifyChange, STORES, type Schema } from './db.ts';
+
+export const BACKUP_FORMAT = 'holdem-solo';
+export const BACKUP_VERSION = 1;
+
+type Data = { [S in Exclude<(typeof STORES)[number], 'kv'>]: Schema[S]['value'][] } & {
+  settings: unknown;
+  rating: unknown;
+};
+export interface Backup {
+  format: typeof BACKUP_FORMAT;
+  version: typeof BACKUP_VERSION;
+  exportedAt: string;
+  data: Data;
+}
+
+export async function exportAll(now: Date): Promise<Backup> {
+  const tx = (await db()).transaction([...STORES]);
+  const [settings, rating, lessons, attempts, reviews, hands, ranges, notes, sets, rushes] =
+    await Promise.all([
+      tx.objectStore('kv').get('settings'),
+      tx.objectStore('kv').get('rating'),
+      tx.objectStore('lessons').getAll(),
+      tx.objectStore('attempts').getAll(),
+      tx.objectStore('reviews').getAll(),
+      tx.objectStore('hands').getAll(),
+      tx.objectStore('ranges').getAll(),
+      tx.objectStore('notes').getAll(),
+      tx.objectStore('sets').getAll(),
+      tx.objectStore('rushes').getAll(),
+    ]);
+  await tx.done;
+  return {
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    exportedAt: now.toISOString(),
+    data: { settings, rating, lessons, attempts, reviews, hands, ranges, notes, sets, rushes },
+  };
+}
+
+export class BackupError extends Error {
+  override name = 'BackupError';
+}
+
+type Row = Record<string, unknown>;
+const isRow = (x: unknown): x is Row => typeof x === 'object' && x !== null && !Array.isArray(x);
+const text = (x: unknown, max = 200): x is string => typeof x === 'string' && x.length <= max;
+const time = (x: unknown): x is number => typeof x === 'number' && Math.abs(x) <= 8.64e15;
+const between = (x: unknown, a: number, b: number): x is number =>
+  typeof x === 'number' && x >= a && x <= b;
+const listOf = (x: unknown, ok: (v: unknown) => boolean, max = 50): x is unknown[] =>
+  Array.isArray(x) && x.length <= max && x.every(ok);
+const oneOf = (list: readonly unknown[]) => (x: unknown) => list.includes(x);
+const orNull = (ok: (x: unknown) => boolean) => (x: unknown) => x === null || ok(x);
+const item = (r: Row) =>
+  text(r.id) &&
+  r.id !== '' &&
+  time(r.createdAt) &&
+  time(r.updatedAt) &&
+  listOf(r.tags, (t) => text(t, 50));
+const verdict = oneOf(['best', 'ok', 'mistake']);
+
+function validRange(x: unknown): boolean {
+  if (!text(x, 5000)) return false;
+  try {
+    parseRange(x);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const filters = (f: unknown) =>
+  isRow(f) &&
+  listOf(f.kinds, oneOf(QUESTION_KINDS)) &&
+  listOf(f.concepts, oneOf(CONCEPTS)) &&
+  listOf(f.streets, (x) => text(x, 20)) &&
+  listOf(f.positions, (x) => text(x, 20)) &&
+  listOf(f.stacks, oneOf(['court', 'moyen', 'profond'])) &&
+  between(f.minDifficulty, 1, 5) &&
+  between(f.maxDifficulty, 1, 5);
+
+const CHECKS: Record<Exclude<(typeof STORES)[number], 'kv' | 'hands'>, (r: Row) => boolean> = {
+  lessons: (r) =>
+    text(r.id) &&
+    between(r.block, 0, 1000) &&
+    orNull(time)(r.completedAt) &&
+    orNull((x) => between(x, 0, 1))(r.bestScore) &&
+    typeof r.bookmarked === 'boolean' &&
+    time(r.updatedAt),
+  attempts: (r) =>
+    time(r.at) &&
+    text(r.questionId) &&
+    oneOf(QUESTION_KINDS)(r.kind) &&
+    oneOf(MODES)(r.mode) &&
+    listOf(r.concepts, oneOf(CONCEPTS)) &&
+    between(r.difficulty, 1, 5) &&
+    orNull(oneOf(['preflop', 'flop', 'turn', 'river']))(r.street) &&
+    orNull(oneOf(['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB']))(r.position) &&
+    orNull((x) => between(x, 0, 1e7))(r.stack) &&
+    verdict(r.verdict) &&
+    between(r.choice, 0, 20) &&
+    between(r.ms, 0, 1e9),
+  reviews: (r) => text(r.questionId) && between(r.box, 0, 10) && time(r.due) && time(r.lastAt),
+  ranges: (r) => item(r) && text(r.name) && validRange(r.range) && text(r.notes, 20_000),
+  notes: (r) => item(r) && text(r.title) && text(r.body, 100_000),
+  sets: (r) => item(r) && text(r.name) && filters(r.filters),
+  rushes: (r) => time(r.at) && between(r.correct, 0, 1e6) && between(r.answered, 0, 1e6),
+};
+
+/** Valide tout le fichier avant d'écrire quoi que ce soit. */
+export function parseBackup(source: string): Data {
+  let x: unknown;
+  try {
+    x = JSON.parse(source);
+  } catch {
+    throw new BackupError("Ce fichier n'est pas un export lisible.");
+  }
+  if (!isRow(x) || x.format !== BACKUP_FORMAT)
+    throw new BackupError("Ce fichier ne vient pas de l'export de Holdem Solo.");
+  if (x.version !== BACKUP_VERSION)
+    throw new BackupError("Ce fichier vient d'une version plus récente de l'application.");
+  const d = x.data;
+  if (!isRow(d)) throw new BackupError('Le fichier ne contient aucune donnée.');
+  for (const [store, ok] of Object.entries(CHECKS)) {
+    const rows = d[store];
+    if (!Array.isArray(rows)) throw new BackupError(`La partie « ${store} » manque.`);
+    const bad = rows.findIndex((r) => !isRow(r) || !ok(r));
+    if (bad >= 0)
+      throw new BackupError(`Partie « ${store} », ligne ${bad + 1} : contenu invalide.`);
+  }
+  if (!Array.isArray(d.hands)) throw new BackupError('La partie « hands » manque.');
+  const hands = d.hands.map((h: unknown, i) => {
+    try {
+      return { ...validateRecord(h), updatedAt: isRow(h) && time(h.updatedAt) ? h.updatedAt : 0 };
+    } catch (e) {
+      throw new BackupError(`Partie « hands », ligne ${i + 1} : ${(e as Error).message}`);
+    }
+  });
+  const s = d.settings;
+  const settings =
+    isRow(s) &&
+    oneOf(['auto', 'clair', 'sombre'])(s.theme) &&
+    oneOf(['quatre', 'deux'])(s.deck) &&
+    oneOf(['auto', 'reduit'])(s.motion) &&
+    oneOf(['normal', 'grand'])(s.textSize)
+      ? { ...DEFAULT_SETTINGS, ...s }
+      : undefined;
+  const r = d.rating;
+  const rating =
+    isRow(r) &&
+    between(r.value, 0, 5000) &&
+    between(r.deviation, 1, 1000) &&
+    between(r.count, 0, 1e9) &&
+    time(r.at)
+      ? r
+      : undefined;
+  return { ...(d as unknown as Data), hands, settings, rating };
+}
+
+/** Remplace toutes les données par celles du fichier, en une transaction : tout ou rien. */
+export async function importAll(source: string): Promise<void> {
+  const data = parseBackup(source);
+  const tx = (await db()).transaction([...STORES], 'readwrite');
+  try {
+    await Promise.all(STORES.map((s) => tx.objectStore(s).clear()));
+    const kv = tx.objectStore('kv');
+    if (data.settings) await kv.put(data.settings as never, 'settings');
+    if (data.rating) await kv.put(data.rating as never, 'rating');
+    for (const store of STORES)
+      if (store !== 'kv') for (const row of data[store]) await tx.objectStore(store).put(row);
+    await tx.done;
+  } catch (e) {
+    try {
+      tx.abort();
+    } catch {
+      // La transaction est déjà annulée.
+    }
+    await tx.done.catch(() => undefined);
+    throw e;
+  }
+  notifyChange();
+}
+
+/** Efface toutes les données. Irréversible : l'interface demande confirmation. */
+export async function eraseAll(): Promise<void> {
+  const tx = (await db()).transaction([...STORES], 'readwrite');
+  await Promise.all(STORES.map((s) => tx.objectStore(s).clear()));
+  await tx.done;
+  notifyChange();
+}

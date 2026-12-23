@@ -1,0 +1,224 @@
+/* Cartes */
+.cartes {
+  display: inline-flex;
+  gap: 0.25em;
+}
+.carte {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  width: 2.1em;
+  height: 2.9em;
+  border-radius: 0.28em;
+  background: var(--carte);
+  color: var(--pique);
+  font: 800 1.25rem/1 var(--titre);
+  letter-spacing: -0.04em;
+  box-shadow: 0 0 0 1px rgb(23 32 61 / 0.25);
+}
+.carte > span {
+  font-size: 1.25em;
+}
+.carte svg {
+  width: 0.95em;
+  height: 0.95em;
+}
+.carte-s {
+  font-size: 0.9rem;
+}
+.carte-l {
+  font-size: 1.6rem;
+}
+.coeur {
+  color: var(--coeur);
+}
+.carreau {
+  color: var(--carreau);
+}
+.trefle {
+  color: var(--trefle);
+}
+[data-deck='deux'] .carreau {
+  color: var(--coeur);
+}
+[data-deck='deux'] .trefle {
+  color: var(--pique);
+}
+.carte-dos {
+  background: linear-gradient(to top left, var(--jaune) 50%, #fff 50.1%);
+}
+.carte-vide {
+  background: none;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
+}
+
+/* Table : un grand rectangle coupé en diagonale, comme une figure à deux têtes */
+.table {
+  --rx: 39%;
+  --ry: 38%;
+  position: relative;
+  aspect-ratio: 16 / 10;
+  min-height: 25rem;
+  width: 100%;
+  border-radius: 18px;
+  background: linear-gradient(to top left, var(--table-bas) 50%, var(--table-haut) 50.1%);
+  color: #fff;
+  font-size: 0.9375rem;
+}
+.table-centre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--e2);
+  pointer-events: none;
+}
+.table-tableau {
+  display: flex;
+  gap: 0.3rem;
+}
+.table-pot-detail {
+  color: var(--sur-bleu-doux);
+}
+.place {
+  position: absolute;
+  left: calc(50% + var(--x) * var(--rx));
+  top: calc(50% + var(--y) * var(--ry));
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  width: 7.5rem;
+}
+.place-cartes {
+  margin-bottom: -0.35rem;
+}
+.place-plaque {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  padding: 0.25rem 0.4rem;
+  border-radius: 8px;
+  background: #fff;
+  color: #17203d;
+  line-height: 1.25;
+}
+.place-nom {
+  font-weight: 700;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.place-position {
+  font-weight: 400;
+}
+.place-active .place-plaque {
+  background: var(--jaune);
+}
+.place-couchee .place-plaque {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45);
+  color: var(--sur-bleu-doux);
+}
+.place-gagnante .place-plaque {
+  box-shadow: 0 0 0 4px var(--jaune);
+}
+.bouton-donneur {
+  position: absolute;
+  right: -0.6rem;
+  top: -0.6rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--jaune);
+  color: #17203d;
+  font: 800 0.85rem/1 var(--titre);
+  box-shadow: 0 0 0 2px #17203d;
+}
+.place-mise {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 0.25rem);
+  transform: translateX(-50%);
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: #17203d;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.place-basse .place-mise {
+  top: auto;
+  bottom: calc(100% + 0.25rem);
+}
+.place-heros {
+  top: auto;
+  bottom: 3%;
+  transform: translateX(-50%);
+}
+.place-heros .place-cartes {
+  margin-bottom: 0.25rem;
+}
+
+/* Déroulé */
+.deroule,
+.deroule ol {
+  list-style: none;
+}
+.deroule {
+  display: grid;
+  gap: var(--e3);
+}
+.deroule-rue {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  font-weight: 700;
+}
+.deroule ol {
+  padding-top: var(--e1);
+  color: var(--encre-douce);
+}
+.deroule-heros {
+  color: var(--encre);
+  font-weight: 700;
+}
+.deroule button {
+  width: 100%;
+  padding: 0.2rem 0.5rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.deroule button:hover {
+  background: var(--creux);
+}
+.deroule button[aria-current] {
+  background: var(--jaune);
+  color: #17203d;
+}
+
+@media (max-width: 40rem) {
+  .table {
+    --rx: 35%;
+    --ry: 40%;
+    aspect-ratio: 4 / 5;
+    min-height: 27rem;
+    font-size: 0.875rem;
+  }
+  .table .carte-m {
+    font-size: 1.05rem;
+  }
+  .place {
+    width: 6.2rem;
+  }
+  .table-pot-detail {
+    display: none;
+  }
+}

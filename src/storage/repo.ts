@@ -1,0 +1,216 @@
+import type { HandRecord } from '../domain/record.ts';
+import { SCORES, type Question } from '../training/question.ts';
+import { START_RATING, updateRating, type Rating } from '../training/rating.ts';
+import { reviewAfter, type ReviewCard } from '../training/srs.ts';
+import type { Attempt, Mode } from '../training/stats.ts';
+import {
+  db,
+  DEFAULT_SETTINGS,
+  notifyChange,
+  type DrillSet,
+  type LessonProgress,
+  type Note,
+  type RushRun,
+  type SavedRange,
+  type Settings,
+  type StoredHand,
+} from './db.ts';
+
+export const newId = (): string => crypto.randomUUID();
+
+export async function getSettings(): Promise<Settings> {
+  return {
+    ...DEFAULT_SETTINGS,
+    ...((await (await db()).get('kv', 'settings')) as Settings | undefined),
+  };
+}
+export async function saveSettings(patch: Partial<Settings>): Promise<void> {
+  const tx = (await db()).transaction('kv', 'readwrite');
+  const current = (await tx.store.get('settings')) as Settings | undefined;
+  await tx.store.put({ ...DEFAULT_SETTINGS, ...current, ...patch }, 'settings');
+  await tx.done;
+  notifyChange();
+}
+
+export async function getRating(): Promise<Rating> {
+  return ((await (await db()).get('kv', 'rating')) as Rating | undefined) ?? START_RATING;
+}
+
+/** Enregistre une réponse, la cote et la révision dans une seule transaction. */
+export async function recordAttempt(
+  question: Question,
+  answer: { choice: number; mode: Mode; ms: number; at: number },
+): Promise<{ before: Rating; after: Rating; review: ReviewCard | null }> {
+  const { verdict } = question.choices[answer.choice];
+  const tx = (await db()).transaction(['kv', 'attempts', 'reviews'], 'readwrite');
+  const attempt: Attempt = {
+    at: answer.at,
+    questionId: question.id,
+    kind: question.kind,
+    mode: answer.mode,
+    concepts: question.concepts,
+    difficulty: question.difficulty,
+    street: question.street,
+    position: question.position,
+    stack: question.stack,
+    verdict,
+    choice: answer.choice,
+    ms: Math.round(answer.ms),
+  };
+  await tx.objectStore('attempts').add(attempt);
+  const before = ((await tx.objectStore('kv').get('rating')) as Rating | undefined) ?? START_RATING;
+  // Une question déjà connue ne dit plus rien du niveau : la révision ne change pas la cote.
+  const after =
+    answer.mode === 'revision'
+      ? before
+      : updateRating(before, question.difficulty, SCORES[verdict], answer.at);
+  await tx.objectStore('kv').put(after, 'rating');
+  const reviews = tx.objectStore('reviews');
+  const card = (await reviews.get(question.id)) ?? null;
+  const next = reviewAfter(card, question.id, verdict, answer.at);
+  if (next) await reviews.put(next);
+  else if (card) await reviews.delete(question.id);
+  await tx.done;
+  notifyChange();
+  return { before, after, review: next };
+}
+
+export async function dueReviews(now: number): Promise<ReviewCard[]> {
+  return (await db()).getAllFromIndex('reviews', 'due', IDBKeyRange.upperBound(now));
+}
+export const countReviews = async (): Promise<number> => (await db()).count('reviews');
+export async function dropReview(questionId: string): Promise<void> {
+  await (await db()).delete('reviews', questionId);
+  notifyChange();
+}
+
+/** Réponses les plus récentes d'abord. */
+export async function recentAttempts(limit: number): Promise<Attempt[]> {
+  const out: Attempt[] = [];
+  let cursor = await (
+    await db()
+  )
+    .transaction('attempts')
+    .store.index('at')
+    .openCursor(null, 'prev');
+  while (cursor && out.length < limit) {
+    out.push(cursor.value);
+    cursor = await cursor.continue();
+  }
+  return out;
+}
+export async function attemptsSince(at: number): Promise<Attempt[]> {
+  return (await db()).getAllFromIndex('attempts', 'at', IDBKeyRange.lowerBound(at));
+}
+
+export const allLessonProgress = async (): Promise<LessonProgress[]> =>
+  (await db()).getAll('lessons');
+export async function getLessonProgress(id: string): Promise<LessonProgress | undefined> {
+  return (await db()).get('lessons', id);
+}
+export async function updateLesson(
+  id: string,
+  now: number,
+  patch: (p: LessonProgress) => Partial<LessonProgress>,
+): Promise<void> {
+  const tx = (await db()).transaction('lessons', 'readwrite');
+  const current = (await tx.store.get(id)) ?? {
+    id,
+    block: 0,
+    completedAt: null,
+    bestScore: null,
+    bookmarked: false,
+    updatedAt: now,
+  };
+  await tx.store.put({ ...current, ...patch(current), updatedAt: now });
+  await tx.done;
+  notifyChange();
+}
+
+export interface LibraryTypes {
+  hands: StoredHand;
+  ranges: SavedRange;
+  notes: Note;
+  sets: DrillSet;
+}
+export type LibraryStore = keyof LibraryTypes;
+
+export async function putItem<S extends LibraryStore>(
+  store: S,
+  item: LibraryTypes[S],
+): Promise<void> {
+  await (await db()).put(store, item as never);
+  notifyChange();
+}
+export async function getItem<S extends LibraryStore>(
+  store: S,
+  id: string,
+): Promise<LibraryTypes[S] | undefined> {
+  return (await (await db()).get(store, id)) as LibraryTypes[S] | undefined;
+}
+export async function deleteItem(store: LibraryStore, id: string): Promise<void> {
+  await (await db()).delete(store, id);
+  notifyChange();
+}
+export const countItems = async (store: LibraryStore): Promise<number> => (await db()).count(store);
+
+const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+const searchable: { [S in LibraryStore]: (x: LibraryTypes[S]) => string } = {
+  hands: (h) => [h.title, h.notes, h.setup.board, ...h.setup.holes, ...h.names].join(' '),
+  ranges: (r) => [r.name, r.notes, r.range].join(' '),
+  notes: (n) => [n.title, n.body].join(' '),
+  sets: (s) => s.name,
+};
+
+export interface Page<T> {
+  items: T[];
+  /** Vrai s'il reste des éléments après cette page. */
+  more: boolean;
+}
+
+/** Recherche du plus récent au plus ancien, par curseur : la mémoire ne dépend que de la page. */
+export async function searchItems<S extends LibraryStore>(
+  store: S,
+  { text = '', tag = '', limit = 30 }: { text?: string; tag?: string; limit?: number },
+): Promise<Page<LibraryTypes[S]>> {
+  const words = plain(text).split(/\s+/).filter(Boolean);
+  const items: LibraryTypes[S][] = [];
+  let cursor = await (
+    await db()
+  )
+    .transaction(store)
+    .store.index('createdAt' as never)
+    .openCursor(null, 'prev');
+  while (cursor) {
+    const item = cursor.value as LibraryTypes[S];
+    const haystack = words.length ? plain(searchable[store](item) + ' ' + item.tags.join(' ')) : '';
+    if ((!tag || item.tags.includes(tag)) && words.every((w) => haystack.includes(w))) {
+      if (items.length === limit) return { items, more: true };
+      items.push(item);
+    }
+    cursor = await cursor.continue();
+  }
+  return { items, more: false };
+}
+
+export async function allTags(store: LibraryStore): Promise<string[]> {
+  const tags = new Set<string>();
+  let cursor = await (await db()).transaction(store).store.openCursor();
+  while (cursor) {
+    cursor.value.tags.forEach((t) => tags.add(t));
+    cursor = await cursor.continue();
+  }
+  return [...tags].sort((a, b) => a.localeCompare(b, 'fr'));
+}
+
+export const saveHand = (record: HandRecord, now: number): Promise<void> =>
+  putItem('hands', { ...record, updatedAt: now });
+
+export async function addRush(run: RushRun): Promise<void> {
+  await (await db()).add('rushes', run);
+  notifyChange();
+}
+export async function allRushes(): Promise<RushRun[]> {
+  return (await db()).getAllFromIndex('rushes', 'at');
+}
