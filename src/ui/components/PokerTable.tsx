@@ -160,8 +160,23 @@ export function ActionLog({
           <ol>
             {state.log.map((e, i) => {
               if (e.street !== street) return null;
-              const name = names?.[e.seat] ?? positionOf(e.seat, state.config.button, seats);
-              const text = actionText(e, e.seat === hero, name);
+              const nameOf = (seat: number) =>
+                names?.[seat] ?? positionOf(seat, state.config.button, seats);
+              // Sans sélection possible, les couchés qui se suivent tiennent sur une ligne.
+              const folds = (x: LogEntry | undefined) =>
+                !onSelect && x?.type === 'fold' && x.seat !== hero && x.street === street;
+              if (folds(e)) {
+                if (folds(state.log[i - 1])) return null;
+                const run = [e];
+                while (folds(state.log[i + run.length])) run.push(state.log[i + run.length]);
+                if (run.length > 1)
+                  return (
+                    <li key={i}>
+                      {t('{noms} se couchent', { noms: run.map((x) => nameOf(x.seat)).join(', ') })}
+                    </li>
+                  );
+              }
+              const text = actionText(e, e.seat === hero, nameOf(e.seat));
               return (
                 <li key={i} className={e.seat === hero ? 'deroule-heros' : undefined}>
                   {onSelect ? (

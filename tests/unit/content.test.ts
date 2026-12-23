@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { LESSON_IDS } from '../../src/content/catalog.ts';
+import { GLOSSARY } from '../../src/content/glossary.ts';
 import { COURSES, LESSONS } from '../../src/content/lessons/index.ts';
 import { SCENARIOS } from '../../src/content/scenarios/index.ts';
+import { lessonSteps } from '../../src/content/steps.ts';
+import { lessonTitle } from '../../src/content/titles.ts';
 import type { QuizQuestion } from '../../src/content/types.ts';
 import { parseCards } from '../../src/domain/cards.ts';
 import { potTotal, visibleBoard } from '../../src/domain/hand.ts';
@@ -113,5 +116,25 @@ describe('leçons', () => {
         Math.abs(equity(f.hero, f.villain, f.board) - f.equity),
         `${l.id} : ${f.claim}`,
       ).toBeLessThanOrEqual(f.tolerance ?? 0.01);
+  });
+});
+
+describe('catalogue des leçons', () => {
+  it('toutes les leçons annoncées existent, dans le bon ordre et avec le même titre', () => {
+    expect(LESSONS.map((l) => l.id)).toEqual([...LESSON_IDS]);
+    for (const l of LESSONS) expect(lessonTitle(l.id)).toBe(l.title);
+  });
+  it('le découpage en parties ne perd aucun bloc', () => {
+    for (const l of LESSONS) {
+      const steps = lessonSteps(l);
+      expect(steps.length, l.id).toBeGreaterThanOrEqual(1);
+      expect(steps.every((s) => s.title && s.blocks.length > 0)).toBe(true);
+      expect(steps.flatMap((s) => s.blocks)).toEqual(l.blocks.filter((b) => b.type !== 'title'));
+    }
+  });
+  it('le glossaire est trié, sans doublon', () => {
+    const terms = GLOSSARY.map((g) => g.term);
+    expect(new Set(terms).size).toBe(terms.length);
+    expect(terms).toEqual([...terms].sort((a, b) => a.localeCompare(b, 'fr')));
   });
 });

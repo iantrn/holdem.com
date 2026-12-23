@@ -28,13 +28,12 @@ import { ErrorNote, Page } from '../components/Page.tsx';
 import { useData } from '../hooks.ts';
 import { date, num, plural, t } from '../i18n.ts';
 import { CONCEPT_LABELS, KIND_LABELS, STREET_LABELS, VERDICT_LABELS } from '../labels.ts';
+import { drillPath } from '../paths.ts';
 import { href, navigate } from '../router.ts';
 import { Rush } from './Rush.tsx';
 import { Trainer } from './Trainer.tsx';
 
 export const today = (): number => dayNumber(now(), new Date().getTimezoneOffset());
-export const drillPath = (f: Partial<Filters>): string =>
-  `/exercices/serie?f=${encodeURIComponent(JSON.stringify(f))}`;
 
 /** Filtres lus dans l'adresse : toute valeur inattendue est ignorée. */
 export function parseFilters(source: string | null): Filters {

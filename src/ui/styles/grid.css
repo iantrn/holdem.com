@@ -1,0 +1,59 @@
+.grille {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 2px;
+  width: 100%;
+  max-width: 36rem;
+  container-type: inline-size;
+}
+.grille > * {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--creux);
+  color: var(--encre-douce);
+  font: 600 clamp(0.6rem, 2.5cqi, 0.9rem) / 1 var(--texte);
+}
+.grille-active > * {
+  cursor: pointer;
+}
+.grille-active > :hover,
+.grille-active > [aria-pressed='true']:not(.grille-peinture > *) {
+  box-shadow: inset 0 0 0 2px var(--encre);
+}
+.grille-active > :focus-visible {
+  z-index: 1;
+  outline-offset: 0;
+}
+.grille-peinture {
+  touch-action: none;
+  user-select: none;
+}
+.grille-legende {
+  list-style: none;
+  display: grid;
+  gap: var(--e2);
+}
+.grille-legende li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--e2);
+  align-items: baseline;
+}
+.pastille {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 3px;
+  background: var(--bleu);
+  align-self: center;
+}
+.pastille-pale {
+  background: var(--grille-pale);
+}
+.pastille-alerte {
+  background: var(--rouge-plein);
+}

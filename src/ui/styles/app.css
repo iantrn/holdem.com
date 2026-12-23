@@ -368,6 +368,17 @@ code {
   flex-basis: 100%;
 }
 
+.bloc-fort {
+  display: grid;
+  gap: var(--e3);
+  align-content: start;
+  justify-items: start;
+  padding: var(--e6) var(--e5);
+  border-radius: 14px;
+  background: linear-gradient(to top left, var(--table-bas) 50%, var(--table-haut) 50.1%);
+  color: #fff;
+}
+
 /* Question */
 .question-tete {
   display: grid;

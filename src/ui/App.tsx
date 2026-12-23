@@ -15,11 +15,13 @@ const screen = <T extends string>(
   name: T,
 ) => lazy(() => load().then((m) => ({ default: m[name] })));
 
+const Learn = screen(() => import('./screens/Learn.tsx'), 'Learn');
 const Exercises = screen(() => import('./screens/Exercises.tsx'), 'Exercises');
 
 /** Zones de l'application. L'ordre est celui de la navigation. */
 const AREAS: { path: string; label: string; screen: ComponentType<ScreenProps> }[] = [
   { path: '', label: t('Accueil'), screen: Home },
+  { path: 'apprendre', label: t('Apprendre'), screen: Learn },
   { path: 'exercices', label: t('Exercices'), screen: Exercises },
 ];
 /** Sur téléphone, la barre basse montre ces zones ; les autres sont dans « Plus ». */

@@ -1,0 +1,210 @@
+.lecons {
+  list-style: none;
+  border-top: 1px solid var(--trait);
+}
+.lecons li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.1rem minmax(0, 1fr) auto;
+  gap: var(--e1) var(--e4);
+  padding: var(--e3) 0;
+  border-bottom: 1px solid var(--trait);
+}
+.lecons li > div p {
+  color: var(--encre-douce);
+}
+.lecons h3 a {
+  color: var(--encre);
+  text-decoration: none;
+}
+.lecons h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.lecons li:hover h3 a {
+  color: var(--lien);
+  text-decoration: underline;
+}
+.lecon-marque {
+  width: 1.1rem;
+  height: 1.5rem;
+  margin-top: 0.05rem;
+  border-radius: 3px;
+  border: 2px solid var(--trait-fort);
+}
+[data-etat='encours'] .lecon-marque {
+  background: linear-gradient(to top left, var(--jaune) 50%, transparent 50.1%);
+}
+[data-etat='finie'] .lecon-marque {
+  background: var(--jaune);
+  border-color: var(--encre);
+}
+.lecon-etat {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  font-size: var(--t-petit);
+  color: var(--encre-douce);
+}
+.lecteur {
+  display: grid;
+  grid-template-columns: minmax(0, 46rem) minmax(11rem, 15rem);
+  gap: var(--e6);
+  align-items: start;
+}
+.etapes {
+  grid-column: 2;
+  position: sticky;
+  top: var(--e5);
+}
+.etapes ol {
+  list-style: none;
+  border-left: 2px solid var(--trait);
+}
+.etapes a {
+  display: block;
+  padding: 0.4rem var(--e4);
+  margin-left: -2px;
+  border-left: 6px solid transparent;
+  color: var(--encre-douce);
+  text-decoration: none;
+}
+.etapes a:hover {
+  color: var(--encre);
+  text-decoration: underline;
+}
+.etapes [aria-current] {
+  border-left-color: var(--jaune);
+  color: var(--encre);
+  font-weight: 700;
+}
+.lecture {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  gap: var(--e5);
+  min-width: 0;
+}
+.lecture > * {
+  min-width: 0;
+}
+.lecture-suite {
+  padding-top: var(--e3);
+}
+.puces {
+  display: grid;
+  gap: var(--e2);
+  padding-left: 1.2rem;
+  max-width: 68ch;
+}
+.puces li::marker {
+  color: var(--trait-fort);
+}
+.retenir strong:first-child {
+  display: block;
+  font-family: var(--titre);
+}
+.exemple {
+  display: grid;
+  gap: var(--e3);
+  margin: 0;
+}
+.exemple figcaption {
+  max-width: 68ch;
+}
+.exemple-cartes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e3) var(--e5);
+}
+.exemple-cartes > span {
+  display: grid;
+  gap: var(--e1);
+}
+.tableau-cadre {
+  overflow-x: auto;
+}
+.lecture table {
+  width: 100%;
+}
+.lecture th,
+.lecture td {
+  padding: var(--e2) var(--e3);
+  border-bottom: 1px solid var(--trait);
+  text-align: left;
+  vertical-align: top;
+}
+.lecture thead th {
+  border-bottom: 2px solid var(--encre);
+}
+.lecture tbody th {
+  font-weight: 400;
+}
+.controle {
+  display: grid;
+  gap: var(--e3);
+  padding: var(--e5);
+  border-radius: 10px;
+  background: var(--carton);
+}
+.controle h3 {
+  font: 700 var(--t-base) / 1.4 var(--texte);
+  letter-spacing: 0;
+}
+.controle-retour:focus {
+  outline: none;
+  box-shadow: none;
+}
+.glossaire {
+  display: grid;
+  gap: var(--e4);
+  margin: 0;
+  max-width: 68ch;
+}
+.glossaire dt {
+  font-weight: 700;
+}
+.glossaire dt span {
+  font-weight: 400;
+  color: var(--encre-douce);
+}
+.glossaire dd {
+  margin: 0;
+}
+
+@media (max-width: 60rem) {
+  .lecteur {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--e4);
+  }
+  .etapes,
+  .lecture {
+    grid-column: 1;
+    grid-row: auto;
+    position: static;
+  }
+  .etapes ol {
+    display: flex;
+    gap: 4px;
+    border: 0;
+  }
+  .etapes li {
+    flex: 1;
+  }
+  /* Sur téléphone, les parties deviennent une barre de progression. */
+  .etapes a {
+    margin: 0;
+    padding: 0;
+    height: 2.75rem;
+    border: 0;
+    border-top: 8px solid var(--trait);
+    font-size: 0;
+  }
+  .etapes [aria-current] {
+    border-top-color: var(--jaune);
+  }
+  .controle {
+    padding: var(--e4);
+  }
+}

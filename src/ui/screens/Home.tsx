@@ -15,7 +15,7 @@ export function Home() {
       title={t('Bonjour')}
       intro={t("Apprendre et pratiquer le Texas Hold'em No-Limit, seul, à votre rythme.")}
     >
-      <section className="bloc bloc-fort">
+      <section className="bloc-fort">
         <h2>{t('Défi du jour')}</h2>
         <p>{daily.title}</p>
         <a className="bouton bouton-jaune" href={href('/exercices/defi')}>

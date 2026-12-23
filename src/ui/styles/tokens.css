@@ -18,6 +18,8 @@
   --vert-pale: #dcf0e4;
   --lien: #2347a5;
   --sur-bleu: #ffffff;
+  --grille-pale: #a9c1f2;
+  --rouge-plein: #b81f36;
   --sur-bleu-doux: #d3def7;
 
   /* Couleurs de cartes, jeu à quatre couleurs. Constantes dans les deux thèmes : la carte reste blanche. */
@@ -68,6 +70,8 @@
   --vert: #74d3a0;
   --vert-pale: #1b4238;
   --lien: #a9c0ff;
+  --grille-pale: #35528f;
+  --rouge-plein: #a32a40;
   --table-haut: #26489f;
   --table-bas: #1d3a86;
 }
