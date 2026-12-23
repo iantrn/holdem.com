@@ -68,4 +68,4 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Un réglage de nom, de dessin ou de notes de range non enregistré se perd en quittant l'éditeur. Les notes, elles, sont gardées en brouillon jusqu'au rechargement.
 - Lecteurs d'écran : structure contrôlée par axe, aucun essai avec un lecteur réel. Tests dans Chromium uniquement.
 
-**Prochaine action** : aucune en cours. Les idées de réserve sont, dans l'ordre, 6 (dernières mains jouées), 12 (choisir sa place) et 21 (aide des raccourcis) : voir `docs/product/IDEAS.md`. La branche locale `features` n'est ni poussée ni publiée.
+**Prochaine action** : aucune en cours. Les idées de réserve sont, dans l'ordre, 6 (dernières mains jouées), 12 (choisir sa place) et 21 (aide des raccourcis) : voir `docs/product/IDEAS.md`. La branche `features` est poussée et le site publié depuis elle (GitHub Pages, `npm run deploy`).
