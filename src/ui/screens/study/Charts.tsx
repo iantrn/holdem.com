@@ -5,14 +5,19 @@ import {
   chartRanges,
   CHARTS,
   HEADS_UP_ASSUMPTIONS,
+  type Chart,
   type ChartSpot,
 } from '../../../strategy/charts.ts';
+import { getChartScores } from '../../../storage/repo.ts';
+import { currentScore } from '../../../training/chart-memory.ts';
 import { cellCombos, cellName } from '../../../strategy/ranges.ts';
 import { RangeGrid, RangeLegend, type RangeLayer } from '../../components/RangeGrid.tsx';
+import { useData } from '../../hooks.ts';
 import { plural, t } from '../../i18n.ts';
 import { BASIS_LABELS } from '../../labels.ts';
 import { drillPath } from '../../paths.ts';
 import { href, navigate } from '../../router.ts';
+import { ChartMemory, overlapText } from './ChartMemory.tsx';
 
 const SPOTS: Record<ChartSpot, string> = {
   ouverture: t('Personne n’a relancé'),
@@ -22,8 +27,14 @@ const SPOTS: Record<ChartSpot, string> = {
   'tete-a-tete': t('En tête-à-tête'),
 };
 
-export function Charts({ id }: { id: string | undefined }) {
+export function Charts({ id, memory }: { id: string | undefined; memory: boolean }) {
   const chart = chartById(id ?? '') ?? CHARTS[0];
+  return memory ? <ChartMemory key={chart.id} chart={chart} /> : <Reader chart={chart} />;
+}
+
+function Reader({ chart }: { chart: Chart }) {
+  const scores = useData('chartes', getChartScores);
+  const best = currentScore(scores.data, chart.id);
   const [cell, setCell] = useState<number>();
   const { raise, call } = chartRanges(chart);
   const layers: RangeLayer[] = [{ range: raise, tone: 'fort', label: chart.raiseLabel }];
@@ -63,7 +74,13 @@ export function Charts({ id }: { id: string | undefined }) {
               })}
         </p>
         <div className="actions">
-          <a className="bouton" href={href(`/etudier/ranges/nouvelle?charte=${chart.id}`)}>
+          <a className="bouton" href={href(`/etudier/chartes/${chart.id}/memoire`)}>
+            {t('Reconstituer de mémoire')}
+          </a>
+          <a
+            className="bouton bouton-clair"
+            href={href(`/etudier/ranges/nouvelle?charte=${chart.id}`)}
+          >
             {t('Modifier une copie')}
           </a>
           <a
@@ -75,6 +92,13 @@ export function Charts({ id }: { id: string | undefined }) {
             {t('S’exercer')}
           </a>
         </div>
+        {best && (
+          <p className="nature">
+            {t('Meilleure copie de mémoire : {x} de recouvrement.', {
+              x: overlapText(best.overlap),
+            })}
+          </p>
+        )}
       </div>
       <div className="etude-grille">
         <RangeGrid layers={layers} selected={cell} onSelect={setCell} label={chart.title} />

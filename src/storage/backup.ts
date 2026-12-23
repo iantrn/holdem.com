@@ -12,6 +12,8 @@ export const BACKUP_VERSION = 1;
 type Data = { [S in Exclude<(typeof STORES)[number], 'kv'>]: Schema[S]['value'][] } & {
   settings: unknown;
   rating: unknown;
+  /** Copies de chartes. Absentes des fichiers exportés avant leur ajout. */
+  chartes?: unknown;
 };
 export interface Backup {
   format: typeof BACKUP_FORMAT;
@@ -29,19 +31,31 @@ function withoutId<T extends { id?: number }>(row: T): T {
 
 export async function exportAll(now: Date): Promise<Backup> {
   const tx = (await db()).transaction([...STORES]);
-  const [settings, rating, lessons, attempts, reviews, hands, ranges, notes, sets, rushes] =
-    await Promise.all([
-      tx.objectStore('kv').get('settings'),
-      tx.objectStore('kv').get('rating'),
-      tx.objectStore('lessons').getAll(),
-      tx.objectStore('attempts').getAll(),
-      tx.objectStore('reviews').getAll(),
-      tx.objectStore('hands').getAll(),
-      tx.objectStore('ranges').getAll(),
-      tx.objectStore('notes').getAll(),
-      tx.objectStore('sets').getAll(),
-      tx.objectStore('rushes').getAll(),
-    ]);
+  const [
+    settings,
+    rating,
+    chartes,
+    lessons,
+    attempts,
+    reviews,
+    hands,
+    ranges,
+    notes,
+    sets,
+    rushes,
+  ] = await Promise.all([
+    tx.objectStore('kv').get('settings'),
+    tx.objectStore('kv').get('rating'),
+    tx.objectStore('kv').get('chartes'),
+    tx.objectStore('lessons').getAll(),
+    tx.objectStore('attempts').getAll(),
+    tx.objectStore('reviews').getAll(),
+    tx.objectStore('hands').getAll(),
+    tx.objectStore('ranges').getAll(),
+    tx.objectStore('notes').getAll(),
+    tx.objectStore('sets').getAll(),
+    tx.objectStore('rushes').getAll(),
+  ]);
   await tx.done;
   return {
     format: BACKUP_FORMAT,
@@ -50,6 +64,7 @@ export async function exportAll(now: Date): Promise<Backup> {
     data: {
       settings,
       rating,
+      chartes,
       lessons,
       attempts: attempts.map(withoutId),
       reviews,
@@ -182,6 +197,14 @@ export function parseBackup(source: string): Data {
       : undefined;
   if (s !== undefined && !settings) throw new BackupError('Les réglages sont invalides.');
   if (r !== undefined && !rating) throw new BackupError('La cote est invalide.');
+  const c = d.chartes;
+  const chartScore = (x: unknown) =>
+    isRow(x) && between(x.overlap, 0, 1) && time(x.at) && between(x.version, 1, 1e6);
+  if (
+    c !== undefined &&
+    !(isRow(c) && listOf(Object.keys(c), (k) => text(k)) && listOf(Object.values(c), chartScore))
+  )
+    throw new BackupError('Les copies de chartes sont invalides.');
   const data = d as unknown as Data;
   const byDate = (a: { at: number }, b: { at: number }) => a.at - b.at;
   return {
@@ -205,6 +228,7 @@ export async function importAll(source: string): Promise<void> {
     const kv = tx.objectStore('kv');
     if (data.settings) await kv.put(data.settings, 'settings');
     if (data.rating) await kv.put(data.rating, 'rating');
+    if (data.chartes) await kv.put(data.chartes, 'chartes');
     for (const store of STORES)
       if (store !== 'kv') for (const row of data[store]) await tx.objectStore(store).put(row);
     await tx.done;

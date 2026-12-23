@@ -53,3 +53,45 @@ test('la charte s’explore case par case et se copie', async ({ page }) => {
   await page.getByRole('link', { name: 'Modifier une copie' }).click();
   await expect(page.getByLabel('Nom')).toHaveValue('Ouvrir depuis BTN');
 });
+
+test('reconstituer une charte de mémoire, à la souris puis au clavier', async ({ page }) => {
+  await page.goto('/#/etudier/chartes/bb-face-co');
+  await page.getByRole('link', { name: 'Reconstituer de mémoire' }).click();
+  const grid = page.locator('.grille');
+  const cell = (name: string) => grid.getByRole('button', { name: new RegExp(`^${name}\\s`) });
+  await expect(page.getByRole('button', { name: 'Vérifier' })).toBeDisabled();
+  // Un trait : AA, AKs et AQs en sur-relance.
+  await cell('AA').hover();
+  await page.mouse.down();
+  await cell('AKs').hover();
+  await cell('AQs').hover();
+  await page.mouse.up();
+  await expect(page.getByText('3 cases peintes sur 169')).toBeVisible();
+  // L'autre pinceau change l'action d'une case déjà peinte, il ne l'efface pas.
+  await page.getByRole('radio', { name: 'Suivre' }).check();
+  await cell('AQs').click();
+  await cell('72o').click();
+  await expect(cell('AQs')).toHaveAccessibleName(/Suivre/);
+  await expect(page.getByText('4 cases peintes sur 169')).toBeVisible();
+  // Clavier : la case au-dessus de 72o, soit 73o.
+  await cell('72o').press('ArrowUp');
+  await page.keyboard.press('Space');
+  await expect(page.getByText('5 cases peintes sur 169')).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(page.getByText('4 cases peintes sur 169')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Vérifier' }).click();
+  await expect(page.getByRole('heading', { name: /^Recouvrement/ })).toBeFocused();
+  await expect(page.locator('.donnees')).toContainText('Justes10');
+  await expect(page.locator('.donnees')).toContainText('En trop12');
+  await expect(page.locator('.donnees')).toContainText('Mauvaise action4');
+  await cell('AQs').click();
+  await expect(
+    page.getByText('AQs : la charte dit « sur-relancer », vous avez peint « suivre ».'),
+  ).toBeVisible();
+  await expect(page.getByText(/La charte, elle, est heuristique/)).toBeVisible();
+
+  await page.getByRole('link', { name: 'Voir la charte' }).click();
+  await page.reload();
+  await expect(page.getByText(/Meilleure copie de mémoire/)).toBeVisible();
+});

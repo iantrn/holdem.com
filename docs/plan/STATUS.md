@@ -15,6 +15,7 @@
 | S1 | Validé : solveur postflop à deux joueurs, écran « Solveur », outil en ligne de commande |
 | F1 | Validé : bilan de fin de main à la table, mêmes verdicts que la revue |
 | F2 | Validé : séances de 10 questions, bilan, « Refaire les erreurs », aussi après un Rush |
+| F3 | Validé : charte de mémoire, quatre cas, recouvrement en combinaisons, meilleure copie gardée et exportée |
 
 ## Dernières vérifications
 
@@ -61,4 +62,4 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Un réglage de nom, de dessin ou de notes de range non enregistré se perd en quittant l'éditeur. Les notes, elles, sont gardées en brouillon jusqu'au rechargement.
 - Lecteurs d'écran : structure contrôlée par axe, aucun essai avec un lecteur réel. Tests dans Chromium uniquement.
 
-**Prochaine action** : F3, charte de mémoire (`ROADMAP.md`, « Nouvelles fonctionnalités »).
+**Prochaine action** : F4, sens des erreurs (`ROADMAP.md`, « Nouvelles fonctionnalités »).

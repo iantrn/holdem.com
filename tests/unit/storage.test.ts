@@ -3,7 +3,13 @@ import { IDBFactory } from 'fake-indexeddb';
 import { openDB } from 'idb';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { HandRecord } from '../../src/domain/record.ts';
-import { eraseAll, exportAll, importAll, parseBackup } from '../../src/storage/backup.ts';
+import {
+  eraseAll,
+  exportAll,
+  importAll,
+  parseBackup,
+  type Backup,
+} from '../../src/storage/backup.ts';
 import { closeDb, DB_NAME, DEFAULT_SETTINGS } from '../../src/storage/db.ts';
 import {
   addRush,
@@ -11,6 +17,7 @@ import {
   allTags,
   countItems,
   dueReviews,
+  getChartScores,
   getRating,
   getItem,
   getSettings,
@@ -18,6 +25,7 @@ import {
   putItem,
   recentAttempts,
   recordAttempt,
+  saveChartScore,
   saveHand,
   saveSettings,
   searchItems,
@@ -123,6 +131,19 @@ describe('progression et réglages', () => {
   });
 });
 
+describe('copies de chartes', () => {
+  it('garde la meilleure copie de chaque charte', async () => {
+    await saveChartScore('ouverture-utg', 0.6, 1);
+    await saveChartScore('ouverture-utg', 0.9, 2);
+    await saveChartScore('ouverture-utg', 0.7, 3);
+    await saveChartScore('ouverture-hj', 0.2, 4);
+    expect(await getChartScores()).toMatchObject({
+      'ouverture-utg': { overlap: 0.9, at: 2 },
+      'ouverture-hj': { overlap: 0.2, at: 4 },
+    });
+  });
+});
+
 describe('bibliothèque', () => {
   it('cherche sans tenir compte des accents, filtre par étiquette et pagine', async () => {
     for (let i = 0; i < 70; i++) await saveHand(hand(i), i);
@@ -163,7 +184,18 @@ describe('export, import et suppression', () => {
     await putItem('sets', { ...common, id: 's', name: 'S', filters: NO_FILTERS });
     await addRush({ at: 3, correct: 4, answered: 6 });
     await saveSettings({ deck: 'deux' });
+    await saveChartScore('ouverture-utg', 0.75, 4);
   };
+
+  it('lit un export fait avant les copies de chartes, et refuse une copie invalide', async () => {
+    await fill();
+    const old = JSON.parse(JSON.stringify(await exportAll(new Date(0)))) as Backup;
+    old.data.chartes = { 'ouverture-utg': { overlap: 2, at: 1, version: 1 } };
+    await expect(importAll(JSON.stringify(old))).rejects.toThrow(/chartes/);
+    delete old.data.chartes;
+    await importAll(JSON.stringify(old));
+    expect(await getChartScores()).toEqual({});
+  });
 
   it('un export puis un import redonnent exactement les mêmes données', async () => {
     await fill();

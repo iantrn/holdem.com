@@ -783,6 +783,9 @@ figcaption {
 .correction h3 {
   font: 600 var(--t-titre) / 1.25 var(--titre);
 }
+.actions > p {
+  align-self: center;
+}
 .serie-score {
   display: flex;
   flex-wrap: wrap;

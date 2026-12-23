@@ -13,6 +13,8 @@ interface Props {
   layers: RangeLayer[];
   /** Rend la grille modifiable : la case prend l'état voulu. */
   onPaint?: (cell: number, on: boolean) => void;
+  /** Avec plusieurs pinceaux : vrai si la case porte déjà celui qui est choisi. */
+  isOn?: (cell: number) => boolean;
   /** Case mise en avant et sélection en lecture. */
   selected?: number;
   onSelect?: (cell: number) => void;
@@ -27,6 +29,8 @@ const COLORS = {
   pale: ['var(--grille-pale)', 'var(--encre)'],
   alerte: ['var(--rouge-plein)', '#fff'],
   neutre: ['var(--grille-neutre)', 'var(--encre)'],
+  /** Case vide cernée : ce qui manque. */
+  manque: ['var(--grille-vide)', 'var(--encre)'],
   mise1: ['var(--mise-1)', 'var(--sur-mise-1)'],
   mise2: ['var(--mise-2)', 'var(--sur-mise-2)'],
   mise3: ['var(--mise-3)', 'var(--sur-mise-3)'],
@@ -49,6 +53,7 @@ function cellStyle(layers: RangeLayer[], cell: number) {
   if (!stops.length) return undefined;
   if (at < 1) stops.push(`transparent ${at * 100}% 100%`);
   return {
+    border: middle === 'manque' ? '2px solid var(--lien)' : undefined,
     background: `linear-gradient(to right, ${stops.join(', ')})`,
     color: middle ? COLORS[middle][1] : 'var(--encre)',
     // Un halo du même fond garde le nom lisible quand une autre couleur passe dessous.
@@ -64,14 +69,22 @@ const describe = (layers: RangeLayer[], cell: number): string => {
 };
 
 /** Grille 13 × 13 : paires sur la diagonale, assorties au-dessus, dépareillées en dessous. */
-export function RangeGrid({ layers, onPaint, selected, onSelect, describeCell, label }: Props) {
+export function RangeGrid({
+  layers,
+  onPaint,
+  isOn,
+  selected,
+  onSelect,
+  describeCell,
+  label,
+}: Props) {
   const textOf = (c: number) => describeCell?.(c) ?? describe(layers, c);
   const interactive = Boolean(onPaint ?? onSelect);
   const [focus, setFocus] = useState(0);
   const grid = useRef<HTMLDivElement>(null);
   const painting = useRef<boolean | null>(null);
   const cells = useMemo(() => Array.from({ length: CELLS }, (_, i) => i), []);
-  const inRange = (cell: number) => layers.some((l) => l.range[cell] > 0);
+  const inRange = isOn ?? ((cell: number) => layers.some((l) => l.range[cell] > 0));
 
   if (!interactive)
     return (

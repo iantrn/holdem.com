@@ -41,7 +41,7 @@ Un critère par jalon, contrôlé par des tests : voir la colonne « Contrôle �
 ## Données et vie privée
 
 - Tout reste dans le navigateur (IndexedDB). Aucun compte, aucun serveur, aucune requête externe, aucune mesure d'audience. Une politique CSP `connect-src 'self'` l'impose dans la version construite.
-- Données conservées : réglages, progression des leçons, réponses aux exercices, mains enregistrées, ranges, notes, séries.
+- Données conservées : réglages, progression des leçons, réponses aux exercices, meilleure copie de chaque charte, mains enregistrées, ranges, notes, séries.
 - Export et import dans un fichier JSON versionné. Suppression totale depuis les paramètres.
 - Aucun tapis, gain ou perte n'est cumulé d'une main à l'autre.
 

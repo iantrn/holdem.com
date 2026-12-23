@@ -11,6 +11,7 @@ const ROUTES = [
   '/analyser/exemple/valeur-trois-rues',
   '/etudier',
   '/etudier/chartes',
+  '/etudier/chartes/bb-face-co/memoire',
   '/etudier/ranges/nouvelle',
   '/etudier/equite',
   '/etudier/solveur',

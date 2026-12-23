@@ -3,13 +3,7 @@ import { evaluate, categoryOf } from '../domain/evaluator.ts';
 import { positionOf, type Hole, type Position } from '../domain/hand.ts';
 import { pick, rngFrom, shuffle, type Rng } from '../domain/rng.ts';
 import type { Verdict } from '../domain/scenario.ts';
-import {
-  CHART_ASSUMPTIONS,
-  chartRanges,
-  facingOpenChart,
-  openingChart,
-  type Chart,
-} from '../strategy/charts.ts';
+import { CHART_ASSUMPTIONS, facingOpenChart, openingChart } from '../strategy/charts.ts';
 import { PUSH_FOLD, PUSH_FOLD_GAME } from '../strategy/pushfold.ts';
 import {
   cellCombos,
@@ -20,6 +14,7 @@ import {
   emptyRange,
 } from '../strategy/ranges.ts';
 import { describeHand, improvingCards, madeRank } from '../strategy/strength.ts';
+import { chartMove, type ChartMove as Move } from './chart-memory.ts';
 import type { Choice, GeneratedKind, Question } from './question.ts';
 
 const DECK = Array.from({ length: 52 }, (_, i) => i);
@@ -251,14 +246,6 @@ function combos(rng: Rng): Draft {
       basis: 'exact',
     };
   }
-}
-
-type Move = 'raise' | 'call' | 'fold';
-
-/** Action de la charte pour une case. */
-export function chartMove(chart: Chart, cell: number): Move {
-  const { raise, call } = chartRanges(chart);
-  return raise[cell] ? 'raise' : call[cell] ? 'call' : 'fold';
 }
 
 const neighbours = (cell: number): number[] => {

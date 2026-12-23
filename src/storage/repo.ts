@@ -1,4 +1,6 @@
 import type { HandRecord } from '../domain/record.ts';
+import { CHART_VERSION } from '../strategy/charts.ts';
+import { currentScore, type ChartScores } from '../training/chart-memory.ts';
 import { SCORES, type Question } from '../training/question.ts';
 import { START_RATING, updateRating, type Rating } from '../training/rating.ts';
 import { reviewAfter, type ReviewCard } from '../training/srs.ts';
@@ -231,6 +233,19 @@ export async function addRush(run: RushRun): Promise<void> {
 }
 export async function allRushes(): Promise<RushRun[]> {
   return (await db()).getAllFromIndex('rushes', 'at');
+}
+
+/** Meilleure copie de mémoire de chaque charte. */
+export async function getChartScores(): Promise<ChartScores> {
+  return ((await (await db()).get('kv', 'chartes')) as ChartScores | undefined) ?? {};
+}
+export async function saveChartScore(id: string, overlap: number, at: number): Promise<void> {
+  const tx = (await db()).transaction('kv', 'readwrite');
+  const scores = ((await tx.store.get('chartes')) as ChartScores | undefined) ?? {};
+  if ((currentScore(scores, id)?.overlap ?? -1) < overlap)
+    await tx.store.put({ ...scores, [id]: { overlap, at, version: CHART_VERSION } }, 'chartes');
+  await tx.done;
+  notifyChange();
 }
 
 /** Petites données d'interface sans index : partie en cours, derniers réglages de table. */

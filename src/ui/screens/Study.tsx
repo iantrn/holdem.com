@@ -24,7 +24,9 @@ const TOOLS: {
     path: 'chartes',
     title: t('Chartes préflop'),
     intro: t('Quelles mains ouvrir, relancer ou suivre, selon la position et l’action'),
-    render: ({ location }) => <Charts id={location.segments[2]} />,
+    render: ({ location }) => (
+      <Charts id={location.segments[2]} memory={location.segments[3] === 'memoire'} />
+    ),
   },
   {
     path: 'ranges',

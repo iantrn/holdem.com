@@ -60,7 +60,7 @@ export interface RushRun {
 export type StoredHand = HandRecord & { updatedAt: number };
 
 export interface Schema extends DBSchema {
-  kv: { key: 'settings' | 'rating' | InterfaceKey; value: unknown };
+  kv: { key: 'settings' | 'rating' | 'chartes' | InterfaceKey; value: unknown };
   lessons: { key: string; value: LessonProgress; indexes: { updatedAt: number } };
   attempts: { key: number; value: Attempt; indexes: { at: number; questionId: string } };
   reviews: { key: string; value: ReviewCard; indexes: { due: number } };

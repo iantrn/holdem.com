@@ -64,6 +64,10 @@
 .pastille-neutre {
   background: var(--grille-neutre);
 }
+.pastille-manque {
+  background: none;
+  border: 2px solid var(--lien);
+}
 .pastille-mise1 {
   background: var(--mise-1);
 }
