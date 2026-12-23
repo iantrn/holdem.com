@@ -41,6 +41,15 @@
 .avis[data-verdict='mistake'] h2 svg {
   color: var(--rouge);
 }
+.bilan > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.bilan > li > p {
+  grid-column: 1 / -1;
+  color: var(--encre-douce);
+  font-size: var(--t-petit);
+}
 .table-reglages {
   display: grid;
   grid-template-columns: minmax(18rem, 1fr) minmax(0, 2fr);

@@ -10,18 +10,19 @@ import {
 } from '../../../domain/hand.ts';
 import { fromConfig, replay, type HandSetup } from '../../../domain/record.ts';
 import type { Verdict } from '../../../domain/scenario.ts';
-import { judge } from '../../../strategy/review.ts';
+import { adviceSeed, judge } from '../../../strategy/review.ts';
 import { newId, saveHand } from '../../../storage/repo.ts';
 import { now } from '../../clock.ts';
 import { ActionBar } from '../../components/ActionBar.tsx';
 import { AdvicePanel, LINE_LABELS } from '../../components/AdvicePanel.tsx';
+import { EndReview } from './EndReview.tsx';
 import { Outcome, winnersOf } from '../../components/Outcome.tsx';
 import { ErrorNote, Page } from '../../components/Page.tsx';
 import { VerdictIcon } from '../../components/Verdict.tsx';
 import { ActionLog, actionText, PokerTable } from '../../components/PokerTable.tsx';
 import { compute } from '../../compute.ts';
 import { useAsync, useKeys } from '../../hooks.ts';
-import { num, t } from '../../i18n.ts';
+import { nbsp, num, t } from '../../i18n.ts';
 import { BASIS_LABELS, VERDICT_LABELS } from '../../labels.ts';
 import { href, navigate } from '../../router.ts';
 import { movedOn, type Game } from './game.ts';
@@ -139,7 +140,7 @@ export function Table({
     asked.current = compute('advice', {
       setup: masked(state),
       actions,
-      seed: `${seed} ${step}`,
+      seed: adviceSeed(step),
     });
     return asked.current;
   });
@@ -322,14 +323,15 @@ export function Table({
                 {LINE_LABELS[feedback.action.type]}
                 {'\u00a0:'} {VERDICT_LABELS[feedback.verdict].toLowerCase()}
               </h2>
-              <p>{feedback.why}</p>
-              {feedback.sizing && <p>{feedback.sizing}</p>}
+              <p>{nbsp(feedback.why)}</p>
+              {feedback.sizing && <p>{nbsp(feedback.sizing)}</p>}
               <p className="nature">
                 <strong>{BASIS_LABELS[feedback.advice.basis].name}.</strong>{' '}
                 {equityNote(feedback.advice)}
               </p>
             </section>
           )}
+          {done && <EndReview game={game} actions={actions} state={state} />}
           {guided && myTurn && (
             <section>
               <button

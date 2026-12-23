@@ -8,7 +8,7 @@ import { cardsToString } from '../../src/domain/cards.ts';
 import { advise } from '../../src/strategy/advice.ts';
 import { opponentRange } from '../../src/strategy/opponents.ts';
 import { cellIndex, rangeShare } from '../../src/strategy/ranges.ts';
-import { reviewHand } from '../../src/strategy/review.ts';
+import { adviceSeed, judge, reviewHand, summarize } from '../../src/strategy/review.ts';
 
 const setup = (hero: number, hole: string, board = '', stacks = 100, seats = 6): HandSetup => ({
   button: 0,
@@ -173,5 +173,32 @@ describe('cohérence avec les exercices écrits à la main', () => {
         ).toBe(false);
       if (l.verdict === 'mistake') expect(verdicts, `${l.type} : ${l.why}`).not.toContain('best');
     }
+  });
+});
+
+describe('bilan de fin de main', () => {
+  const s = {
+    ...setup(2, 'Qs7s', 'Js8s2dKhQd'),
+    holes: [null, null, 'Qs7s', null, null, 'AhKd'],
+  };
+  const actions = parseLine(s, 'f f r2.5 f f c / x b3 c / x b8 c / x b20 f');
+  const review = reviewHand({ setup: s, actions, hero: 2 });
+
+  it('donne le même verdict que l’avis pendant la main, cartes adverses inconnues', () => {
+    const states = replay(s, actions);
+    expect(review.decisions.length).toBeGreaterThan(4);
+    for (const d of review.decisions) {
+      const seen = viewFor(states[d.index], 2);
+      const live = judge(seen, d.played, advise(seen, { seed: adviceSeed(d.index) }));
+      expect(live).toEqual({ verdict: d.verdict, why: d.why, sizing: d.sizing });
+    }
+  });
+
+  it('résume une partie des décisions sans compter les autres', () => {
+    expect(summarize(review.decisions)).toEqual({ counts: review.counts, toWork: review.toWork });
+    const last = review.decisions.slice(-1);
+    const { counts } = summarize(last);
+    expect(counts.best + counts.ok + counts.mistake).toBe(1);
+    expect(summarize([])).toEqual({ counts: { best: 0, ok: 0, mistake: 0 }, toWork: [] });
   });
 });

@@ -13,6 +13,7 @@
 | M8 | Validé : entraînement adaptatif, axe en clair et en sombre, parcours au clavier seul, hors ligne, budgets mesurés, installation neuve depuis le README, deux relectures critiques traitées |
 | R1 | Validé : refonte visuelle de tous les écrans, thème sombre par défaut (`docs/design/DIRECTION.md`, captures avant et après, ADR 0009) |
 | S1 | Validé : solveur postflop à deux joueurs, écran « Solveur », outil en ligne de commande |
+| F1 | Validé : bilan de fin de main à la table, mêmes verdicts que la revue |
 
 ## Dernières vérifications
 
@@ -59,4 +60,4 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Un réglage de nom, de dessin ou de notes de range non enregistré se perd en quittant l'éditeur. Les notes, elles, sont gardées en brouillon jusqu'au rechargement.
 - Lecteurs d'écran : structure contrôlée par axe, aucun essai avec un lecteur réel. Tests dans Chromium uniquement.
 
-**Prochaine action** : utiliser l'application, puis choisir dans « Après la version 1 » de `ROADMAP.md`.
+**Prochaine action** : F2, séances de 10 questions (`ROADMAP.md`, « Nouvelles fonctionnalités »).

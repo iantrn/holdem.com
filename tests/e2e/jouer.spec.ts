@@ -56,3 +56,48 @@ test('le mode défi ne montre aucune aide', async ({ page }) => {
   await page.getByRole('button', { name: 'Abandonner la main' }).click();
   await expect(page.getByRole('button', { name: 'Distribuer une main' })).toBeVisible();
 });
+
+test('en défi, le bilan arrive à la fin et dit la même chose que la revue', async ({ page }) => {
+  await page.goto('/#/jouer');
+  await page.locator('select').first().selectOption('2');
+  await page.getByLabel('Adversaires rapides').check();
+  await page.getByLabel(/^Défi/).check();
+  await page.getByRole('button', { name: 'Distribuer une main' }).click();
+  const title = page.getByRole('heading', { name: 'Vos décisions' });
+  const outcome = page.locator('.resultat');
+  // Une main sans décision (tout le monde se couche) n'a rien à comparer : on en joue une autre.
+  for (let hand = 0; hand < 5; hand++) {
+    if (await outcome.isHidden()) {
+      await expect(title).toBeHidden();
+      await expect(page.locator('.avis')).toBeHidden();
+    }
+    await finish(page);
+    await expect(title).toBeVisible();
+    await expect(page.getByText('Relecture en cours…')).toBeHidden();
+    if (await page.locator('.bilan').count()) break;
+    await page.getByRole('button', { name: 'Main suivante' }).click();
+    await expect(outcome).toBeHidden();
+  }
+  const verdicts = (list: string) =>
+    page
+      .locator(`${list} > li`)
+      .evaluateAll((items) => items.map((li) => (li as HTMLElement).dataset.verdict));
+  const atTable = await verdicts('.bilan');
+  expect(atTable.length).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Enregistrer et relire' }).click();
+  await expect(page.locator('.decisions > li').first()).toBeVisible();
+  expect(await verdicts('.decisions')).toEqual(atTable);
+});
+
+test('une situation reprise ne juge que les décisions prises à la table', async ({ page }) => {
+  await page.goto('/#/jouer?spot=tirage-couleur-max-flop');
+  await page.getByLabel(/^Défi/).check();
+  await page.getByRole('button', { name: 'Commencer' }).click();
+  await page.getByRole('button', { name: /Se coucher/ }).click();
+  await expect(page.locator('.resultat')).toBeVisible();
+  // Le héros a aussi agi avant le flop, dans la situation donnée.
+  await expect(page.locator('.bilan > li')).toHaveCount(1);
+  await expect(page.locator('.bilan > li')).toContainText('Flop : Vous vous couchez');
+  await expect(page.locator('.bilan > li p')).not.toBeEmpty();
+  await expect(page.getByText('À travailler :')).toBeVisible();
+});

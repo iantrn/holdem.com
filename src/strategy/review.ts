@@ -26,6 +26,9 @@ export interface Review {
   toWork: Concept[];
 }
 
+/** Graine du conseil pour une décision : l'avis guidé, le bilan et la revue tirent les mêmes cartes. */
+export const adviceSeed = (index: number): string => `revue-${REVIEW_VERSION}-${index}`;
+
 /**
  * Juge une action d'après le conseil donné au même moment. Sert à la revue et au jeu guidé, pour que
  * les deux disent toujours la même chose. La taille compte : une mise démesurée n'est pas recommandée.
@@ -96,10 +99,15 @@ export function reviewHand(record: Pick<HandRecord, 'setup' | 'actions' | 'hero'
   actions.forEach((played, index) => {
     const state = states[index];
     if (state.toAct !== hero) return;
-    const advice = advise(state, { seed: `revue-${REVIEW_VERSION}-${index}`, samples: undefined });
+    const advice = advise(state, { seed: adviceSeed(index) });
     const verdict = judge(state, played, advice);
     if (verdict) decisions.push({ index, street: state.street, played, ...verdict, advice });
   });
+  return { version: REVIEW_VERSION, decisions, ...summarize(decisions) };
+}
+
+/** Décompte des verdicts et thèmes à travailler. */
+export function summarize(decisions: readonly DecisionReview[]): Pick<Review, 'counts' | 'toWork'> {
   const counts = { best: 0, ok: 0, mistake: 0 };
   const themes = new Map<Concept, number>();
   for (const d of decisions) {
@@ -108,8 +116,6 @@ export function reviewHand(record: Pick<HandRecord, 'setup' | 'actions' | 'hero'
       for (const c of d.advice.concepts) themes.set(c, (themes.get(c) ?? 0) + 1);
   }
   return {
-    version: REVIEW_VERSION,
-    decisions,
     counts,
     toWork: [...themes].sort((a, b) => b[1] - a[1]).map(([c]) => c),
   };

@@ -7,6 +7,7 @@ import type { DecisionReview, Review } from '../../strategy/review.ts';
 import { deleteItem, newId, patchItem, saveHand } from '../../storage/repo.ts';
 import { now } from '../clock.ts';
 import { AdvicePanel } from '../components/AdvicePanel.tsx';
+import { DecisionCounts, ToWork } from '../components/Decisions.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { Outcome, winnersOf } from '../components/Outcome.tsx';
 import { ErrorNote } from '../components/Page.tsx';
@@ -16,10 +17,8 @@ import { VerdictMark } from '../components/Verdict.tsx';
 import { compute } from '../compute.ts';
 import { download, fileName } from '../download.ts';
 import { useAsync, useDraft, useKeys } from '../hooks.ts';
-import { plural, t } from '../i18n.ts';
-import { CONCEPT_LABELS, STREET_LABELS, VERDICT_LABELS } from '../labels.ts';
-import { lessonTitle } from '../../content/titles.ts';
-import { CONCEPT_LESSON } from '../../content/concepts.ts';
+import { t } from '../i18n.ts';
+import { STREET_LABELS, VERDICT_LABELS } from '../labels.ts';
 import { solverPath } from '../paths.ts';
 import { href, navigate } from '../router.ts';
 
@@ -215,14 +214,8 @@ function Summary({
       ) : (
         <>
           <p>
-            {plural(review.decisions.length, '{n} décision relue', '{n} décisions relues')}
-            {'\u00a0:'}{' '}
-            {[
-              plural(review.counts.best, '{n} recommandée', '{n} recommandées'),
-              plural(review.counts.ok, '{n} acceptable', '{n} acceptables'),
-              t('{n} à revoir', { n: review.counts.mistake }),
-            ].join(', ')}
-            . {t('Le résultat du coup n’entre pas dans ce jugement.')}
+            <DecisionCounts counts={review.counts} />{' '}
+            {t('Le résultat du coup n’entre pas dans ce jugement.')}
           </p>
           <ol className="liste decisions">
             {review.decisions.map((d) => (
@@ -241,19 +234,7 @@ function Summary({
               </li>
             ))}
           </ol>
-          {review.toWork.length > 0 && (
-            <p>
-              {t('À travailler :')}{' '}
-              {review.toWork.map((c, i) => (
-                <span key={c}>
-                  {i > 0 && ', '}
-                  <a href={href(`/apprendre/${CONCEPT_LESSON[c]}`)}>
-                    {CONCEPT_LABELS[c]} ({lessonTitle(CONCEPT_LESSON[c])})
-                  </a>
-                </span>
-              ))}
-            </p>
-          )}
+          <ToWork concepts={review.toWork} />
         </>
       )}
     </section>
