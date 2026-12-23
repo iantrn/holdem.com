@@ -12,6 +12,7 @@ import {
   questionById,
   rushQuestion,
 } from '../../src/training/bank.ts';
+import { missing } from '../../src/training/best-hand.ts';
 import { GENERATED_KINDS, generateQuestion } from '../../src/training/generators.ts';
 import { expectedScore, START_RATING, updateRating } from '../../src/training/rating.ts';
 import { reviewAfter } from '../../src/training/srs.ts';
@@ -58,6 +59,51 @@ describe('questions générées', () => {
       const right = q.choices.findIndex((c) => c.verdict === 'best');
       expect(right - 1).toBe(Math.sign(v[0] - v[1]));
     }
+  });
+
+  it('meilleure main : même réponse qu’une énumération de toutes les mains de deux cartes', () => {
+    const names = 'Carte haute,Paire,Deux paires,Brelan,Quinte,Couleur,Full,Carré,Quinte flush';
+    const answers = new Set<number>();
+    for (let i = 0; i < 150; i++) {
+      const q = generateQuestion('meilleure-main', `m${i}`);
+      const board = parseCards(q.board!);
+      expect([3, 4, 5]).toContain(board.length);
+      let best = 0;
+      const possible = new Set<number>();
+      for (let a = 0; a < 52; a++)
+        for (let b = 0; b < a; b++) {
+          if (board.includes(a) || board.includes(b)) continue;
+          const value = evaluate([a, b, ...board]);
+          best = Math.max(best, value);
+          possible.add(value >> 20);
+        }
+      expect(q.choices).toHaveLength(4);
+      for (const c of q.choices) {
+        const category = names.split(',').indexOf(c.label);
+        expect(c.verdict === 'best', `${q.board} ${c.label}`).toBe(category === best >> 20);
+        expect(c.why.startsWith('Possible'), `${q.board} ${c.label}`).toBe(possible.has(category));
+        // L'exemple cité donne bien la catégorie, et la meilleure valeur pour la bonne réponse.
+        const cited = /avec (\S+) (\S+),/.exec(c.why);
+        if (!cited) continue;
+        const hole = cited.slice(1).map((x) => x[0] + 'shdc'['♠♥♦♣'.indexOf(x[1])]);
+        const value = evaluate(parseCards(hole.join('') + q.board!));
+        expect(value >> 20).toBe(category);
+        if (c.verdict === 'best') expect(value).toBe(best);
+      }
+      answers.add(best >> 20);
+    }
+    expect([...answers].sort()).toEqual([3, 4, 5, 7, 8]);
+  });
+
+  it('meilleure main : dit ce qui manque au tableau, as bas compris', () => {
+    const why = (category: number, board: string) => missing(category, parseCards(board));
+    expect(why(4, 'As2h3d')).toBeNull();
+    expect(why(4, 'KsAh2d')).toMatch(/suite de cinq/);
+    expect(why(8, 'As9s2sKh')).toMatch(/trop éloignées/);
+    expect(why(8, 'As9s2hKh')).toMatch(/trois cartes de la même couleur/);
+    expect(why(5, 'As9s2s')).toBeNull();
+    expect(why(7, 'As9s2s')).toMatch(/une paire/);
+    expect(why(7, 'As9s9h')).toBeNull();
   });
 
   it('outs : compte indépendant des cartes qui donnent quinte, couleur ou quinte flush', () => {

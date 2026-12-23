@@ -14,6 +14,7 @@ import {
   emptyRange,
 } from '../strategy/ranges.ts';
 import { describeHand, improvingCards, madeRank } from '../strategy/strength.ts';
+import { bestCategory, cardsText, missing, reachable } from './best-hand.ts';
 import { chartMove, type ChartMove as Move } from './chart-memory.ts';
 import type { Choice, GeneratedKind, Question } from './question.ts';
 
@@ -195,6 +196,64 @@ function showdown(rng: Rng): Draft {
       })),
       explanation: sentence,
       lessons: ['classement-des-mains'],
+      basis: 'exact',
+    };
+  }
+}
+
+const CATEGORY_LABELS = [
+  'Carte haute',
+  'Paire',
+  'Deux paires',
+  'Brelan',
+  'Quinte',
+  'Couleur',
+  'Full',
+  'Carré',
+  'Quinte flush',
+];
+
+function bestHand(rng: Rng): Draft {
+  // Tirer d'abord la réponse : au hasard, le brelan et le carré sortiraient presque toujours.
+  const target = pick([3, 4, 4, 5, 5, 7, 7, 8], rng);
+  for (;;) {
+    const board = shuffle(DECK, rng).slice(0, pick([3, 4, 5, 5], rng));
+    if (bestCategory(board) !== target) continue;
+    // Un tableau qui fait déjà une quinte ou mieux ne demande plus rien aux deux cartes.
+    if (board.length === 5 && categoryOf(evaluate(board)) >= 4) continue;
+    const reach = reachable(board);
+    const best = reach.findLastIndex((r) => r !== undefined);
+    const winner = reach[best]!;
+    const others = CATEGORY_NAMES.map((_, c) => c)
+      .filter((c) => c !== best && (reach[c] || missing(c, board)))
+      .sort((a, b) => Math.abs(a - best) - Math.abs(b - best));
+    if (others.length < 3) continue;
+    const shown = [best, ...shuffle(others.slice(0, 4), rng).slice(0, 3)].sort((a, b) => a - b);
+    const total = ((52 - board.length) * (51 - board.length)) / 2;
+    // Une catégorie plus basse mais possible est le piège de la question.
+    const traps = reach.filter((r, c) => r && c >= 4).length;
+    return {
+      ...base,
+      difficulty: best === 8 ? 4 : best === 3 ? 2 : best === 5 ? 1 : traps > 2 ? 3 : 2,
+      concepts: ['texture', 'valeur'],
+      title: 'La meilleure main possible',
+      prompt: `Quelle est la meilleure main qu’un joueur puisse avoir sur ce tableau ?${board.length < 5 ? ' Les cartes à venir ne comptent pas.' : ''}`,
+      board: cardsToString(board),
+      street: board.length === 3 ? 'flop' : board.length === 4 ? 'turn' : 'river',
+      choices: shown.map((c) => {
+        const found = reach[c];
+        return {
+          label: CATEGORY_LABELS[c],
+          verdict: c === best ? 'best' : 'mistake',
+          why: !found
+            ? `Impossible ici : ${missing(c, board)}`
+            : c === best
+              ? `Possible avec ${cardsText(found.hole)}, et rien ne fait mieux.`
+              : `Possible avec ${cardsText(found.hole)}, mais ${CATEGORY_NAMES[best]} fait mieux.`,
+        };
+      }),
+      explanation: `Avec ${cardsText(winner.hole)}, un joueur a ${CATEGORY_NAMES[best]}, et aucune autre main ne le bat. Sur ${fr(total)} combinaisons de deux cartes, ${fr(winner.count)} ${winner.count > 1 ? 'donnent' : 'donne'} ${CATEGORY_NAMES[best]}.`,
+      lessons: ['classement-des-mains', 'textures-de-flop'],
       basis: 'exact',
     };
   }
@@ -408,6 +467,7 @@ const MAKERS: Record<GeneratedKind, (rng: Rng) => Draft> = {
   cote: potOdds,
   outs,
   abattage: showdown,
+  'meilleure-main': bestHand,
   combos,
   preflop: preflopChart,
   'tapis-court': shortStack,

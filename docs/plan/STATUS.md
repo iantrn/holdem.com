@@ -4,7 +4,7 @@
 |---|---|
 | M0 | Validé |
 | M1 | Validé |
-| M2 | Validé : 50 spots, 6 générateurs, entraînement adaptatif, thèmes, séries, Rush, défi du jour, révision espacée |
+| M2 | Validé : 50 spots, 7 générateurs, entraînement adaptatif, thèmes, séries, Rush, défi du jour, révision espacée |
 | M3 | Validé : 25 leçons en 5 parcours, quiz, reprise, signets, recherche, glossaire |
 | M4 | Validé : lecteur rue par rue, revue heuristique reproductible, saisie, import et export texte, variantes, 6 mains d'exemple commentées |
 | M5 | Validé : chartes, éditeur et comparaison de ranges, équité exacte ou échantillonnée, cotes, cartes utiles, tailles, combinaisons, tapis courts |
@@ -17,6 +17,7 @@
 | F2 | Validé : séances de 10 questions, bilan, « Refaire les erreurs », aussi après un Rush |
 | F3 | Validé : charte de mémoire, quatre cas, recouvrement en combinaisons, meilleure copie gardée et exportée |
 | F4 | Validé : sens des erreurs dans les statistiques, calculé sur les réponses déjà enregistrées |
+| F5 | Validé : question « La meilleure main possible », réponse exacte par énumération |
 
 ## Dernières vérifications
 

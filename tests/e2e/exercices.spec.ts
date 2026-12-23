@@ -118,3 +118,19 @@ test('arrêter une séance avant la fin donne le bilan', async ({ page }) => {
   await page.getByRole('button', { name: 'Nouvelle séance' }).click();
   await expect(page.getByText('Question 1 sur 10')).toBeVisible();
 });
+
+test('la meilleure main possible se choisit comme type et explique chaque choix', async ({
+  page,
+}) => {
+  await page.goto('/#/exercices');
+  await page.getByLabel('Meilleure main', { exact: true }).check();
+  await page.getByRole('button', { name: 'Commencer la série' }).click();
+  await expect(page.getByRole('heading', { name: 'La meilleure main possible' })).toBeVisible();
+  await expect(page.locator('.choix button')).toHaveCount(4);
+  await page.locator('.choix button').first().click();
+  const correction = page.locator('.correction');
+  await expect(correction).toContainText(/combinaisons de deux cartes/);
+  await expect(correction).toContainText('Exact');
+  await page.goto('/#/statistiques');
+  await expect(page.getByRole('rowheader', { name: 'Meilleure main' })).toBeVisible();
+});

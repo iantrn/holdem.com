@@ -27,6 +27,7 @@ export const KIND_LABELS: Record<QuestionKind, string> = {
   cote: t('Cote du pot'),
   outs: t('Outs'),
   abattage: t('Qui gagne ?'),
+  'meilleure-main': t('Meilleure main'),
   combos: t('Combinaisons'),
   'tapis-court': t('Tapis ou fold'),
 };

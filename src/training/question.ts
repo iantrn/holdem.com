@@ -7,6 +7,7 @@ export const QUESTION_KINDS = [
   'cote',
   'outs',
   'abattage',
+  'meilleure-main',
   'combos',
   'tapis-court',
 ] as const;
