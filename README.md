@@ -37,6 +37,14 @@ npm run preview
 
 Elle s'ouvre sur `http://localhost:4173`. Le dossier `dist/` est un site statique.
 
+## Mettre en ligne
+
+```bash
+npm run deploy
+```
+
+Construit le site sur votre ordinateur et l'envoie sur la branche `gh-pages`, servie par GitHub Pages. À lancer après `npm run verify`, tout étant commité. Une seule fois, dans les réglages du dépôt sur GitHub : « Pages », « Deploy from a branch », branche `gh-pages`, dossier `/ (root)`.
+
 ## Vérifier
 
 ```bash

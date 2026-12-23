@@ -4,7 +4,7 @@ Application web locale et mono-joueur pour apprendre le Texas Hold'em No-Limit. 
 
 ## Règles du projet
 
-- **Aucun GitHub Actions sur ce dépôt** (plus de minutes). Ne créer aucun fichier dans `.github/workflows/`, ne configurer aucune CI ni aucun déploiement distant, même si une étape ou un document le suggère. Toutes les vérifications passent par `npm run verify`, lancée en local.
+- **Aucun GitHub Actions sur ce dépôt** (plus de minutes). Ne créer aucun fichier dans `.github/workflows/`, ne configurer aucune CI, même si une étape ou un document le suggère. Seul déploiement permis, à la demande de l'utilisateur : `npm run deploy`, qui construit en local et pousse sur `gh-pages`. Toutes les vérifications passent par `npm run verify`, lancée en local.
 - **Mono-joueur uniquement** : pas d'adversaire humain, de classement public, de chat ni de fil social.
 - **Aucune économie** : pas de solde, de monnaie, de récompense échangeable. Tapis et mises n'existent que dans la main en cours. `tests/unit/boundaries.test.ts` le contrôle.
 - **Honnêteté des chiffres** : tout nombre affiché est étiqueté exact, estimation (échantillon + incertitude), heuristique ou solveur.
@@ -15,6 +15,7 @@ Application web locale et mono-joueur pour apprendre le Texas Hold'em No-Limit. 
 - `npm run verify` : lint, types, tests, build, budget de taille, tests de bout en bout
 - `npm run verify:quick` : la même chose sans navigateur
 - `npm run bench` : mesures de performance
+- `npm run deploy` : publie le site construit en local sur GitHub Pages (branche `gh-pages`)
 - `npm run solver:build` : recompile `src/workers/solver.wasm` après toute modification de `solver/src` (Rust)
 
 ## Architecture en bref

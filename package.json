@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test --trace off",
+    "deploy": "tsx scripts/deploy.ts",
     "solver:build": "tsx scripts/build-solver.ts",
     "solver:test": "cargo test --release --manifest-path solver/Cargo.toml",
     "bench": "tsx scripts/bench.ts",
