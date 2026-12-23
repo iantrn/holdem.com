@@ -99,3 +99,10 @@ Relevé sur `docs/design/avant/` (57 états, 1 440 et 375 px).
 ## Captures
 
 `docs/design/avant/` et `docs/design/apres/` montrent les mêmes états, avec les mêmes données d'essai inventées pour les captures. Le nom donne l'écran puis la largeur ; `-sombre` et `-clair` désignent l'autre thème que celui par défaut.
+
+Défauts trouvés en comparant, puis corrigés :
+
+- Sur téléphone, les mises couvraient le tableau ou touchaient le pot. Elles se rangent entre la plaque et le bord.
+- Le tableau « Par thème » débordait de son panneau. Sous 10 réponses, « trop peu pour conclure » prend la place du graphique.
+- Au doigt, « Se coucher » restait allumé après un appui et semblait conseillé. Le survol ne vaut plus que pour une souris.
+- En thème clair, la carte du logo se perdait sur la navigation blanche.

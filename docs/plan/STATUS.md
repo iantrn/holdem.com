@@ -25,23 +25,23 @@
 | Solveur contre meilleure réponse naïve, problèmes au hasard, et rivière à solution connue | PASS ; trois erreurs glissées exprès sont détectées |
 | `npm run bench` | PASS, voir ci-dessous |
 
-Mesures du 23 décembre 2026, 95e centile, Xeon 2,8 GHz à 4 cœurs, Node 22 et Chromium sans affichage :
+Mesures du 23 décembre 2026, après la refonte visuelle, 95e centile, Xeon 2,8 GHz à 4 cœurs, Node 22 et Chromium sans affichage :
 
 | Mesure | Résultat | Budget |
 |---|---|---|
-| JavaScript initial (gzip) | 75,2 Ko | 130 Ko |
-| Total JavaScript et CSS (gzip) | 237,6 Ko | 320 Ko |
-| Contenu principal, processeur ×4 | 552 ms | 2 500 ms |
-| Répondre à un exercice, processeur ×4 | 39 ms | 200 ms |
-| Avancer dans une main, processeur ×4 | 12 ms | 200 ms |
-| Changer de rubrique, processeur ×4 | 115 ms | 200 ms |
-| Équité main contre main, exacte, préflop | 181 ms | 1 500 ms |
-| Équité range contre range au flop | 274 ms | 1 000 ms |
-| Décision d'un bot | 2,0 ms | 50 ms |
+| JavaScript initial (gzip) | 79,7 Ko | 130 Ko |
+| Total JavaScript et CSS (gzip) | 255,4 Ko | 320 Ko |
+| Contenu principal, processeur ×4 | 548 ms | 2 500 ms |
+| Répondre à un exercice, processeur ×4 | 46 ms | 200 ms |
+| Avancer dans une main, processeur ×4 | 15 ms | 200 ms |
+| Changer de rubrique, processeur ×4 | 142 ms | 200 ms |
+| Équité main contre main, exacte, préflop | 186 ms | 1 500 ms |
+| Équité range contre range au flop | 273 ms | 1 000 ms |
+| Décision d'un bot | 2,1 ms | 50 ms |
 | Module du solveur (gzip) | 48 Ko | 80 Ko |
-| Solveur, rivière à 0,5 % du pot | 0,2 s | 2 s |
+| Solveur, rivière à 0,5 % du pot | 0,1 s | 2 s |
 | Solveur, turn à 0,5 % du pot | 0,8 s | 10 s |
-| Solveur, flop à 0,5 % du pot | 32 s | 60 s |
+| Solveur, flop à 0,5 % du pot | 40 s | 60 s |
 
 Solveur : une mesure par cas, ranges bouton contre grosse blinde à 100 bb, une taille de mise par rue, dans Chromium. Le même flop avec deux tailles au flop demande 0,9 Go et plus d'une minute et demie ; avec deux tailles partout, 2,2 Go, durée non mesurée.
 
