@@ -57,6 +57,9 @@ test('le Rush compte les erreurs et garde le score', async ({ page }) => {
   }
   await expect(page.getByRole('heading', { name: 'Trois erreurs' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Vos derniers scores' })).toBeVisible();
+  await expect(page.locator('.recapitulatif li[data-verdict="mistake"]')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Refaire les erreurs' }).click();
+  await expect(page.getByText('Question 1 sur 3')).toBeVisible();
 });
 
 test('le défi du jour ne change pas au rechargement', async ({ page }) => {
@@ -64,4 +67,54 @@ test('le défi du jour ne change pas au rechargement', async ({ page }) => {
   const title = await page.locator('.question h2').textContent();
   await page.reload();
   await expect(page.locator('.question h2')).toHaveText(title!);
+});
+
+test('une séance s’arrête à 10 questions, montre le bilan et repose les seules erreurs', async ({
+  page,
+}) => {
+  await page.goto('/#/exercices/entrainement');
+  const missed: string[] = [];
+  for (let i = 0; i < 10; i++) {
+    await expect(page.getByText(`Question ${i + 1} sur 10`)).toBeVisible();
+    const title = (await page.locator('.question h2').textContent())!;
+    await page.locator('.choix button').last().click();
+    if ((await page.locator('.correction').getAttribute('data-verdict')) === 'mistake')
+      missed.push(title);
+    const next = page.getByRole('button', {
+      name: i === 9 ? 'Voir le bilan' : 'Question suivante',
+    });
+    await next.click();
+  }
+  await expect(page.getByRole('heading', { name: 'Séance terminée' })).toBeFocused();
+  await expect(page.locator('.recapitulatif .liste > li')).toHaveCount(10);
+  await expect(page.locator('.recapitulatif li[data-verdict="mistake"]')).toHaveCount(
+    missed.length,
+  );
+  await expect(page.getByText(/bonnes? réponses? sur 10 questions/)).toBeVisible();
+  // Dix fois le dernier choix sans une erreur : possible, mais une chance sur des milliers.
+  expect(missed.length).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: 'Refaire les erreurs' }).click();
+  for (const [i, title] of missed.entries()) {
+    await expect(page.getByText(`Question ${i + 1} sur ${missed.length}`)).toBeVisible();
+    await expect(page.locator('.question h2')).toHaveText(title);
+    await page.locator('.choix button').first().click();
+    await expect(page.getByText('Question déjà vue : votre cote ne change pas.')).toBeVisible();
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.getByRole('heading', { name: 'Erreurs refaites' })).toBeVisible();
+  await page.goto('/#/exercices');
+  // Refaire tout de suite ne retire rien de la révision du lendemain.
+  await expect(
+    page.getByText(new RegExp(`^${missed.length} questions? prévues? plus tard$`)),
+  ).toBeVisible();
+});
+
+test('arrêter une séance avant la fin donne le bilan', async ({ page }) => {
+  await page.goto('/#/exercices/entrainement');
+  await page.locator('.choix button').first().click();
+  await page.getByRole('button', { name: 'Terminer la séance' }).click();
+  await expect(page.locator('.recapitulatif .liste > li')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Nouvelle séance' }).click();
+  await expect(page.getByText('Question 1 sur 10')).toBeVisible();
 });

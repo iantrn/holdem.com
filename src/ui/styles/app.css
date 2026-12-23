@@ -784,7 +784,39 @@ figcaption {
   font: 600 var(--t-titre) / 1.25 var(--titre);
 }
 .serie-score {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e1) var(--e4);
   color: var(--encre-douce);
+}
+.recapitulatif {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--e4);
+}
+.recapitulatif > .liste {
+  max-width: 60rem;
+}
+.recapitulatif strong {
+  font-weight: 500;
+}
+@media (max-width: 40rem) {
+  /* Le verdict passe sous le texte, qui garde toute la largeur. */
+  .recapitulatif .liste > li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .recapitulatif .liste-detail {
+    grid-column: 2;
+    margin-left: 0;
+  }
+  .recapitulatif .liste-texte:first-child,
+  .recapitulatif .liste-texte:first-child + .liste-detail {
+    grid-column: 1 / -1;
+  }
+  .recapitulatif .liste-detail {
+    text-align: left;
+  }
 }
 .rush-etat {
   position: sticky;
