@@ -325,6 +325,7 @@ function preflopChart(rng: Rng): Draft {
       const verdict = verdictNear(cell, m, moveOf);
       return {
         label: labels[m],
+        action: m,
         verdict,
         why:
           verdict === 'best'
@@ -380,6 +381,7 @@ function shortStack(rng: Rng): Draft {
       const verdict = mixed ? (moveOf(cell) === m ? 'best' : 'ok') : verdictNear(cell, m, moveOf);
       return {
         label: label[m]!,
+        action: m,
         verdict,
         why:
           verdict === 'best'

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   CHART_ASSUMPTIONS,
+  CHART_VERSION,
   chartRanges,
   HEADS_UP_ASSUMPTIONS,
   type Chart,
@@ -93,9 +94,11 @@ export function ChartMemory({ chart }: { chart: Chart }) {
     const result = checkChart(chart, painted);
     setCheck(result);
     setCell(undefined);
-    saveChartScore(chart.id, result.overlap, now()).catch((e: Error) =>
-      setError(t('Enregistrement impossible. {e}', { e: e.message })),
-    );
+    saveChartScore(chart.id, {
+      overlap: result.overlap,
+      at: now(),
+      version: CHART_VERSION,
+    }).catch((e: Error) => setError(t('Enregistrement impossible. {e}', { e: e.message })));
   };
   const resume = (grid: ChartMove[]) => {
     setPainted(grid);

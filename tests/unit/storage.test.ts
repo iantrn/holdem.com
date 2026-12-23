@@ -133,14 +133,17 @@ describe('progression et réglages', () => {
 
 describe('copies de chartes', () => {
   it('garde la meilleure copie de chaque charte', async () => {
-    await saveChartScore('ouverture-utg', 0.6, 1);
-    await saveChartScore('ouverture-utg', 0.9, 2);
-    await saveChartScore('ouverture-utg', 0.7, 3);
-    await saveChartScore('ouverture-hj', 0.2, 4);
+    await saveChartScore('ouverture-utg', { overlap: 0.6, at: 1, version: 1 });
+    await saveChartScore('ouverture-utg', { overlap: 0.9, at: 2, version: 1 });
+    await saveChartScore('ouverture-utg', { overlap: 0.7, at: 3, version: 1 });
+    await saveChartScore('ouverture-hj', { overlap: 0.2, at: 4, version: 1 });
     expect(await getChartScores()).toMatchObject({
       'ouverture-utg': { overlap: 0.9, at: 2 },
       'ouverture-hj': { overlap: 0.2, at: 4 },
     });
+    // La charte a changé : un score plus bas remplace l'ancien.
+    await saveChartScore('ouverture-utg', { overlap: 0.3, at: 5, version: 2 });
+    expect(await getChartScores()).toMatchObject({ 'ouverture-utg': { overlap: 0.3 } });
   });
 });
 
@@ -184,7 +187,7 @@ describe('export, import et suppression', () => {
     await putItem('sets', { ...common, id: 's', name: 'S', filters: NO_FILTERS });
     await addRush({ at: 3, correct: 4, answered: 6 });
     await saveSettings({ deck: 'deux' });
-    await saveChartScore('ouverture-utg', 0.75, 4);
+    await saveChartScore('ouverture-utg', { overlap: 0.75, at: 4, version: 1 });
   };
 
   it('lit un export fait avant les copies de chartes, et refuse une copie invalide', async () => {

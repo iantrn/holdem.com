@@ -53,7 +53,7 @@ export interface ChartScore {
   at: number;
   version: number;
 }
-export type ChartScores = Record<string, ChartScore>;
+export type ChartScores = Partial<Record<string, ChartScore>>;
 
 export const currentScore = (
   scores: ChartScores | undefined,

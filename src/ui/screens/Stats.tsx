@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { LESSONS } from '../../content/lessons/index.ts';
+import { lessonTitle } from '../../content/titles.ts';
 import { CONCEPTS, type Concept } from '../../domain/scenario.ts';
 import { allLessonProgress, allRushes, attemptsSince, getRating } from '../../storage/repo.ts';
+import { questionById } from '../../training/bank.ts';
 import { QUESTION_KINDS, type QuestionKind } from '../../training/question.ts';
 import { PROVISIONAL_COUNT } from '../../training/rating.ts';
 import {
@@ -12,9 +14,11 @@ import {
   tally,
   weakConcepts,
   wilson,
+  type Attempt,
   type Dimension,
   type Tally,
 } from '../../training/stats.ts';
+import { marked, tendencies, TENDENCIES, type Tendency } from '../../training/tendencies.ts';
 import type { ScreenProps } from '../App.tsx';
 import { now } from '../clock.ts';
 import { LoadError, Loading, Page } from '../components/Page.tsx';
@@ -22,7 +26,7 @@ import { enough, RateBar, rateText } from '../components/Rate.tsx';
 import { useData } from '../hooks.ts';
 import { num, plural, t } from '../i18n.ts';
 import { CONCEPT_LABELS, KIND_LABELS, STREET_LABELS } from '../labels.ts';
-import { drillPath } from '../paths.ts';
+import { drillPath, lessonPath } from '../paths.ts';
 import { href, navigate } from '../router.ts';
 
 const DAY = 86_400_000;
@@ -203,6 +207,7 @@ export function Stats({ location }: ScreenProps) {
               )}
             </section>
           </div>
+          <Tendencies attempts={attempts} />
           <div className="stats-colonnes">
             <div>{ROWS.filter((r) => r.dimension === 'concept').map(breakdown)}</div>
             <div>{ROWS.filter((r) => r.dimension !== 'concept').map(breakdown)}</div>
@@ -216,6 +221,102 @@ export function Stats({ location }: ScreenProps) {
         )}
       </p>
     </Page>
+  );
+}
+
+const TENDENCY_LABELS: Record<Tendency, { title: string; text: string; lesson: string }> = {
+  coucher: {
+    title: t('Se coucher à tort'),
+    text: t('Il fallait suivre ou relancer'),
+    lesson: 'attraper-un-bluff',
+  },
+  suivre: {
+    title: t('Suivre à tort'),
+    text: t('Il fallait se coucher'),
+    lesson: 'cote-du-pot',
+  },
+  passif: {
+    title: t('Rester passif à tort'),
+    text: t('Parole ou simple paiement, quand il fallait miser ou relancer'),
+    lesson: 'miser-pour-la-valeur',
+  },
+  agressif: {
+    title: t('Miser ou relancer à tort'),
+    text: t('Il fallait faire parole, suivre ou se coucher'),
+    lesson: 'bluffer',
+  },
+};
+
+function Tendencies({ attempts }: { attempts: readonly Attempt[] }) {
+  const all = useMemo(() => tendencies(attempts, questionById), [attempts]);
+  const seen = TENDENCIES.filter((k) => all[k].count > 0);
+  if (!seen.length) return null;
+  const strong = marked(all);
+  const measured = seen.some((k) => all[k].count >= MIN_SAMPLE);
+  return (
+    <section className="stats-tendances">
+      <h2>{t('Sens de vos erreurs')}</h2>
+      {measured && (
+        <p>
+          {strong.length ? (
+            <>
+              {t('Ce qui ressort :')}{' '}
+              {strong.map((k, i) => (
+                <span key={k}>
+                  {i > 0 && ', '}
+                  <strong>{TENDENCY_LABELS[k].title.toLowerCase()}</strong>
+                </span>
+              ))}
+              {'. '}
+              {t('À relire :')}{' '}
+              <a href={href(lessonPath(TENDENCY_LABELS[strong[0]].lesson))}>
+                {lessonTitle(TENDENCY_LABELS[strong[0]].lesson)}
+              </a>
+            </>
+          ) : (
+            t('Aucune tendance ne se détache des autres sur cette période.')
+          )}
+        </p>
+      )}
+      <table className="tableau-donnees stats-tableau">
+        <thead>
+          <tr>
+            <th scope="col">{t('Erreur')}</th>
+            <th scope="col">{t('De 0 à 100 %')}</th>
+            <th scope="col">{t('Commise')}</th>
+            <th scope="col">{t('Occasions')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {seen.map((k) => {
+            const { count, errors } = all[k];
+            const x: Tally = { count, good: errors, best: 0, mistakes: 0 };
+            return (
+              <tr key={k}>
+                <th scope="row">
+                  {TENDENCY_LABELS[k].title}
+                  <span className="stats-precision">{TENDENCY_LABELS[k].text}</span>
+                </th>
+                <td>
+                  {enough(x) ? (
+                    <RateBar x={x} />
+                  ) : (
+                    <span className="nature">{t('trop peu pour conclure')}</span>
+                  )}
+                </td>
+                <td>{enough(x) ? rateText(x) : t('{a} sur {b}', { a: errors, b: count })}</td>
+                <td>{num(count)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="nature">
+        {t(
+          'Décisions de poker seulement : spots, chartes et tapis courts. Une occasion est une question où cette erreur était possible. Une mauvaise taille de mise n’entre dans aucune ligne.',
+        )}
+      </p>
+    </section>
   );
 }
 

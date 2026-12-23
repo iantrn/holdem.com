@@ -87,3 +87,40 @@ test('les statistiques suivent les réponses et annoncent les petits échantillo
   await page.goto('/#/');
   await expect(page.getByText(/Fait aujourd’hui/)).toBeVisible();
 });
+
+test('le sens des erreurs se lit dans les réponses déjà données', async ({ page }) => {
+  await page.goto('/#/statistiques');
+  // Réponses écrites dans la base comme l'aurait fait une version précédente.
+  await page.evaluate(async () => {
+    const base = await new Promise<IDBDatabase>((ok, no) => {
+      const r = indexedDB.open('holdem-solo');
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => no(new Error('base fermée'));
+    });
+    const tx = base.transaction('attempts', 'readwrite');
+    for (let i = 0; i < 14; i++)
+      tx.objectStore('attempts').add({
+        at: Date.now() - i * 1000,
+        questionId: 'spot:tirage-couleur-max-flop',
+        kind: 'spot',
+        mode: 'theme',
+        concepts: ['tirages'],
+        difficulty: 2,
+        street: 'flop',
+        position: 'BB',
+        stack: 100,
+        verdict: 'mistake',
+        choice: 0,
+        ms: 10,
+      });
+    await new Promise((ok) => (tx.oncomplete = ok));
+    base.close();
+  });
+  await page.reload();
+  const section = page.locator('section', {
+    has: page.getByRole('heading', { name: 'Sens de vos erreurs' }),
+  });
+  const row = section.getByRole('row', { name: /Se coucher à tort/ });
+  await expect(row).toContainText('100 % (78 à 100 %)');
+  await expect(row).toContainText('14');
+});

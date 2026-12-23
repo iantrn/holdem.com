@@ -1,4 +1,4 @@
-import type { Position, Street } from '../domain/hand.ts';
+import type { ActionType, Position, Street } from '../domain/hand.ts';
 import type { Concept, Scenario, Verdict } from '../domain/scenario.ts';
 
 export const QUESTION_KINDS = [
@@ -20,6 +20,8 @@ export interface Choice {
   label: string;
   verdict: Verdict;
   why: string;
+  /** Action de poker, quand le choix en est une. */
+  action?: ActionType;
 }
 
 /** Question prête à afficher. Son identifiant suffit à la reconstruire. */

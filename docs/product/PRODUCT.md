@@ -23,7 +23,7 @@ Une personne francophone qui veut progresser au Texas Hold'em No-Limit, seule, �
 | Jouer seul | Table de 2 à 6 places contre des bots décrits, mode guidé ou défi, reprise d'un spot |
 | Analyser | Saisie manuelle, import, lecture rue par rue, revue, branches alternatives, notes |
 | Étudier | Ranges préflop, équité, cote du pot, outs, SPR, combos, tailles de mise, push/fold, solveur postflop à deux joueurs |
-| Statistiques | Résultats par thème, rue, position ; tendances avec taille d'échantillon |
+| Statistiques | Résultats par thème, rue, position ; sens des erreurs ; tendances avec taille d'échantillon |
 | Bibliothèque | Mains, ranges, notes, séries personnalisées ; recherche, étiquettes, export |
 | Paramètres | Affichage, accessibilité, export, import, suppression |
 

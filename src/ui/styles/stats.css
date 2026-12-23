@@ -37,6 +37,7 @@
   align-items: stretch;
 }
 .stats-principal > section,
+.stats-tendances,
 .stats-colonnes section {
   display: grid;
   gap: var(--e4);
@@ -183,6 +184,11 @@
 .semaines-trace li:first-of-type .semaines-bulle {
   left: 0;
   transform: none;
+}
+.stats-precision {
+  display: block;
+  color: var(--encre-discrete);
+  font-size: var(--t-petit);
 }
 @media (max-width: 75rem) {
   .stats-principal,

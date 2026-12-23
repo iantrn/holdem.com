@@ -1,6 +1,5 @@
 import type { HandRecord } from '../domain/record.ts';
-import { CHART_VERSION } from '../strategy/charts.ts';
-import { currentScore, type ChartScores } from '../training/chart-memory.ts';
+import type { ChartScore, ChartScores } from '../training/chart-memory.ts';
 import { SCORES, type Question } from '../training/question.ts';
 import { START_RATING, updateRating, type Rating } from '../training/rating.ts';
 import { reviewAfter, type ReviewCard } from '../training/srs.ts';
@@ -239,11 +238,12 @@ export async function allRushes(): Promise<RushRun[]> {
 export async function getChartScores(): Promise<ChartScores> {
   return ((await (await db()).get('kv', 'chartes')) as ChartScores | undefined) ?? {};
 }
-export async function saveChartScore(id: string, overlap: number, at: number): Promise<void> {
+export async function saveChartScore(id: string, score: ChartScore): Promise<void> {
   const tx = (await db()).transaction('kv', 'readwrite');
   const scores = ((await tx.store.get('chartes')) as ChartScores | undefined) ?? {};
-  if ((currentScore(scores, id)?.overlap ?? -1) < overlap)
-    await tx.store.put({ ...scores, [id]: { overlap, at, version: CHART_VERSION } }, 'chartes');
+  const old = scores[id];
+  if (old?.version !== score.version || old.overlap < score.overlap)
+    await tx.store.put({ ...scores, [id]: score }, 'chartes');
   await tx.done;
   notifyChange();
 }

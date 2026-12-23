@@ -43,6 +43,7 @@ export function scenarioQuestion(scenario: Scenario): Question {
       label: actionLabel(action, r.legal.callAmount, allIn),
       verdict: option.verdict,
       why: option.why,
+      action: action.type,
     })),
     explanation: scenario.explanation,
     assumptions: scenario.assumptions,

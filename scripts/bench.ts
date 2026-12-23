@@ -10,6 +10,9 @@ import { rngFrom } from '../src/domain/rng.ts';
 import { advise } from '../src/strategy/advice.ts';
 import { BOT_IDS, BOTS, decide } from '../src/strategy/bots.ts';
 import { deal } from '../src/strategy/simulate.ts';
+import { allSpots, questionById } from '../src/training/bank.ts';
+import { generateQuestion } from '../src/training/generators.ts';
+import { tendencies } from '../src/training/tendencies.ts';
 import { handlers } from '../src/workers/handlers.ts';
 
 const PORT = 4179;
@@ -76,6 +79,27 @@ function engine(): void {
   }
   report('Décision d’un bot', bots, 50);
   report('Conseil sur une décision', advices, 200);
+  const spots = allSpots();
+  const attempts = Array.from({ length: 5000 }, (_, i) => {
+    const kind = (['spot', 'preflop', 'tapis-court'] as const)[i % 3];
+    const q = kind === 'spot' ? spots[i % spots.length] : generateQuestion(kind, String(i));
+    const choice = i % q.choices.length;
+    return {
+      ...q,
+      at: i,
+      mode: 'theme' as const,
+      questionId: q.id,
+      id: i,
+      verdict: q.choices[choice].verdict,
+      choice,
+      ms: 0,
+    };
+  });
+  report(
+    'Sens des erreurs sur 5 000 réponses',
+    Array.from({ length: 4 * RUNS }, () => time(() => tendencies(attempts, questionById))),
+    200,
+  );
 }
 
 /** Temps entre un clic et la première image qui montre le résultat. */
