@@ -26,15 +26,15 @@ Mesures du 23 décembre 2026, 95e centile, Xeon 2,8 GHz à 4 cœurs, Node 22 et 
 
 | Mesure | Résultat | Budget |
 |---|---|---|
-| JavaScript initial (gzip) | 74,7 Ko | 130 Ko |
-| Total JavaScript et CSS (gzip) | 234,7 Ko | 320 Ko |
+| JavaScript initial (gzip) | 75,2 Ko | 130 Ko |
+| Total JavaScript et CSS (gzip) | 237,6 Ko | 320 Ko |
 | Contenu principal, processeur ×4 | 508 ms | 2 500 ms |
-| Répondre à un exercice, processeur ×4 | 36 ms | 200 ms |
-| Avancer dans une main, processeur ×4 | 25 ms | 200 ms |
-| Changer de rubrique, processeur ×4 | 96 ms | 200 ms |
-| Équité main contre main, exacte, préflop | 226 ms | 1 500 ms |
-| Équité range contre range au flop | 282 ms | 1 000 ms |
-| Décision d'un bot | 2,2 ms | 50 ms |
+| Répondre à un exercice, processeur ×4 | 40 ms | 200 ms |
+| Avancer dans une main, processeur ×4 | 12 ms | 200 ms |
+| Changer de rubrique, processeur ×4 | 99 ms | 200 ms |
+| Équité main contre main, exacte, préflop | 184 ms | 1 500 ms |
+| Équité range contre range au flop | 276 ms | 1 000 ms |
+| Décision d'un bot | 2,0 ms | 50 ms |
 
 Le téléphone est simulé en ralentissant le processeur : aucun appareil réel n'a été testé.
 
