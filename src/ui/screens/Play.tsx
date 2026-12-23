@@ -134,7 +134,7 @@ function Setup({ initial }: { initial: TableOptions }) {
         'Des mains complètes contre l’ordinateur. Chaque main repart des mêmes tapis : rien ne s’accumule.',
       )}
     >
-      <div className="etude">
+      <div className="table-reglages">
         <form
           className="formulaire"
           onSubmit={(e) => {

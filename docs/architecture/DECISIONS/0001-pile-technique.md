@@ -8,7 +8,8 @@
 |---|---|---|
 | react, react-dom | Écrans interactifs nombreux | MIT |
 | idb | IndexedDB avec promesses et types, environ 1 Ko | ISC |
-| Bricolage Grotesque, Atkinson Hyperlegible Next | Polices hébergées localement | OFL 1.1 |
+| Bricolage Grotesque, Instrument Sans | Polices hébergées localement | OFL 1.1 |
+| Lucide (`lucide-react`) | Icônes, importées une à une | ISC |
 
 Écrits à la main plutôt qu'ajoutés : routeur par fragment d'URL, service worker, graphiques SVG. Chacun tient en moins de 100 lignes.
 

@@ -44,15 +44,15 @@ test('enregistrer, chercher, étiqueter, exporter et supprimer une note', async 
 test('exporter, tout effacer puis importer redonne les données', async ({ page }) => {
   await writeNote(page, 'À garder', 'Contenu', '');
   await page.goto('/#/parametres');
-  await page.getByLabel('Sombre').click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByLabel('Clair').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   const { name, text } = await content(page, 'Exporter mes données');
   expect(name).toMatch(/^holdem-solo-\d{4}-\d\d-\d\d\.json$/);
 
   await page.getByRole('button', { name: 'Effacer toutes mes données' }).click();
   await page.getByRole('button', { name: 'Tout effacer' }).click();
   await expect(page.getByText('Toutes les données sont effacées.')).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.goto('/#/bibliotheque/notes');
   await expect(page.locator('.rayon > li')).toHaveCount(0);
 
@@ -69,7 +69,7 @@ test('exporter, tout effacer puis importer redonne les données', async ({ page 
   await page.getByRole('button', { name: 'Remplacer mes données' }).click();
   await page.getByRole('button', { name: 'Remplacer', exact: true }).click();
   await expect(page.getByText('Données importées.')).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.goto('/#/bibliotheque/notes');
   await expect(page.getByRole('link', { name: 'À garder' })).toBeVisible();
 });

@@ -14,7 +14,7 @@ export interface Settings {
   shortcuts: 'actifs' | 'inactifs';
 }
 export const DEFAULT_SETTINGS: Settings = {
-  theme: 'auto',
+  theme: 'sombre',
   deck: 'quatre',
   motion: 'auto',
   textSize: 'normal',

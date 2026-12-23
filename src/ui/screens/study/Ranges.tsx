@@ -19,7 +19,12 @@ import {
 } from '../../../storage/repo.ts';
 import { now } from '../../clock.ts';
 import { ErrorNote, Loading } from '../../components/Page.tsx';
-import { RangeGrid, RangeLegend, type RangeLayer } from '../../components/RangeGrid.tsx';
+import {
+  RangeGrid,
+  RangePreview,
+  RangeLegend,
+  type RangeLayer,
+} from '../../components/RangeGrid.tsx';
 import { TagsField } from '../../components/TagsField.tsx';
 import { useData } from '../../hooks.ts';
 import { num, pct, t } from '../../i18n.ts';
@@ -46,17 +51,23 @@ function List() {
       {!data ? (
         <Loading />
       ) : data.items.length ? (
-        <ul className="outils">
-          {data.items.map((r) => (
-            <li key={r.id}>
-              <h2>
-                <a href={href(`/etudier/ranges/${r.id}`)}>{r.name}</a>
-              </h2>
-              <p>
-                {pct(rangeShare(parseRange(r.range)))} {t('des mains')}
-              </p>
-            </li>
-          ))}
+        <ul className="galerie">
+          {data.items.map((r) => {
+            const range = parseRange(r.range);
+            return (
+              <li key={r.id} className="porte-forte">
+                <RangePreview layers={[{ range, tone: 'fort', label: r.name }]} />
+                <h2>
+                  <a className="lien-ligne" href={href(`/etudier/ranges/${r.id}`)}>
+                    {r.name}
+                  </a>
+                </h2>
+                <p>
+                  {pct(rangeShare(range))} {t('des mains')}
+                </p>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p>
@@ -155,7 +166,7 @@ function Editor({
 
   return (
     <div className="etude">
-      <div className="etude-reglages formulaire">
+      <div className="formulaire">
         <label>
           {t('Nom')}
           <input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />

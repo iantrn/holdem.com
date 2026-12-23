@@ -1,15 +1,16 @@
 .solveur-question {
-  max-width: 48rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--e4) var(--e6);
+}
+.solveur-question > :is(.solveur-tailles, [role='status'], .actions) {
+  grid-column: 1 / -1;
+}
+.solveur-question .ligne-champs > label {
+  flex: 1 1 9rem;
 }
 .solveur-tailles {
   display: grid;
   gap: var(--e3);
-}
-.solveur-tailles summary {
-  min-height: 2.75rem;
-  align-content: center;
-  cursor: pointer;
-  font-weight: 700;
 }
 .solveur-tailles[open] > * + * {
   margin-top: var(--e3);
@@ -27,13 +28,9 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--e3);
 }
-.solveur-reponse {
-  margin-block: var(--e6);
-  padding-top: var(--e5);
-  border-top: 4px solid var(--bleu);
-}
 .solveur-lecture {
   gap: var(--e4);
+  margin-top: var(--e4);
 }
 .solveur-ligne {
   list-style: none;
@@ -46,25 +43,26 @@
   align-content: center;
   justify-items: start;
   height: 100%;
-  min-height: 3.25rem;
+  min-height: 3.5rem;
   padding: var(--e1) var(--e3);
   border: 1px solid var(--trait);
-  border-radius: 6px;
+  border-radius: var(--r-controle);
   background: var(--carton);
-  font-weight: 700;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
 }
 .solveur-ligne button:hover:enabled {
-  border-color: var(--bleu);
+  background: var(--creux);
 }
 .solveur-ligne button:disabled {
-  border-color: var(--encre);
+  border-color: var(--encre-douce);
+  color: inherit;
   cursor: default;
 }
 .solveur-noeud {
   display: grid;
-  grid-template-columns: minmax(16rem, 1fr) minmax(0, 36rem);
+  grid-template-columns: minmax(18rem, 1fr) minmax(0, 40rem);
   gap: var(--e5) var(--e6);
   align-items: start;
 }
@@ -73,7 +71,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--e4);
 }
-.solveur-noeud > .solveur-combos {
+.solveur-noeud h3 {
+  font: 600 var(--t-titre) / 1.25 var(--titre);
+}
+.solveur-noeud > :nth-child(n + 3) {
   grid-column: 1 / -1;
 }
 .solveur-actions {
@@ -87,17 +88,24 @@
   align-items: center;
   gap: 0 var(--e3);
   width: 100%;
-  min-height: 3.25rem;
-  padding: var(--e2) var(--e3);
+  min-height: 3.5rem;
+  padding: var(--e2) var(--e4);
   border: 1px solid var(--trait-fort);
-  border-radius: 6px;
+  border-radius: var(--r-controle);
   background: var(--carton);
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
+  transition:
+    background-color var(--vif),
+    border-color var(--vif);
 }
 .solveur-actions button:hover {
-  border-color: var(--bleu);
-  background: var(--bleu-pale);
+  border-color: var(--lien);
+  background: var(--creux);
+}
+.solveur-actions strong {
+  font-size: var(--t-grand);
 }
 .solveur-actions .nature {
   grid-column: 2 / -1;
@@ -109,14 +117,18 @@
 }
 .solveur-combos {
   overflow-x: auto;
+  display: grid;
+  gap: var(--e3);
+  padding: var(--marge);
+  background: var(--carton);
+  border: 1px solid var(--trait);
+  border-radius: var(--r-panneau);
 }
 .solveur-combos td .nature {
   display: block;
 }
-.solveur-combos .cartes {
-  flex-wrap: nowrap;
-}
 @media (max-width: 60rem) {
+  .solveur-question,
   .solveur-noeud {
     grid-template-columns: minmax(0, 1fr);
   }

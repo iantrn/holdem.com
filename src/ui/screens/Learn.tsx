@@ -1,3 +1,4 @@
+import { Bookmark as BookmarkIcon, BookmarkCheck, Check as CheckIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { GLOSSARY } from '../../content/glossary.ts';
 import { courseOf, COURSES, lessonById, LESSONS } from '../../content/lessons/index.ts';
@@ -11,6 +12,7 @@ import type { ScreenProps } from '../App.tsx';
 import { now } from '../clock.ts';
 import { Block } from '../components/Blocks.tsx';
 import { Check } from '../components/Check.tsx';
+import { Icon } from '../components/Icon.tsx';
 import { ErrorNote, Page } from '../components/Page.tsx';
 import { useData } from '../hooks.ts';
 import { pct, plural, t } from '../i18n.ts';
@@ -47,16 +49,25 @@ function LessonRow({ lesson, progress }: { lesson: Lesson; progress: ProgressMap
   const p = progress.get(lesson.id);
   return (
     <li data-etat={p?.completedAt ? 'finie' : p?.block ? 'encours' : undefined}>
-      <span className="lecon-marque" aria-hidden="true" />
-      <div>
+      <span className="lecon-marque" aria-hidden="true">
+        {p?.completedAt && <Icon of={CheckIcon} />}
+      </span>
+      <div className="liste-texte">
         <h3>
-          <a href={href(resumePath(lesson.id, p))}>{lesson.title}</a>
+          <a className="lien-ligne" href={href(resumePath(lesson.id, p))}>
+            {lesson.title}
+          </a>
         </h3>
         <p>{lesson.summary}</p>
       </div>
-      <p className="lecon-etat">
+      <p className="liste-detail lecon-etat">
         {state(p) || t('{n} min', { n: lesson.minutes })}
-        {p?.bookmarked && <span>{t('Signet')}</span>}
+        {p?.bookmarked && (
+          <span>
+            <Icon of={BookmarkCheck} size={16} />
+            {t('Signet')}
+          </span>
+        )}
       </p>
     </li>
   );
@@ -94,7 +105,7 @@ function Hub() {
     >
       {error && <ErrorNote>{error}</ErrorNote>}
       {data && next && !filtering && (
-        <section className="bloc-fort">
+        <section className="porte-forte">
           <h2>{next.title}</h2>
           <p>{next.summary}</p>
           <p>
@@ -102,14 +113,9 @@ function Hub() {
               ? t('{done} leçon terminée sur {total}', { done, total: LESSONS.length })
               : t('{done} leçons terminées sur {total}', { done, total: LESSONS.length })}
           </p>
-          <div className="actions">
-            <a
-              className="bouton bouton-jaune"
-              href={href(resumePath(next.id, progress.get(next.id)))}
-            >
-              {current ? t('Reprendre la leçon') : t('Commencer la leçon')}
-            </a>
-          </div>
+          <a className="bouton" href={href(resumePath(next.id, progress.get(next.id)))}>
+            {current ? t('Reprendre la leçon') : t('Commencer la leçon')}
+          </a>
         </section>
       )}
       <div className="ligne-champs" role="search">
@@ -117,16 +123,14 @@ function Hub() {
           {t('Rechercher une leçon')}
           <input type="search" value={text} onChange={(e) => setText(e.target.value)} />
         </label>
-        <div className="cases">
-          <label>
-            <input
-              type="checkbox"
-              checked={onlyMarked}
-              onChange={(e) => setOnlyMarked(e.target.checked)}
-            />
-            {t('Signets seulement')}
-          </label>
-        </div>
+        <label className="case">
+          <input
+            type="checkbox"
+            checked={onlyMarked}
+            onChange={(e) => setOnlyMarked(e.target.checked)}
+          />
+          {t('Signets seulement')}
+        </label>
       </div>
       {filtering ? (
         <section>
@@ -139,7 +143,7 @@ function Hub() {
                   : t('Aucune leçon trouvée')}
             </h2>
           </div>
-          <ul className="lecons">
+          <ul className="liste lecons">
             {found.map((l) => (
               <LessonRow key={l.id} lesson={l} progress={progress} />
             ))}
@@ -153,12 +157,14 @@ function Hub() {
         </section>
       ) : (
         COURSES.map((c) => (
-          <section key={c.id}>
-            <h2>{c.title}</h2>
-            <p>
-              {t('{level}.', { level: c.level })} {c.summary}
-            </p>
-            <ol className="lecons">
+          <section key={c.id} className="parcours">
+            <header>
+              <h2>{c.title}</h2>
+              <p>
+                {t('{level}.', { level: c.level })} {c.summary}
+              </p>
+            </header>
+            <ol className="liste lecons">
               {c.lessons.map((l) => (
                 <LessonRow key={l.id} lesson={l} progress={progress} />
               ))}
@@ -200,13 +206,15 @@ function Glossary() {
   );
   return (
     <Page title={t('Glossaire')} back={back}>
-      <label>
-        {t('Rechercher un terme, en français ou en anglais')}
-        <input type="search" value={text} onChange={(e) => setText(e.target.value)} />
-      </label>
-      <p role="status" className="nature">
-        {plural(terms.length, '{n} terme', '{n} termes')}
-      </p>
+      <div className="ligne-champs">
+        <label>
+          {t('Rechercher un terme, en français ou en anglais')}
+          <input type="search" value={text} onChange={(e) => setText(e.target.value)} />
+        </label>
+        <p role="status" className="nature">
+          {plural(terms.length, '{n} terme', '{n} termes')}
+        </p>
+      </div>
       <Terms terms={terms} />
     </Page>
   );
@@ -220,6 +228,7 @@ function Bookmark({ id, on }: { id: string; on: boolean }) {
       aria-pressed={on}
       onClick={() => void updateLesson(id, now(), (p) => ({ bookmarked: !p.bookmarked }))}
     >
+      <Icon of={on ? BookmarkCheck : BookmarkIcon} />
       {on ? t('Retirer le signet') : t('Ajouter un signet')}
     </button>
   );

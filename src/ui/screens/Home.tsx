@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { resolveScenario } from '../../domain/scenario.ts';
 import { lessonById, LESSONS } from '../../content/lessons/index.ts';
 import {
   allLessonProgress,
@@ -11,7 +13,9 @@ import { dailyQuestion, dayNumber } from '../../training/bank.ts';
 import { PROVISIONAL_COUNT } from '../../training/rating.ts';
 import { tally, weakConcepts } from '../../training/stats.ts';
 import { now } from '../clock.ts';
-import { ErrorNote, Page } from '../components/Page.tsx';
+import { Cards } from '../components/Card.tsx';
+import { ErrorNote, Page, Row } from '../components/Page.tsx';
+import { PokerTable } from '../components/PokerTable.tsx';
 import { rateText } from '../components/Rate.tsx';
 import { useData } from '../hooks.ts';
 import { date, num, plural, t } from '../i18n.ts';
@@ -47,9 +51,13 @@ export function Home() {
   const dailyDone = data?.attempts.some((a) => a.mode === 'defi' && a.questionId === daily.id);
   const weak = data ? weakConcepts(data.attempts)[0] : undefined;
   const fresh = data && !data.attempts.length && !lessons?.size;
+  const spot = useMemo(
+    () => (daily.scenario ? resolveScenario(daily.scenario) : null),
+    [daily.scenario],
+  );
   return (
     <Page
-      title={fresh ? t('Bienvenue') : t('Bonjour')}
+      title={t('Aujourd’hui')}
       intro={
         fresh
           ? t(
@@ -59,65 +67,93 @@ export function Home() {
       }
     >
       {error && <ErrorNote>{error}</ErrorNote>}
-      <ul className="portes">
-        <li className="porte porte-forte">
-          <h2>
+      <div className="accueil">
+        <div className="accueil-suite">
+          <section className="porte-forte">
+            <h2>{next ? next.title : t('Entraînement adaptatif')}</h2>
+            <p>
+              {next
+                ? next.summary
+                : t(
+                    'Toutes les leçons sont terminées. Place à la pratique, réglée sur votre niveau.',
+                  )}
+            </p>
             {next ? (
-              <a href={href(resumePath(next.id, lessons?.get(next.id)))}>
+              <a className="bouton" href={href(resumePath(next.id, lessons?.get(next.id)))}>
                 {started
-                  ? t('Reprendre : {x}', { x: next.title })
+                  ? t('Reprendre la leçon')
                   : fresh
-                    ? t('Commencer : {x}', { x: next.title })
-                    : t('Leçon suivante : {x}', { x: next.title })}
+                    ? t('Commencer la première leçon')
+                    : t('Lire la leçon suivante')}
               </a>
             ) : (
-              <a href={href('/exercices/entrainement')}>{t('Entraînement adaptatif')}</a>
+              <a className="bouton" href={href('/exercices/entrainement')}>
+                {t('S’entraîner')}
+              </a>
             )}
-          </h2>
-          <p>
-            {next
-              ? next.summary
-              : t(
-                  'Toutes les leçons sont terminées. Place à la pratique, réglée sur votre niveau.',
-                )}
-          </p>
-        </li>
-        <li className="porte">
-          <h2>
-            <a href={href('/exercices/defi')}>{t('Défi du jour')}</a>
-          </h2>
-          <p>{dailyDone ? t('Fait aujourd’hui : {x}', { x: daily.title }) : daily.title}</p>
-        </li>
-        <li className="porte">
-          <h2>
+          </section>
+          <ul className="liste">
             {data?.due ? (
-              <a href={href('/exercices/revision')}>{t('Révision')}</a>
+              <Row
+                to="/exercices/revision"
+                title={t('Révision')}
+                text={plural(data.due, '{n} question à revoir', '{n} questions à revoir')}
+              />
             ) : (
-              <a href={href('/exercices/entrainement')}>{t('S’entraîner')}</a>
+              <Row
+                to="/exercices/entrainement"
+                title={t('S’entraîner')}
+                text={t('Des questions choisies selon votre niveau')}
+              />
             )}
-          </h2>
-          <p>
-            {data?.due
-              ? plural(data.due, '{n} question à revoir', '{n} questions à revoir')
-              : t('Des questions choisies selon votre niveau.')}
-          </p>
-        </li>
-        <li className="porte">
-          <h2>
-            <a href={href('/jouer')}>{data?.game ? t('Reprendre la main') : t('Jouer')}</a>
-          </h2>
-          <p>
-            {data?.game
-              ? t('Votre main contre les bots vous attend.')
-              : t('Une main complète contre des bots.')}
-          </p>
-        </li>
-      </ul>
+            {weak && (
+              <Row
+                to={drillPath({ concepts: [weak.concept] })}
+                title={CONCEPT_LABELS[weak.concept]}
+                text={t('Votre point faible actuel')}
+              />
+            )}
+            <Row
+              to="/jouer"
+              title={data?.game ? t('Reprendre la main') : t('Jouer')}
+              text={
+                data?.game
+                  ? t('Votre main contre les bots vous attend')
+                  : t('Une main complète contre des bots')
+              }
+            />
+          </ul>
+        </div>
+        <section className="accueil-defi">
+          <header>
+            <div>
+              <h2>
+                <a className="lien-ligne" href={href('/exercices/defi')}>
+                  {t('Défi du jour')}
+                </a>
+              </h2>
+              <p>{dailyDone ? t('Fait aujourd’hui : {x}', { x: daily.title }) : daily.title}</p>
+            </div>
+            {/* Toute la carte mène au défi : ce mot redit l'action sans créer un second lien. */}
+            <span className="bouton bouton-clair" aria-hidden="true">
+              {dailyDone ? t('Revoir') : t('Répondre')}
+            </span>
+          </header>
+          {spot && (
+            <div aria-hidden="true">
+              <PokerTable state={spot.state} hero={spot.scenario.hero} />
+            </div>
+          )}
+        </section>
+      </div>
 
       {data && data.attempts.length > 0 && (
         <section>
-          <h2>{t('Où vous en êtes')}</h2>
-          <dl className="donnees">
+          <div className="section-tete">
+            <h2>{t('Où vous en êtes')}</h2>
+            <a href={href('/statistiques')}>{t('Voir les statistiques')}</a>
+          </div>
+          <dl className="donnees bandeau">
             <div>
               <dt>
                 {plural(
@@ -135,29 +171,20 @@ export function Home() {
               </dd>
             </div>
           </dl>
-          <p>
-            {weak && (
-              <>
-                {t('Votre point faible actuel :')}{' '}
-                <a href={href(drillPath({ concepts: [weak.concept] }))}>
-                  {CONCEPT_LABELS[weak.concept]}
-                </a>
-                {'. '}
-              </>
-            )}
-            <a href={href('/statistiques')}>{t('Voir les statistiques')}</a>
-          </p>
         </section>
       )}
       {!!data?.hands.length && (
         <section>
           <h2>{t('Dernières mains')}</h2>
-          <ul className="liens">
+          <ul className="liste">
             {data.hands.map((h) => (
-              <li key={h.id}>
-                <a href={href(`/analyser/main/${h.id}`)}>{h.title || t('Main sans titre')}</a>,{' '}
-                {date(h.createdAt)}
-              </li>
+              <Row
+                key={h.id}
+                to={`/analyser/main/${h.id}`}
+                title={h.title || t('Main sans titre')}
+                before={<Cards cards={h.setup.holes[h.hero] ?? [null, null]} size="s" />}
+                detail={date(h.createdAt)}
+              />
             ))}
           </ul>
         </section>

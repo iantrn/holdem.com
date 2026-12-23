@@ -25,10 +25,12 @@ import { PROVISIONAL_COUNT } from '../../training/rating.ts';
 import { bestRush } from '../../training/stats.ts';
 import type { ScreenProps } from '../App.tsx';
 import { now } from '../clock.ts';
-import { ErrorNote, Page } from '../components/Page.tsx';
+import { QuestionHand } from '../components/Hand.tsx';
+import { ErrorNote, Page, Row } from '../components/Page.tsx';
+import { VerdictMark } from '../components/Verdict.tsx';
 import { useData } from '../hooks.ts';
 import { date, num, plural, t } from '../i18n.ts';
-import { CONCEPT_LABELS, KIND_LABELS, STREET_LABELS, VERDICT_LABELS } from '../labels.ts';
+import { CONCEPT_LABELS, KIND_LABELS, STREET_LABELS } from '../labels.ts';
 import { drillPath } from '../paths.ts';
 import { href, navigate } from '../router.ts';
 import { Rush } from './Rush.tsx';
@@ -120,6 +122,7 @@ function Hub() {
   const sets = useData('sets', () => searchItems('sets', { limit: 20 }));
   const best = bestRush(rushes.data ?? []);
   const spots = allSpots();
+  const daily = dailyQuestion(today());
   return (
     <Page title={t('Exercices')}>
       {rating.error && (
@@ -132,12 +135,12 @@ function Hub() {
           )}
         </ErrorNote>
       )}
-      <ul className="portes">
-        <li className="porte porte-forte">
-          <h2>
-            <a href={href('/exercices/entrainement')}>{t('Entraînement adaptatif')}</a>
-          </h2>
-          <p>{t('Questions choisies selon votre niveau et vos points faibles.')}</p>
+      <div className="outils">
+        <section className="porte-forte">
+          <div>
+            <h2>{t('Entraînement adaptatif')}</h2>
+            <p>{t('Questions choisies selon votre niveau et vos points faibles.')}</p>
+          </div>
           {rating.data && (
             <p className="porte-chiffre">
               {rating.data.count === 0
@@ -153,53 +156,54 @@ function Hub() {
                     })}
             </p>
           )}
-        </li>
-        <li className="porte">
-          <h2>
-            <a href={href('/exercices/defi')}>{t('Défi du jour')}</a>
-          </h2>
-          <p>{dailyQuestion(today()).title}</p>
-        </li>
-        <li className="porte">
-          <h2>
-            <a href={href('/exercices/revision')}>{t('Révision')}</a>
-          </h2>
-          <p>
-            {due.data?.length
-              ? plural(
-                  due.data.length,
-                  '{n} question à revoir maintenant',
-                  '{n} questions à revoir maintenant',
-                )
-              : total.data
+          <a className="bouton" href={href('/exercices/entrainement')}>
+            {t('S’entraîner')}
+          </a>
+        </section>
+        <ul className="liste">
+          <Row
+            to="/exercices/defi"
+            title={t('Défi du jour')}
+            as="h2"
+            text={daily.title}
+            detail={<QuestionHand question={daily} />}
+          />
+          <Row
+            to="/exercices/revision"
+            title={t('Révision')}
+            as="h2"
+            text={
+              due.data?.length
                 ? plural(
-                    total.data,
-                    '{n} question prévue plus tard',
-                    '{n} questions prévues plus tard',
+                    due.data.length,
+                    '{n} question à revoir maintenant',
+                    '{n} questions à revoir maintenant',
                   )
-                : t('Vos erreurs viendront ici.')}
-          </p>
-        </li>
-        <li className="porte">
-          <h2>
-            <a href={href('/exercices/rush')}>{t('Rush')}</a>
-          </h2>
-          <p>
-            {best
-              ? t('Trois minutes, trois erreurs. Votre meilleur score : {n}.', { n: best })
-              : t('Trois minutes, trois erreurs autorisées, difficulté croissante.')}
-          </p>
-        </li>
-      </ul>
+                : total.data
+                  ? plural(
+                      total.data,
+                      '{n} question prévue plus tard',
+                      '{n} questions prévues plus tard',
+                    )
+                  : t('Vos erreurs viendront ici')
+            }
+          />
+          <Row
+            to="/exercices/rush"
+            title={t('Rush')}
+            as="h2"
+            text={t('Trois minutes, trois erreurs autorisées, difficulté croissante')}
+            detail={best > 0 && t('Meilleur score : {n}', { n: best })}
+          />
+        </ul>
+      </div>
 
       {!!sets.data?.items.length && (
         <section>
           <h2>{t('Vos séries')}</h2>
-          <ul className="liens">
+          <ul className="liste">
             {sets.data.items.map((s) => (
-              <li key={s.id}>
-                <a href={href(drillPath(s.filters))}>{s.name}</a>
-              </li>
+              <Row key={s.id} to={drillPath(s.filters)} title={s.name} />
             ))}
           </ul>
         </section>
@@ -207,14 +211,16 @@ function Hub() {
 
       <section>
         <h2>{t('Par thème')}</h2>
-        <ul className="themes">
+        <ul className="liste themes">
           {CONCEPTS.map((c) => {
             const n = spots.filter((q) => q.concepts.includes(c)).length;
             return (
-              <li key={c}>
-                <a href={href(drillPath({ concepts: [c] }))}>{CONCEPT_LABELS[c]}</a>
-                <span>{plural(n, '{n} spot', '{n} spots')}</span>
-              </li>
+              <Row
+                key={c}
+                to={drillPath({ concepts: [c] })}
+                title={CONCEPT_LABELS[c]}
+                detail={plural(n, '{n} spot', '{n} spots')}
+              />
             );
           })}
         </ul>
@@ -360,7 +366,7 @@ function Builder() {
             : `${plural(spots, '{n} spot écrit', '{n} spots écrits')}, ${plural(kinds, '{n} type de question générée', '{n} types de questions générées')}`}
         </p>
         <div className="actions">
-          <button type="submit" className="bouton" disabled={empty}>
+          <button type="submit" className="bouton bouton-clair" disabled={empty}>
             {t('Commencer la série')}
           </button>
           <label>
@@ -394,16 +400,19 @@ function Archive() {
   return (
     <section>
       <h2>{t('Défis précédents')}</h2>
-      <ul className="archives">
+      <ul className="liste themes themes-larges">
         {Array.from({ length: ARCHIVE_DAYS }, (_, i) => today() - 1 - i).map((day) => {
           const q = dailyQuestion(day);
           const verdict = answered.get(q.id);
           return (
-            <li key={day}>
-              <span>{dayDate(day)}</span>
-              <a href={href(`/exercices/defi/${day}`)}>{q.title}</a>
-              <span>{verdict ? VERDICT_LABELS[verdict] : t('pas encore fait')}</span>
-            </li>
+            <Row
+              key={day}
+              to={`/exercices/defi/${day}`}
+              title={q.title}
+              text={dayDate(day)}
+              before={<QuestionHand question={q} />}
+              detail={verdict ? <VerdictMark verdict={verdict} /> : t('À faire')}
+            />
           );
         })}
       </ul>

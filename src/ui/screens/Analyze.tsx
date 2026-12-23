@@ -8,7 +8,7 @@ import { BACKUP_FORMAT } from '../../storage/backup.ts';
 import type { ScreenProps } from '../App.tsx';
 import { now } from '../clock.ts';
 import { Cards } from '../components/Card.tsx';
-import { ErrorNote, LoadError, Loading, Page } from '../components/Page.tsx';
+import { ErrorNote, LoadError, Loading, Page, Row } from '../components/Page.tsx';
 import { useData } from '../hooks.ts';
 import { date, plural, t } from '../i18n.ts';
 import { href, navigate } from '../router.ts';
@@ -55,13 +55,15 @@ function HandList({
   items: { path: string; title: string; hole: string | null; meta: string }[];
 }) {
   return (
-    <ul className="mains">
+    <ul className="liste">
       {items.map((h) => (
-        <li key={h.path}>
-          {h.hole ? <Cards cards={h.hole} size="s" /> : <Cards cards={[null, null]} size="s" />}
-          <a href={href(h.path)}>{h.title}</a>
-          <span>{h.meta}</span>
-        </li>
+        <Row
+          key={h.path}
+          to={h.path}
+          title={h.title}
+          before={<Cards cards={h.hole ?? [null, null]} size="s" />}
+          detail={h.meta}
+        />
       ))}
     </ul>
   );
@@ -88,35 +90,37 @@ function Hub() {
       }
     >
       {error && <ErrorNote>{error}</ErrorNote>}
-      <section>
-        <h2>{t('Vos mains')}</h2>
-        {!data ? (
-          <Loading />
-        ) : data.items.length ? (
+      <div className="deux-colonnes">
+        <section>
+          <h2>{t('Vos mains')}</h2>
+          {!data ? (
+            <Loading />
+          ) : data.items.length ? (
+            <HandList
+              items={data.items.map((h) => ({
+                path: `/analyser/main/${h.id}`,
+                title: h.title || t('Main sans titre'),
+                hole: h.setup.holes[h.hero],
+                meta: `${heroPosition(h)}, ${date(h.createdAt)}`,
+              }))}
+            />
+          ) : (
+            <p>{t('Aucune main enregistrée. Saisissez-en une, ou commencez par un exemple.')}</p>
+          )}
+        </section>
+        <section>
+          <h2>{t('Mains d’exemple commentées')}</h2>
+          <p>{t('Inventées pour cette application : elles ne viennent d’aucune partie réelle.')}</p>
           <HandList
-            items={data.items.map((h) => ({
-              path: `/analyser/main/${h.id}`,
-              title: h.title || t('Main sans titre'),
-              hole: h.setup.holes[h.hero],
-              meta: `${heroPosition(h)}, ${date(h.createdAt)}`,
+            items={EXAMPLES.map(({ id, hand }) => ({
+              path: `/analyser/exemple/${id}`,
+              title: hand.title,
+              hole: hand.setup.holes[hand.hero],
+              meta: heroPosition(hand),
             }))}
           />
-        ) : (
-          <p>{t('Aucune main enregistrée. Saisissez-en une, ou commencez par un exemple.')}</p>
-        )}
-      </section>
-      <section>
-        <h2>{t('Mains d’exemple commentées')}</h2>
-        <p>{t('Inventées pour cette application : elles ne viennent d’aucune partie réelle.')}</p>
-        <HandList
-          items={EXAMPLES.map(({ id, hand }) => ({
-            path: `/analyser/exemple/${id}`,
-            title: hand.title,
-            hole: hand.setup.holes[hand.hero],
-            meta: heroPosition(hand),
-          }))}
-        />
-      </section>
+        </section>
+      </div>
     </Page>
   );
 }
@@ -256,79 +260,81 @@ function Import() {
   };
   return (
     <Page title={t('Importer des mains')} back={back}>
-      <form
-        className="formulaire"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        <label>
-          {t('Texte de la main')}
-          <textarea
-            rows={12}
-            maxLength={MAX_FILE}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-        </label>
-        <label>
-          {t('Ou un fichier .txt ou .json')}
-          <input
-            type="file"
-            accept=".txt,.json,text/plain,application/json"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              if (file.size > MAX_FILE) {
-                setError(t('Fichier trop gros : 5 Mo au plus.'));
-                return;
-              }
-              void file.text().then(setText);
-            }}
-          />
-        </label>
-        {error && <ErrorNote>{error}</ErrorNote>}
-        {done > 0 && (
-          <p role="status">
-            {plural(done, '{n} main importée.', '{n} mains importées.')}{' '}
-            <a href={href('/analyser')}>{t('Voir vos mains')}</a>
-          </p>
-        )}
-        <div className="actions">
-          <button type="submit" className="bouton" disabled={!text.trim()}>
-            {t('Importer')}
-          </button>
-          <button
-            type="button"
-            className="bouton bouton-clair"
-            onClick={() => setText(TEXT_EXAMPLE)}
-          >
-            {t('Charger l’exemple')}
-          </button>
-        </div>
-      </form>
-      <section>
-        <h2>{t('Le format')}</h2>
-        <p>
-          {t(
-            'Une information par ligne. Seuls ce format et les fichiers exportés par l’application sont lus : les historiques des sites de poker ne le sont pas. D’un export complet, seules les mains sont ajoutées ; pour tout restaurer, passez par les Paramètres.',
+      <div className="deux-colonnes">
+        <form
+          className="formulaire"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <label>
+            {t('Texte de la main')}
+            <textarea
+              rows={12}
+              maxLength={MAX_FILE}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+          </label>
+          <label>
+            {t('Ou un fichier .txt ou .json')}
+            <input
+              type="file"
+              accept=".txt,.json,text/plain,application/json"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                if (file.size > MAX_FILE) {
+                  setError(t('Fichier trop gros : 5 Mo au plus.'));
+                  return;
+                }
+                void file.text().then(setText);
+              }}
+            />
+          </label>
+          {error && <ErrorNote>{error}</ErrorNote>}
+          {done > 0 && (
+            <p role="status">
+              {plural(done, '{n} main importée.', '{n} mains importées.')}{' '}
+              <a href={href('/analyser')}>{t('Voir vos mains')}</a>
+            </p>
           )}
-        </p>
-        <pre className="format">{TEXT_EXAMPLE}</pre>
-        <ul className="puces">
-          <li>
-            {t('Cartes : rang 2 à 9, T, J, Q, K, A, puis s pique, h cœur, d carreau, c trèfle.')}
-          </li>
-          <li>
+          <div className="actions">
+            <button type="submit" className="bouton" disabled={!text.trim()}>
+              {t('Importer')}
+            </button>
+            <button
+              type="button"
+              className="bouton bouton-clair"
+              onClick={() => setText(TEXT_EXAMPLE)}
+            >
+              {t('Charger l’exemple')}
+            </button>
+          </div>
+        </form>
+        <section>
+          <h2>{t('Le format')}</h2>
+          <p>
             {t(
-              'Actions dans l’ordre de parole : f se couche, x parole, c suit, b3 mise 3 bb, r7,5 relance à 7,5 bb. Le signe / ouvre chaque nouvelle rue.',
+              'Une information par ligne. Seuls ce format et les fichiers exportés par l’application sont lus : les historiques des sites de poker ne le sont pas. D’un export complet, seules les mains sont ajoutées ; pour tout restaurer, passez par les Paramètres.',
             )}
-          </li>
-          <li>{t('Tapis : un montant pour tous, ou « BTN 100; BB 42,5 ».')}</li>
-          <li>{t('Pour plusieurs mains, séparez-les par une ligne de trois tirets.')}</li>
-        </ul>
-      </section>
+          </p>
+          <pre className="format">{TEXT_EXAMPLE}</pre>
+          <ul className="puces">
+            <li>
+              {t('Cartes : rang 2 à 9, T, J, Q, K, A, puis s pique, h cœur, d carreau, c trèfle.')}
+            </li>
+            <li>
+              {t(
+                'Actions dans l’ordre de parole : f se couche, x parole, c suit, b3 mise 3 bb, r7,5 relance à 7,5 bb. Le signe / ouvre chaque nouvelle rue.',
+              )}
+            </li>
+            <li>{t('Tapis : un montant pour tous, ou « BTN 100; BB 42,5 ».')}</li>
+            <li>{t('Pour plusieurs mains, séparez-les par une ligne de trois tirets.')}</li>
+          </ul>
+        </section>
+      </div>
     </Page>
   );
 }

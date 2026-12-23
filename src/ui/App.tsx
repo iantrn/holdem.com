@@ -1,6 +1,21 @@
+import {
+  BookOpen,
+  Calculator,
+  ChartLine,
+  House,
+  LibraryBig,
+  Menu as MenuIcon,
+  Rewind,
+  Settings,
+  Spade,
+  Target,
+  type LucideIcon,
+} from 'lucide-react';
 import { Component, lazy, Suspense, useEffect, type ComponentType, type ReactNode } from 'react';
 import { DEFAULT_SETTINGS } from '../storage/db.ts';
 import { getSettings } from '../storage/repo.ts';
+import { Pip } from './components/Card.tsx';
+import { Icon } from './components/Icon.tsx';
 import { ErrorNote, Loading, Page } from './components/Page.tsx';
 import { useData } from './hooks.ts';
 import { t } from './i18n.ts';
@@ -41,28 +56,44 @@ const Play = screen(() => import('./screens/Play.tsx'), 'Play');
 const Study = screen(() => import('./screens/Study.tsx'), 'Study');
 const Exercises = screen(() => import('./screens/Exercises.tsx'), 'Exercises');
 
-/** Zones de l'application. L'ordre est celui de la navigation. */
-const AREAS: { path: string; label: string; screen: ComponentType<ScreenProps> }[] = [
-  { path: '', label: t('Accueil'), screen: Home },
-  { path: 'apprendre', label: t('Apprendre'), screen: Learn },
-  { path: 'exercices', label: t('Exercices'), screen: Exercises },
-  { path: 'jouer', label: t('Jouer'), screen: Play },
-  { path: 'analyser', label: t('Analyser'), screen: Analyze },
-  { path: 'etudier', label: t('Étudier'), screen: Study },
-  { path: 'bibliotheque', label: t('Bibliothèque'), screen: Library },
-  { path: 'statistiques', label: t('Statistiques'), screen: Stats },
-  { path: 'parametres', label: t('Paramètres'), screen: SettingsScreen },
+interface Area {
+  path: string;
+  label: string;
+  icon: LucideIcon;
+  screen: ComponentType<ScreenProps>;
+}
+/** Zones de l'application, groupées comme dans la navigation : pratiquer, comprendre, retrouver. */
+const GROUPS: Area[][] = [
+  [
+    { path: '', label: t('Accueil'), icon: House, screen: Home },
+    { path: 'apprendre', label: t('Apprendre'), icon: BookOpen, screen: Learn },
+    { path: 'exercices', label: t('Exercices'), icon: Target, screen: Exercises },
+    { path: 'jouer', label: t('Jouer'), icon: Spade, screen: Play },
+  ],
+  [
+    { path: 'analyser', label: t('Analyser'), icon: Rewind, screen: Analyze },
+    { path: 'etudier', label: t('Étudier'), icon: Calculator, screen: Study },
+  ],
+  [
+    { path: 'bibliotheque', label: t('Bibliothèque'), icon: LibraryBig, screen: Library },
+    { path: 'statistiques', label: t('Statistiques'), icon: ChartLine, screen: Stats },
+  ],
+  [{ path: 'parametres', label: t('Paramètres'), icon: Settings, screen: SettingsScreen }],
 ];
+const AREAS = GROUPS.flat();
 /** Sur téléphone, la barre basse montre ces zones ; les autres sont dans « Plus ». */
 const MOBILE = ['', 'apprendre', 'exercices', 'jouer'];
 
 function Menu() {
   return (
     <Page title={t('Toutes les rubriques')}>
-      <ul className="menu-liste">
+      <ul className="liste menu-liste">
         {AREAS.map((a) => (
           <li key={a.path}>
-            <a href={href('/' + a.path)}>{a.label}</a>
+            <Icon of={a.icon} />
+            <a className="lien-ligne" href={href('/' + a.path)}>
+              {a.label}
+            </a>
           </li>
         ))}
       </ul>
@@ -77,7 +108,9 @@ function NotFound() {
       intro={t("Cette adresse ne correspond à aucun écran de l'application.")}
     >
       <p>
-        <a href={href('/')}>{t("Aller à l'accueil")}</a>
+        <a className="bouton" href={href('/')}>
+          {t("Aller à l'accueil")}
+        </a>
       </p>
     </Page>
   );
@@ -136,8 +169,9 @@ export function App() {
   const Screen = current?.screen;
   useSettings();
   usePreload();
-  const link = (path: string, label: string) => (
+  const link = ({ path, label, icon }: Area) => (
     <a key={path} href={href('/' + path)} aria-current={area === path ? 'page' : undefined}>
+      <Icon of={icon} />
       {label}
     </a>
   );
@@ -155,9 +189,18 @@ export function App() {
       </a>
       <nav className="nav" aria-label={t('Rubriques')}>
         <a className="marque" href={href('/')}>
+          <span className="marque-carte">
+            <Pip suit={0} />
+          </span>
           Holdem Solo
         </a>
-        <div className="nav-liens">{AREAS.map((a) => link(a.path, a.label))}</div>
+        <div className="nav-liens">
+          {GROUPS.map((group) => (
+            <div key={group[0].path} className="nav-groupe">
+              {group.map(link)}
+            </div>
+          ))}
+        </div>
       </nav>
       <main id="contenu" tabIndex={-1}>
         <Boundary key={hash}>
@@ -167,11 +210,12 @@ export function App() {
         </Boundary>
       </main>
       <nav className="nav-basse" aria-label={t('Rubriques principales')}>
-        {AREAS.filter((a) => MOBILE.includes(a.path)).map((a) => link(a.path, a.label))}
+        {AREAS.filter((a) => MOBILE.includes(a.path)).map(link)}
         <a
           href={href('/menu')}
           aria-current={area === 'menu' || !MOBILE.includes(area) ? 'page' : undefined}
         >
+          <Icon of={MenuIcon} />
           {t('Plus')}
         </a>
       </nav>

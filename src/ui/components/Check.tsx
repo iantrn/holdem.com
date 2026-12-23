@@ -3,6 +3,7 @@ import type { QuizQuestion } from '../../content/types.ts';
 import { t } from '../i18n.ts';
 import { Cards } from './Card.tsx';
 import { Rich } from './Page.tsx';
+import { VerdictMark } from './Verdict.tsx';
 
 /** Question à choix unique d'une leçon, avec correction immédiate. */
 export function Check({
@@ -62,10 +63,14 @@ export function Check({
                 <Rich text={c} />
               </span>
               {done && i === question.answer && (
-                <span className="choix-verdict">{t('Bonne réponse')}</span>
+                <span className="choix-verdict">
+                  <VerdictMark verdict="best" label={t('Bonne réponse')} />
+                </span>
               )}
               {choice === i && i !== question.answer && (
-                <span className="choix-verdict">{t('Votre réponse')}</span>
+                <span className="choix-verdict">
+                  <VerdictMark verdict="mistake" label={t('Votre réponse')} />
+                </span>
               )}
             </button>
           </li>

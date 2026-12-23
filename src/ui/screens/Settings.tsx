@@ -71,26 +71,28 @@ export function SettingsScreen() {
       <section>
         <h2>{t('Affichage')}</h2>
         <div className="formulaire">
-          <div className="colonnes">
+          <div className="reglages">
             {CHOICES.map(([key, legend, options]) => (
               <fieldset key={key} className="cases">
                 <legend>{legend}</legend>
-                {options.map(([value, label]) => (
-                  <label key={value}>
-                    <input
-                      type="radio"
-                      name={key}
-                      checked={data[key] === value}
-                      onChange={() =>
-                        void saveSettings({ [key]: value }).catch((e: Error) =>
-                          setFailure(e.message),
-                        )
-                      }
-                    />
-                    {label}
-                  </label>
-                ))}
-                {key === 'deck' && <Cards cards="AsKhQdJc" size="s" />}
+                <div className="reglages-options">
+                  {options.map(([value, label]) => (
+                    <label key={value}>
+                      <input
+                        type="radio"
+                        name={key}
+                        checked={data[key] === value}
+                        onChange={() =>
+                          void saveSettings({ [key]: value }).catch((e: Error) =>
+                            setFailure(e.message),
+                          )
+                        }
+                      />
+                      {label}
+                    </label>
+                  ))}
+                  {key === 'deck' && <Cards cards="AsKhQdJc" size="s" />}
+                </div>
               </fieldset>
             ))}
           </div>
@@ -149,7 +151,7 @@ function Data() {
     }
   };
   return (
-    <section className="donnees-locales">
+    <section>
       <h2>{t('Vos données')}</h2>
       <p>
         {t(
@@ -158,49 +160,67 @@ function Data() {
       </p>
       {failure && <ErrorNote>{failure}</ErrorNote>}
       <p role="status">{message}</p>
-      <h3>{t('Exporter')}</h3>
-      <p>{t('Un fichier avec vos mains, ranges, notes, séries, réponses, leçons et réglages.')}</p>
-      <div className="actions">
-        <button
-          type="button"
-          className="bouton"
-          onClick={() => run(save(), t('Export téléchargé.'))}
-        >
-          {t('Exporter mes données')}
-        </button>
+      <div className="formulaire reglages">
+        <div>
+          <h3>{t('Exporter')}</h3>
+          <div>
+            <p>
+              {t('Un fichier avec vos mains, ranges, notes, séries, réponses, leçons et réglages.')}
+            </p>
+            <div className="actions">
+              <button
+                type="button"
+                className="bouton bouton-clair"
+                onClick={() => run(save(), t('Export téléchargé.'))}
+              >
+                {t('Exporter mes données')}
+              </button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h3>{t('Importer')}</h3>
+          <div>
+            <label>
+              {t('Fichier d’export')}
+              <input
+                ref={file}
+                type="file"
+                accept="application/json,.json"
+                onChange={(e) => void choose(e.target.files?.[0])}
+              />
+            </label>
+            {pending && (
+              <>
+                <p>{t('{f} contient {x}.', { f: pending.name, x: pending.summary })}</p>
+                <ConfirmButton
+                  label={t('Remplacer mes données')}
+                  question={t('Les données actuelles seront remplacées par celles du fichier.')}
+                  confirm={t('Remplacer')}
+                  onConfirm={() => {
+                    run(importAll(pending.source), t('Données importées.'));
+                    setPending(undefined);
+                    if (file.current) file.current.value = '';
+                  }}
+                />
+              </>
+            )}
+          </div>
+        </div>
+        <div>
+          <h3>{t('Tout effacer')}</h3>
+          <div>
+            <ConfirmButton
+              label={t('Effacer toutes mes données')}
+              question={t(
+                'Mains, notes, progression et réglages seront perdus. Impossible d’annuler.',
+              )}
+              confirm={t('Tout effacer')}
+              onConfirm={() => run(eraseAll(), t('Toutes les données sont effacées.'))}
+            />
+          </div>
+        </div>
       </div>
-      <h3>{t('Importer')}</h3>
-      <label>
-        {t('Fichier d’export')}
-        <input
-          ref={file}
-          type="file"
-          accept="application/json,.json"
-          onChange={(e) => void choose(e.target.files?.[0])}
-        />
-      </label>
-      {pending && (
-        <>
-          <p>{t('{f} contient {x}.', { f: pending.name, x: pending.summary })}</p>
-          <ConfirmButton
-            label={t('Remplacer mes données')}
-            question={t('Les données actuelles seront remplacées par celles du fichier.')}
-            confirm={t('Remplacer')}
-            onConfirm={() => {
-              run(importAll(pending.source), t('Données importées.'));
-              setPending(undefined);
-              if (file.current) file.current.value = '';
-            }}
-          />
-        </>
-      )}
-      <h3>{t('Tout effacer')}</h3>
-      <ConfirmButton
-        label={t('Effacer toutes mes données')}
-        question={t('Mains, notes, progression et réglages seront perdus. Impossible d’annuler.')}
-        confirm={t('Tout effacer')}
-        onConfirm={() => run(eraseAll(), t('Toutes les données sont effacées.'))}
-      />
     </section>
   );
 }

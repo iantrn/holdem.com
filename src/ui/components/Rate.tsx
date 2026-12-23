@@ -18,7 +18,6 @@ export function rateText(x: Tally): string {
 
 /** Point et intervalle sur une échelle de 0 à 100 %. Les chiffres sont écrits à côté. */
 export function RateBar({ x }: { x: Tally }) {
-  if (!enough(x)) return <span className="taux" aria-hidden="true" />;
   const { low, high } = wilson(x.good, x.count);
   return (
     <span className="taux" aria-hidden="true">

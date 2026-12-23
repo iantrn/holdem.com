@@ -145,6 +145,17 @@ export function RangeGrid({ layers, onPaint, selected, onSelect, describeCell, l
   );
 }
 
+/** Charte vue de loin, sans texte : elle annonce une grille, elle ne la remplace pas. */
+export function RangePreview({ layers }: { layers: RangeLayer[] }) {
+  return (
+    <div className="grille grille-apercu" aria-hidden="true">
+      {Array.from({ length: CELLS }, (_, c) => (
+        <span key={c} style={cellStyle(layers, c)} />
+      ))}
+    </div>
+  );
+}
+
 /** Légende avec part des mains, et version texte de chaque couche. */
 export function RangeLegend({ layers }: { layers: RangeLayer[] }) {
   return (

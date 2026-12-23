@@ -1,95 +1,128 @@
+/* Le thème sombre est la base ; le clair redéfinit les mêmes rôles. Voir docs/design/DIRECTION.md. */
 :root {
-  color-scheme: light;
-  --carton: #ffffff;
-  --fond: #eef1f6;
-  --creux: #e1e6ef;
-  --trait: #c5cddc;
-  --trait-fort: #76819b;
-  --encre: #17203d;
-  --encre-douce: #4c5673;
-  --bleu: #2347a5;
-  --bleu-fonce: #1a367f;
-  --bleu-pale: #dfe7f8;
-  --rouge: #b81f36;
-  --rouge-pale: #fae3e6;
-  --jaune: #f4c430;
-  --jaune-pale: #fdf3d0;
-  --vert: #1b7046;
-  --vert-pale: #dcf0e4;
-  --lien: #2347a5;
-  --sur-bleu: #ffffff;
-  --grille-pale: #a9c1f2;
-  --grille-neutre: #a3acbf;
-  --mise-1: #4a70cf;
-  --mise-2: #2347a5;
-  --mise-3: #122564;
-  --sur-mise-1: #ffffff;
-  --sur-mise-2: #ffffff;
-  --sur-mise-3: #ffffff;
-  --rouge-plein: #b81f36;
-  --sur-bleu-doux: #d3def7;
+  color-scheme: dark;
+  --fond: #121316;
+  --carton: #1a1c20;
+  --creux: #25282e;
+  --creux-fort: #30343c;
+  --trait: rgb(236 238 242 / 0.1);
+  --trait-fort: #737a89;
+  --encre: #eceef2;
+  --encre-douce: #b4b9c4;
+  --encre-discrete: #979daa;
 
-  /* Couleurs de cartes, jeu à quatre couleurs. Constantes dans les deux thèmes : la carte reste blanche. */
-  --pique: #17203d;
+  --bleu: #3b62c9;
+  --bleu-fonce: #4a72da;
+  --bleu-pale: #232d49;
+  --lien: #a9c0ff;
+  --focus: #a9c0ff;
+  --rouge: #ff9aa6;
+  --rouge-pale: #3a2127;
+  --rouge-plein: #a32a40;
+  --vert: #7fd6a8;
+  --vert-pale: #1b3328;
+  /* Une seule signification : « à vous ». */
+  --jaune: #f4c430;
+  --sur-jaune: #16181d;
+
+  --grille-vide: #22252a;
+  --grille-pale: #35528f;
+  --grille-neutre: #5a606d;
+  --mise-1: #4a74dd;
+  --mise-2: #86a6f5;
+  --mise-3: #cbd9ff;
+  --sur-mise-1: #ffffff;
+  --sur-mise-2: #121316;
+  --sur-mise-3: #121316;
+
+  /* Objets de la table. Ils ne changent pas avec le thème : une carte reste blanche. */
+  --pique: #16181d;
   --coeur: #c4213a;
   --carreau: #2347a5;
   --trefle: #1b7046;
   --carte: #ffffff;
-  --carte-encre: #17203d;
-
-  --table-haut: #2347a5;
-  --table-bas: #1b3a8c;
+  --drap: #1f4096;
+  --drap-clair: #2850b3;
+  --bord: #23262d;
+  --plaque: #14161b;
+  --sur-drap: #ffffff;
+  --sur-drap-doux: #cfdaf6;
 
   --titre: 'Bricolage Grotesque Variable', 'Trebuchet MS', sans-serif;
-  --texte: 'Atkinson Hyperlegible Next Variable', 'Verdana', sans-serif;
+  --texte: 'Instrument Sans Variable', 'Helvetica Neue', Arial, sans-serif;
 
+  --t-mini: 0.8125rem;
   --t-petit: 0.875rem;
-  --t-base: 1.0625rem;
-  --t-grand: 1.3125rem;
-  --t-titre: 1.75rem;
-  --t-enorme: clamp(2.1rem, 1.5rem + 2.6vw, 3.25rem);
+  --t-base: 1rem;
+  --t-grand: 1.125rem;
+  --t-titre: 1.375rem;
+  --t-enorme: 1.875rem;
 
   --e1: 0.25rem;
   --e2: 0.5rem;
   --e3: 0.75rem;
   --e4: 1rem;
   --e5: 1.5rem;
-  --e6: 2.25rem;
-  --e7: 3.5rem;
+  --e6: 2rem;
+  --e7: 3rem;
+  --marge: 1.25rem;
+
+  --r-petit: 4px;
+  --r-carte: 5px;
+  --r-controle: 8px;
+  --r-panneau: 14px;
+  --controle: 2.5rem;
+
+  --courbe: cubic-bezier(0.22, 1, 0.36, 1);
+  --vif: 140ms var(--courbe);
 }
 
-[data-theme='dark'] {
-  color-scheme: dark;
-  --carton: #1b2442;
-  --fond: #111831;
-  --creux: #263052;
-  --trait: #38446b;
-  --trait-fort: #8794ba;
-  --encre: #edf1fb;
-  --encre-douce: #b3bdd9;
-  --bleu: #3b62c9;
-  --bleu-fonce: #2a4a9f;
-  --bleu-pale: #263a70;
-  --rouge: #ff8c9b;
-  --rouge-pale: #4a2236;
-  --jaune: #f4c430;
-  --jaune-pale: #453b1d;
-  --vert: #74d3a0;
-  --vert-pale: #1b4238;
-  --lien: #a9c0ff;
-  --grille-pale: #35528f;
-  --grille-neutre: #56607f;
-  --mise-1: #4a74dd;
-  --mise-2: #86a6f5;
-  --mise-3: #cbd9ff;
-  --sur-mise-1: #ffffff;
-  --sur-mise-2: #111831;
-  --sur-mise-3: #111831;
-  --rouge-plein: #a32a40;
-  --table-haut: #26489f;
-  --table-bas: #1d3a86;
+[data-theme='light'] {
+  color-scheme: light;
+  --fond: #f4f5f7;
+  --carton: #ffffff;
+  --creux: #e9ebef;
+  --creux-fort: #dcdfe5;
+  --trait: rgb(22 24 29 / 0.1);
+  --trait-fort: #7d8493;
+  --encre: #16181d;
+  --encre-douce: #4d5361;
+  --encre-discrete: #5d6372;
+
+  --bleu: #2347a5;
+  --bleu-fonce: #1a367f;
+  --bleu-pale: #e2e9f8;
+  --lien: #2347a5;
+  --focus: #2347a5;
+  --rouge: #b81f36;
+  --rouge-pale: #fbe7ea;
+  --rouge-plein: #b81f36;
+  --vert: #1b7046;
+  --vert-pale: #e0f1e7;
+
+  --grille-vide: #e9ebef;
+  --grille-pale: #a9c1f2;
+  --grille-neutre: #a5abb8;
+  --mise-1: #4a70cf;
+  --mise-2: #2347a5;
+  --mise-3: #122564;
+  --sur-mise-2: #ffffff;
+  --sur-mise-3: #ffffff;
 }
 
 [data-text='grand'] {
   font-size: 118.75%;
+}
+/* Au doigt, les cibles grandissent. */
+@media (pointer: coarse), (max-width: 60rem) {
+  :root {
+    --controle: 2.75rem;
+  }
+}
+@media (max-width: 40rem) {
+  :root {
+    --t-enorme: 1.5rem;
+    --t-titre: 1.25rem;
+    --marge: 1rem;
+  }
 }

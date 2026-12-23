@@ -21,7 +21,7 @@ export function PushFold() {
   ];
   return (
     <div className="etude">
-      <div className="etude-reglages formulaire">
+      <div className="formulaire">
         <label>
           {t('Tapis de chaque joueur : {n} bb', { n: num(s.stack, 1) })}
           <input

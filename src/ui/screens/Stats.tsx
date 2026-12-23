@@ -112,6 +112,9 @@ export function Stats({ location }: ScreenProps) {
   const done = lessons.filter((l) => l.completedAt && known.has(l.id)).length;
   const best = bestRush(rushes);
   const weak = weakConcepts(attempts);
+  const breakdown = (r: (typeof ROWS)[number]) => (
+    <Breakdown key={r.dimension} {...r} groups={groupBy(attempts, r.dimension)} />
+  );
   return (
     <Page
       title={t('Statistiques')}
@@ -134,7 +137,7 @@ export function Stats({ location }: ScreenProps) {
         </label>
       }
     >
-      <dl className="donnees">
+      <dl className="donnees bandeau">
         <div>
           <dt>{t('Réponses')}</dt>
           <dd>{num(all.count)}</dd>
@@ -174,32 +177,36 @@ export function Stats({ location }: ScreenProps) {
         </section>
       ) : (
         <>
-          <section>
-            <h2>{t('À travailler')}</h2>
-            {weak.length ? (
-              <ul className="liens">
-                {weak.slice(0, 3).map(({ concept, tally: x }) => (
-                  <li key={concept}>
-                    <a href={href(drillPath({ concepts: [concept] }))}>{CONCEPT_LABELS[concept]}</a>
-                    {'\u00a0: '}
-                    {rateText(x)}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>
-                {all.count < MIN_SAMPLE
-                  ? t('Répondez à {n} questions pour obtenir un premier diagnostic.', {
-                      n: MIN_SAMPLE,
-                    })
-                  : t('Aucun thème assez pratiqué n’est nettement en retrait sur cette période.')}
-              </p>
-            )}
-          </section>
-          <Trend weeks={byWeek(recent, at, WEEKS)} />
-          {ROWS.map((r) => (
-            <Breakdown key={r.dimension} {...r} groups={groupBy(attempts, r.dimension)} />
-          ))}
+          <div className="stats-principal">
+            <Trend weeks={byWeek(recent, at, WEEKS)} />
+            <section>
+              <h2>{t('À travailler')}</h2>
+              {weak.length ? (
+                <ul className="stats-travail">
+                  {weak.slice(0, 3).map(({ concept, tally: x }) => (
+                    <li key={concept}>
+                      <a href={href(drillPath({ concepts: [concept] }))}>
+                        {CONCEPT_LABELS[concept]}
+                      </a>
+                      <span>{rateText(x)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>
+                  {all.count < MIN_SAMPLE
+                    ? t('Répondez à {n} questions pour obtenir un premier diagnostic.', {
+                        n: MIN_SAMPLE,
+                      })
+                    : t('Aucun thème assez pratiqué n’est nettement en retrait sur cette période.')}
+                </p>
+              )}
+            </section>
+          </div>
+          <div className="stats-colonnes">
+            <div>{ROWS.filter((r) => r.dimension === 'concept').map(breakdown)}</div>
+            <div>{ROWS.filter((r) => r.dimension !== 'concept').map(breakdown)}</div>
+          </div>
         </>
       )}
       <p className="nature">
@@ -255,21 +262,27 @@ function Trend({ weeks }: { weeks: ReturnType<typeof byWeek> }) {
             <span>50 %</span>
             <span>0 %</span>
           </div>
-          <ol className="semaines-trace">
-            {weeks.map((w) => (
-              <li key={w.from}>
-                <WeekMark x={w.tally} />
-                <span className="semaines-date">{day(w.from)}</span>
-                <span className="semaines-bulle">
-                  {t('Semaine du {d}', { d: day(w.from) })}
-                  <br />
-                  {rateText(w.tally)}
-                  <br />
-                  {plural(w.tally.count, '{n} réponse', '{n} réponses')}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <div className="semaines-zone">
+            <WeekLine weeks={weeks} />
+            <ol className="semaines-trace">
+              {weeks.map((w, i) => (
+                <li key={w.from}>
+                  <WeekMark
+                    x={w.tally}
+                    alone={![weeks[i - 1], weeks[i + 1]].some((n) => n && enough(n.tally))}
+                  />
+                  <span className="semaines-date">{day(w.from)}</span>
+                  <span className="semaines-bulle">
+                    {t('Semaine du {d}', { d: day(w.from) })}
+                    <br />
+                    {rateText(w.tally)}
+                    <br />
+                    {plural(w.tally.count, '{n} réponse', '{n} réponses')}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       )}
       <div className="actions">
@@ -281,15 +294,50 @@ function Trend({ weeks }: { weeks: ReturnType<typeof byWeek> }) {
   );
 }
 
-function WeekMark({ x }: { x: Tally }) {
+/** Relie les semaines voisines assez fournies. Une semaine vide coupe la ligne : rien n'est supposé. */
+function WeekLine({ weeks }: { weeks: ReturnType<typeof byWeek> }) {
+  const runs: { x: number; rate: number; low: number; high: number }[][] = [[]];
+  weeks.forEach(({ tally: w }, i) => {
+    if (!enough(w)) return void runs.push([]);
+    const { low, high } = wilson(w.good, w.count);
+    runs.at(-1)!.push({ x: i + 0.5, rate: w.good / w.count, low, high });
+  });
+  const at = (x: number, y: number) => `${x},${100 - 100 * y}`;
+  return (
+    <svg
+      className="semaines-courbe"
+      viewBox={`0 0 ${weeks.length} 100`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      {runs
+        .filter((r) => r.length > 1)
+        .map((r) => (
+          <g key={r[0].x}>
+            <polygon
+              points={[
+                ...r.map((p) => at(p.x, p.high)),
+                ...r.map((p) => at(p.x, p.low)).reverse(),
+              ].join(' ')}
+            />
+            <polyline points={r.map((p) => at(p.x, p.rate)).join(' ')} />
+          </g>
+        ))}
+    </svg>
+  );
+}
+
+function WeekMark({ x, alone }: { x: Tally; alone: boolean }) {
   if (!enough(x)) return <span className="semaines-colonne" />;
   const { low, high } = wilson(x.good, x.count);
   return (
     <span className="semaines-colonne">
-      <span
-        className="semaines-intervalle"
-        style={{ bottom: `${low * 100}%`, height: `${(high - low) * 100}%` }}
-      />
+      {alone && (
+        <span
+          className="semaines-intervalle"
+          style={{ bottom: `${low * 100}%`, height: `${(high - low) * 100}%` }}
+        />
+      )}
       <span className="semaines-point" style={{ bottom: `${(x.good / x.count) * 100}%` }} />
     </span>
   );
@@ -330,9 +378,15 @@ function Breakdown({
                 <a href={href(r.to)}>{r.label}</a>
               </th>
               <td>
-                <RateBar x={r.x} />
+                {enough(r.x) ? (
+                  <RateBar x={r.x} />
+                ) : (
+                  <span className="nature">{t('trop peu pour conclure')}</span>
+                )}
               </td>
-              <td>{rateText(r.x)}</td>
+              <td>
+                {enough(r.x) ? rateText(r.x) : t('{a} sur {b}', { a: r.x.good, b: r.x.count })}
+              </td>
               <td>{num(r.x.count)}</td>
             </tr>
           ))}

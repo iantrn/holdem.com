@@ -1,7 +1,7 @@
 .taux {
   position: relative;
   display: block;
-  min-width: 8rem;
+  min-width: 6rem;
   height: 1.25rem;
   background: linear-gradient(var(--trait), var(--trait)) center / 100% 1px no-repeat;
 }
@@ -22,37 +22,78 @@
 }
 .taux-point {
   position: absolute;
-  top: calc(50% - 6px);
-  width: 12px;
-  height: 12px;
-  margin-left: -6px;
+  top: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
   border-radius: 50%;
   background: var(--lien);
-  box-shadow: 0 0 0 2px var(--fond);
+  box-shadow: 0 0 0 2px var(--carton);
+}
+.stats-principal {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  gap: var(--e5);
+  align-items: stretch;
+}
+.stats-principal > section,
+.stats-colonnes section {
+  display: grid;
+  gap: var(--e4);
+  align-content: start;
+  min-width: 0;
+  padding: var(--marge);
+  background: var(--carton);
+  border: 1px solid var(--trait);
+  border-radius: var(--r-panneau);
+}
+.stats-colonnes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--e5);
+  align-items: start;
+}
+.stats-colonnes > div {
+  display: grid;
+  gap: var(--e5);
+  min-width: 0;
 }
 .stats-tableau td:nth-child(2) {
-  width: 35%;
+  width: 30%;
 }
 .stats-tableau th a {
   color: inherit;
 }
+.stats-travail {
+  list-style: none;
+  display: grid;
+  gap: var(--e3);
+}
+.stats-travail li {
+  display: grid;
+}
+.stats-travail span {
+  color: var(--encre-douce);
+}
 
 .semaines {
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
-  gap: var(--e2);
-  max-width: 48rem;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  gap: var(--e3);
 }
 .semaines-echelle {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 12rem;
+  height: calc(14rem + 1.2em);
   margin-block: -0.6em;
-  height: calc(12rem + 1.2em);
   text-align: right;
-  font-size: var(--t-petit);
-  color: var(--encre-douce);
+  font-size: var(--t-mini);
+  color: var(--encre-discrete);
+}
+.semaines-zone,
+.semaines-trace {
+  position: relative;
 }
 .semaines-trace {
   list-style: none;
@@ -60,17 +101,37 @@
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
 }
-.semaines-trace li {
+.semaines-trace > li {
   position: relative;
   display: grid;
   gap: var(--e2);
 }
+.semaines-courbe {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 14rem;
+  overflow: visible;
+  pointer-events: none;
+}
+.semaines-courbe polygon {
+  fill: var(--grille-pale);
+  opacity: 0.45;
+}
+.semaines-courbe polyline {
+  fill: none;
+  stroke: var(--lien);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
 .semaines-colonne {
   position: relative;
-  height: 12rem;
+  height: 14rem;
   border-block: 1px solid var(--trait);
   background: linear-gradient(var(--trait), var(--trait)) center / 100% 1px no-repeat;
 }
+/* Une semaine isolée, sans voisine à relier, garde son intervalle. */
 .semaines-intervalle {
   position: absolute;
   left: calc(50% - 3px);
@@ -80,18 +141,18 @@
 }
 .semaines-point {
   position: absolute;
-  left: calc(50% - 6px);
-  width: 12px;
-  height: 12px;
-  margin-bottom: -6px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  margin-bottom: -5px;
   border-radius: 50%;
   background: var(--lien);
-  box-shadow: 0 0 0 2px var(--fond);
+  box-shadow: 0 0 0 2px var(--carton);
 }
 .semaines-date {
   text-align: center;
-  font-size: var(--t-petit);
-  color: var(--encre-douce);
+  font-size: var(--t-mini);
+  color: var(--encre-discrete);
 }
 .semaines-bulle {
   display: none;
@@ -103,34 +164,73 @@
   max-width: 14rem;
   transform: translateX(-50%);
   padding: var(--e2) var(--e3);
-  border-radius: 6px;
-  background: #17203d;
-  color: #fff;
+  border-radius: var(--r-controle);
+  background: var(--encre);
+  color: var(--fond);
   font-size: var(--t-petit);
+}
+.semaines-trace li:hover .semaines-colonne {
+  background-color: color-mix(in srgb, var(--creux) 60%, transparent);
 }
 .semaines-trace li:hover .semaines-bulle {
   display: block;
 }
-.semaines-trace li:last-child .semaines-bulle {
+.semaines-trace li:last-of-type .semaines-bulle {
   left: auto;
   right: 0;
   transform: none;
 }
-.semaines-trace li:first-child .semaines-bulle {
+.semaines-trace li:first-of-type .semaines-bulle {
   left: 0;
   transform: none;
 }
+@media (max-width: 75rem) {
+  .stats-principal,
+  .stats-colonnes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 40rem) {
-  .semaines-trace li:nth-child(odd) .semaines-date {
+  .semaines-trace li:nth-of-type(odd) .semaines-date {
     visibility: hidden;
   }
-  .stats-tableau td:nth-child(2) {
-    display: none;
+  .semaines-echelle,
+  .semaines-date {
+    font-size: 0.75rem;
   }
+  /* L'échelle passe sous le thème : elle reste lisible sans élargir la ligne. */
   .stats-tableau thead th:nth-child(2) {
     display: none;
   }
-  .stats-tableau td {
-    white-space: normal;
+  .stats-tableau tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0 var(--e3);
+    padding-block: var(--e2);
+    border-bottom: 1px solid var(--trait);
+  }
+  .stats-tableau thead tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: var(--e3);
+  }
+  .stats-tableau thead tr {
+    border-bottom: 1px solid var(--trait);
+  }
+  .stats-tableau thead th {
+    border: 0;
+    padding-inline: 0;
+  }
+  .stats-tableau tbody tr > * {
+    padding: 0;
+    border: 0;
+  }
+  .stats-tableau tbody td:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    width: auto;
+  }
+  .stats-tableau tbody tr:last-child {
+    border: 0;
   }
 }

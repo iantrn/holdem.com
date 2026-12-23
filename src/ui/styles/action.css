@@ -3,21 +3,30 @@
   display: grid;
   gap: var(--e3);
 }
+.barre-actions:focus {
+  outline: none;
+}
 .barre-boutons {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: var(--e2);
 }
 .barre-boutons .bouton {
-  flex: 1 1 8rem;
-  gap: var(--e2);
+  min-height: 3rem;
+  padding-inline: var(--e2);
 }
-.barre-boutons kbd {
-  padding: 0 0.4rem;
-  border-radius: 3px;
-  background: rgb(127 140 175 / 0.3);
-  font: inherit;
-  font-size: var(--t-petit);
+/* Aucune action n'est mise en avant : l'écran ne doit pas souffler la réponse. */
+.bouton-action {
+  border-color: color-mix(in srgb, var(--lien) 55%, transparent);
+  background: var(--bleu-pale);
+  color: var(--encre);
+}
+@media (hover: hover) {
+  .bouton-action:hover:not(:disabled) {
+    background: var(--bleu);
+    color: #fff;
+  }
 }
 .barre-tailles {
   display: flex;
@@ -32,83 +41,108 @@
 .commandes {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--e1);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--creux);
 }
 .barre-presets button,
 .commandes button {
-  min-height: 2.75rem;
-  padding: 0.2rem 0.8rem;
-  border: 1px solid var(--trait-fort);
-  border-radius: 6px;
-  background: var(--carton);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: calc(var(--controle) - 6px);
+  padding: 0.125rem 0.75rem;
+  border: 0;
+  border-radius: var(--r-controle);
+  background: none;
+  color: var(--encre-douce);
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
+  transition:
+    background-color var(--vif),
+    color var(--vif);
 }
 .barre-presets button:hover,
 .commandes button:hover:enabled {
-  background: var(--creux);
+  background: var(--creux-fort);
+  color: var(--encre);
 }
 .barre-presets button[aria-pressed='true'],
 .commandes button[aria-pressed='true'] {
-  border-color: var(--bleu);
-  background: var(--bleu-pale);
-  font-weight: 700;
+  background: var(--carton);
+  color: var(--encre);
+  box-shadow: 0 0 0 1px var(--trait);
+}
+.barre-presets button:focus-visible,
+.commandes button:focus-visible {
+  border-radius: var(--r-controle);
 }
 .commandes button {
   flex: 1;
 }
 .commandes button:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: default;
 }
 .commandes .commande-forte {
   flex: 1.6;
-  border-color: var(--bleu);
   background: var(--bleu);
   color: #fff;
-  font-weight: 700;
 }
 .commandes .commande-forte:hover:enabled {
   background: var(--bleu-fonce);
+  color: #fff;
+}
+.champ-erreur {
+  color: var(--rouge);
+  font-size: var(--t-petit);
 }
 
-.ligne-verdict {
-  color: var(--encre-douce);
-}
-[data-verdict='best'] .ligne-verdict {
-  color: var(--vert);
-}
-[data-verdict='mistake'] .ligne-verdict {
-  color: var(--rouge);
-}
 .conseil {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--e4);
+  gap: var(--e3);
+}
+.conseil h3:not(:first-child) {
+  margin-top: var(--e2);
 }
 .lignes {
   list-style: none;
   display: grid;
-  gap: var(--e3);
+  border: 1px solid var(--trait);
+  border-radius: var(--r-controle);
 }
 .lignes li {
-  padding-left: var(--e4);
-  border-left: 4px solid var(--trait);
+  display: grid;
+  gap: var(--e1);
+  padding: var(--e3) var(--e4);
 }
-.lignes li[data-verdict='best'] {
-  border-left-color: var(--vert);
+.lignes li + li {
+  border-top: 1px solid var(--trait);
 }
-.lignes li[data-verdict='mistake'] {
-  border-left-color: var(--rouge);
+.lignes li[data-jouee] {
+  background: var(--creux);
+}
+.lignes p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e1) var(--e3);
 }
 .lignes p + p {
   color: var(--encre-douce);
+  font-size: var(--t-petit);
 }
 .ligne-jouee {
-  margin-left: var(--e2);
-  padding: 0.05rem 0.5rem;
-  border-radius: 4px;
-  background: var(--jaune);
-  color: #17203d;
+  margin-left: auto;
+  color: var(--encre-discrete);
+  font-size: var(--t-petit);
+}
+.conseil .liens {
+  list-style: none;
   font-size: var(--t-petit);
 }
 .range-supposee[open] {
@@ -116,7 +150,8 @@
   gap: var(--e3);
 }
 .resultat {
-  font-weight: 700;
+  font-size: var(--t-grand);
+  font-weight: 600;
 }
 .resultat .nature {
   font-weight: 400;

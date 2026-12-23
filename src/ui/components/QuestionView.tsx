@@ -5,10 +5,11 @@ import type { Question } from '../../training/question.ts';
 import { compute } from '../compute.ts';
 import { focusOnMount, useAsync, useKeys } from '../hooks.ts';
 import { bb, pct, t } from '../i18n.ts';
-import { BASIS_LABELS, CONCEPT_LABELS, VERDICT_LABELS } from '../labels.ts';
+import { BASIS_LABELS, CONCEPT_LABELS } from '../labels.ts';
 import { href } from '../router.ts';
 import { Cards } from './Card.tsx';
 import { ActionLog, PokerTable } from './PokerTable.tsx';
+import { VerdictMark } from './Verdict.tsx';
 
 interface Props {
   question: Question;
@@ -48,9 +49,10 @@ export function QuestionView({ question, onAnswer, after, takeFocus }: Props) {
     if (/^[1-9]$/.test(key)) answer(Number(key) - 1);
   });
 
+  const cards = !spot && (question.hole || question.board);
   const chosen = choice === null ? null : question.choices[choice];
   return (
-    <article className="question">
+    <article className={spot || cards ? 'question' : 'question question-seule'}>
       <header className="question-tete">
         <h2 tabIndex={-1} ref={takeFocus ? focusOnMount : undefined}>
           {question.title}
@@ -73,8 +75,8 @@ export function QuestionView({ question, onAnswer, after, takeFocus }: Props) {
           <ActionLog state={spot.state} hero={spot.scenario.hero} />
         </div>
       )}
-      {!spot && (question.hole || question.board) && (
-        <div className="question-cartes">
+      {cards && (
+        <div className="question-cartes question-cartes-seules">
           {question.hole && (
             <figure>
               <Cards cards={question.hole} size="l" />
@@ -96,102 +98,108 @@ export function QuestionView({ question, onAnswer, after, takeFocus }: Props) {
         </div>
       )}
 
-      <p className="question-enonce">{question.prompt}</p>
-      {(question.facts.length > 0 || spot) && (
-        <dl className="donnees">
-          {question.facts.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-          {spot && (
-            <>
-              <div>
-                <dt>{t('Votre position')}</dt>
-                <dd>{spot.position}</dd>
+      <div className="question-reponse">
+        <p className="question-enonce">{question.prompt}</p>
+        {(question.facts.length > 0 || spot) && (
+          <dl className="donnees">
+            {question.facts.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
               </div>
-              <div>
-                <dt>{t('Pot')}</dt>
-                <dd>{bb(spot.pot)}</dd>
-              </div>
-              {spot.toCall > 0 && (
+            ))}
+            {spot && (
+              <>
                 <div>
-                  <dt>{t('À suivre')}</dt>
-                  <dd>{bb(spot.toCall)}</dd>
+                  <dt>{t('Votre position')}</dt>
+                  <dd>{spot.position}</dd>
                 </div>
-              )}
-              <div>
-                <dt>{t('Votre tapis')}</dt>
-                <dd>{bb(spot.state.stacks[spot.scenario.hero])}</dd>
-              </div>
-            </>
-          )}
-        </dl>
-      )}
-      {question.assumptions.length > 0 && (
-        <ul className="hypotheses" aria-label={t('Hypothèses')}>
-          {question.assumptions.map((a) => (
-            <li key={a}>{a}</li>
+                <div>
+                  <dt>{t('Pot')}</dt>
+                  <dd>{bb(spot.pot)}</dd>
+                </div>
+                {spot.toCall > 0 && (
+                  <div>
+                    <dt>{t('À suivre')}</dt>
+                    <dd>{bb(spot.toCall)}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>{t('Votre tapis')}</dt>
+                  <dd>{bb(spot.state.stacks[spot.scenario.hero])}</dd>
+                </div>
+              </>
+            )}
+          </dl>
+        )}
+        {question.assumptions.length > 0 && (
+          <ul className="hypotheses" aria-label={t('Hypothèses')}>
+            {question.assumptions.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+        )}
+
+        <ol className="choix" aria-label={t('Vos choix')}>
+          {question.choices.map((c, i) => (
+            <li
+              key={c.label}
+              data-verdict={chosen ? c.verdict : undefined}
+              data-choisi={choice === i || undefined}
+            >
+              <button type="button" disabled={chosen !== null} onClick={() => answer(i)}>
+                <kbd aria-hidden="true">{i + 1}</kbd>
+                <span>{c.label}</span>
+                {chosen && (
+                  <span className="choix-verdict">
+                    <VerdictMark verdict={c.verdict} />
+                  </span>
+                )}
+              </button>
+              {chosen && <p>{c.why}</p>}
+            </li>
           ))}
-        </ul>
-      )}
+        </ol>
 
-      <ol className="choix" aria-label={t('Vos choix')}>
-        {question.choices.map((c, i) => (
-          <li
-            key={c.label}
-            data-verdict={chosen ? c.verdict : undefined}
-            data-choisi={choice === i || undefined}
+        {chosen && choice !== null && (
+          <section
+            className="correction"
+            data-verdict={chosen.verdict}
+            aria-labelledby="correction-titre"
           >
-            <button type="button" disabled={chosen !== null} onClick={() => answer(i)}>
-              <kbd aria-hidden="true">{i + 1}</kbd>
-              <span>{c.label}</span>
-              {chosen && <span className="choix-verdict">{VERDICT_LABELS[c.verdict]}</span>}
-            </button>
-            {chosen && <p>{c.why}</p>}
-          </li>
-        ))}
-      </ol>
-
-      {chosen && choice !== null && (
-        <section
-          className="correction"
-          data-verdict={chosen.verdict}
-          aria-labelledby="correction-titre"
-        >
-          <h3 id="correction-titre" ref={verdictRef} tabIndex={-1}>
-            {TITLES[chosen.verdict]}
-          </h3>
-          <p>{question.explanation}</p>
-          {spot?.requiredEquity != null && (
-            <EquityCheck spot={spot} required={spot.requiredEquity} />
-          )}
-          <p className="nature">
-            <strong>{BASIS_LABELS[question.basis].name}.</strong>{' '}
-            {BASIS_LABELS[question.basis].detail}
-          </p>
-          {question.lessons.length > 0 && (
-            <p>
-              {t('Pour approfondir :')}{' '}
-              {question.lessons.map((id, i) => (
-                <span key={id}>
-                  {i > 0 && ', '}
-                  <a href={href(`/apprendre/${id}`)}>{lessonTitle(id)}</a>
-                </span>
-              ))}
+            <h3 id="correction-titre" ref={verdictRef} tabIndex={-1}>
+              {TITLES[chosen.verdict]}
+            </h3>
+            <p>{question.explanation}</p>
+            {spot?.requiredEquity != null && (
+              <EquityCheck spot={spot} required={spot.requiredEquity} />
+            )}
+            <p className="nature">
+              <strong>{BASIS_LABELS[question.basis].name}.</strong>{' '}
+              {BASIS_LABELS[question.basis].detail}
             </p>
-          )}
-          {spot && (
-            <p>
-              <a href={href(`/jouer?spot=${spot.scenario.id}`)}>
-                {t('Jouer la suite de ce spot contre un bot')}
-              </a>
-            </p>
-          )}
-          {after(choice)}
-        </section>
-      )}
+            {question.lessons.length > 0 && (
+              <p>
+                {t('Pour approfondir :')}{' '}
+                {question.lessons.map((id, i) => (
+                  <span key={id}>
+                    {i > 0 && ', '}
+                    <a href={href(`/apprendre/${id}`)}>{lessonTitle(id)}</a>
+                  </span>
+                ))}
+              </p>
+            )}
+            {spot && (
+              <p>
+                <a href={href(`/jouer?spot=${spot.scenario.id}`)}>
+                  {t('Jouer la suite de ce spot contre un bot')}
+                </a>
+              </p>
+            )}
+            {after(choice)}
+          </section>
+        )}
+      </div>
     </article>
   );
 }

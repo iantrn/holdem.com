@@ -34,7 +34,7 @@ export function Charts({ id }: { id: string | undefined }) {
     raise[c] > 0 ? chart.raiseLabel.toLowerCase() : call[c] > 0 ? t('suivre') : t('se coucher');
   return (
     <div className="etude">
-      <div className="etude-reglages formulaire">
+      <div className="formulaire">
         <label>
           {t('Situation')}
           <select

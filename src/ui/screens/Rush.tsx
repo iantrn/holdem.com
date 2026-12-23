@@ -125,14 +125,16 @@ export function Rush() {
         {!!history.data?.length && (
           <>
             <h2>{t('Vos derniers scores')}</h2>
-            <ul className="liens">
+            <ul className="liste etroit">
               {history.data
                 .slice(-8)
                 .reverse()
                 .map((h) => (
                   <li key={h.id}>
                     {date(h.at)}
-                    {'\u00a0:'} {h.correct} / {h.answered}
+                    <span className="liste-detail">
+                      {t('{a} sur {b}', { a: h.correct, b: h.answered })}
+                    </span>
                   </li>
                 ))}
             </ul>

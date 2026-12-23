@@ -1,39 +1,43 @@
 .outils {
-  list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-  gap: var(--e5) var(--e6);
+  grid-template-columns: minmax(18rem, 1fr) minmax(0, 1.6fr);
+  gap: var(--e5);
+  align-items: stretch;
 }
-.outils li {
-  position: relative;
-  padding-top: var(--e3);
-  border-top: 4px solid var(--bleu);
+.outils > .porte-forte {
+  align-content: space-between;
+  gap: var(--e4);
 }
-.outils li:hover {
-  border-top-color: var(--jaune);
+.outils > .porte-forte > div:first-child {
+  display: grid;
+  gap: var(--e2);
 }
-.outils a {
-  color: var(--encre);
-  text-decoration: none;
+.outils > .porte-forte p {
+  color: var(--encre-douce);
 }
-.outils a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
+.outils .liste > li {
+  min-height: 4.25rem;
+}
+.outils .liste h2 {
+  font: 500 var(--t-base) / 1.4 var(--texte);
 }
 .calculs {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--e5);
   align-items: start;
 }
-.calculs > *,
-.calculs fieldset {
+.calculs > * {
   min-width: 0;
+}
+/* Les deux calculs de mise d'un côté, les cartes utiles de l'autre. */
+.calculs > :nth-child(2) {
+  grid-column: 2;
+  grid-row: 1 / span 2;
 }
 .saisie-main {
   display: grid;
-  gap: var(--e1);
+  gap: 0.375rem;
   min-width: 0;
 }
 .saisie-main-ligne {
@@ -50,15 +54,25 @@
   width: 9rem;
 }
 .champ-nombre {
+  align-content: end;
   display: grid;
-  gap: var(--e1);
+  gap: 0.375rem;
+}
+.champ-nombre {
+  flex: 0 1 11rem;
 }
 .champ-nombre input {
-  width: 8rem;
+  width: 100%;
+}
+.equite-resultat tbody th {
+  white-space: nowrap;
 }
 .outs {
   display: grid;
   gap: var(--e2);
+}
+.outs legend {
+  margin-bottom: var(--e2);
 }
 .outs > label {
   display: flex;
@@ -66,6 +80,7 @@
   align-items: center;
   gap: var(--e2);
   min-height: 2.75rem;
+  font-weight: 400;
 }
 .outs .cartes {
   flex-wrap: wrap;
@@ -74,7 +89,7 @@
 .jauge {
   display: block;
   height: 6px;
-  margin-top: var(--e1);
+  margin-top: 0.375rem;
   border-radius: 3px;
   background: var(--creux);
   overflow: hidden;
@@ -82,10 +97,27 @@
 .jauge > span {
   display: block;
   height: 100%;
-  background: var(--bleu);
+  border-radius: 3px;
+  background: var(--lien);
 }
 input[type='range'] {
   width: 100%;
   min-height: 2.75rem;
-  accent-color: var(--bleu);
+  margin: 0;
+  accent-color: var(--lien);
+}
+@media (max-width: 40rem) {
+  .champ-nombre {
+    flex: 1 1 8rem;
+  }
+}
+@media (max-width: 75rem) {
+  .outils,
+  .calculs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .calculs > :nth-child(2) {
+    grid-column: 1;
+    grid-row: auto;
+  }
 }

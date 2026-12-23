@@ -219,16 +219,27 @@ function ShelfScreen<S extends LibraryStore>({
       ) : data.items.length === 0 ? (
         <p>{filtering ? t('Aucun résultat pour cette recherche.') : shelf.empty}</p>
       ) : (
-        <ul className="rayon">
+        <ul className="liste rayon">
           {data.items.map((x) => (
             <li key={x.id}>
               <div className="rayon-ligne">
                 {shelf.before?.(x)}
-                <div className="rayon-texte">
-                  <a href={href(shelf.path(x))}>{shelf.title(x)}</a>
+                <div className="liste-texte">
+                  <a className="lien-ligne" href={href(shelf.path(x))}>
+                    {shelf.title(x)}
+                  </a>
                   <span>{shelf.detail(x)}</span>
+                  {x.tags.length > 0 && (
+                    <ul className="etiquettes" aria-label={t('Étiquettes')}>
+                      {x.tags.map((y) => (
+                        <li key={y} className="etiquette">
+                          {y}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
-                <span className="rayon-date">{date(x.createdAt)}</span>
+                <span className="liste-detail rayon-date">{date(x.createdAt)}</span>
                 <button
                   type="button"
                   className="bouton bouton-clair"
@@ -239,15 +250,6 @@ function ShelfScreen<S extends LibraryStore>({
                   {t('Gérer')}
                 </button>
               </div>
-              {x.tags.length > 0 && (
-                <ul className="etiquettes" aria-label={t('Étiquettes')}>
-                  {x.tags.map((y) => (
-                    <li key={y} className="etiquette">
-                      {y}
-                    </li>
-                  ))}
-                </ul>
-              )}
               {open === x.id && (
                 <div className="rayon-gestion">
                   <TagsField

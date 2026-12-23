@@ -84,7 +84,7 @@ export function ActionBar({ state, legal, onAction, keys, ref }: Props) {
         {legal.canFold && (
           <button
             type="button"
-            className="bouton bouton-clair"
+            className="bouton bouton-action"
             onClick={() => onAction({ type: 'fold' })}
           >
             {hint('F')} {t('Se coucher')}
@@ -93,14 +93,18 @@ export function ActionBar({ state, legal, onAction, keys, ref }: Props) {
         {legal.canCheck && (
           <button
             type="button"
-            className="bouton bouton-clair"
+            className="bouton bouton-action"
             onClick={() => onAction({ type: 'check' })}
           >
             {hint('C')} {t('Parole')}
           </button>
         )}
         {legal.callAmount > 0 && (
-          <button type="button" className="bouton" onClick={() => onAction({ type: 'call' })}>
+          <button
+            type="button"
+            className="bouton bouton-action"
+            onClick={() => onAction({ type: 'call' })}
+          >
             {hint('C')}{' '}
             {legal.callIsAllIn
               ? t('Suivre à tapis {x}', { x: bb(legal.callAmount) })
@@ -108,7 +112,7 @@ export function ActionBar({ state, legal, onAction, keys, ref }: Props) {
           </button>
         )}
         {range && (
-          <button type="button" className="bouton" disabled={!valid} onClick={wager}>
+          <button type="button" className="bouton bouton-action" disabled={!valid} onClick={wager}>
             {hint('R')}{' '}
             {legal.bet
               ? t('Miser {x}', { x: valid ? bb(value) : '' })
@@ -119,7 +123,9 @@ export function ActionBar({ state, legal, onAction, keys, ref }: Props) {
       {range && (
         <div className="barre-tailles">
           <label>
-            {legal.bet ? t('Montant en bb') : t('Total de la relance en bb')}
+            <span className="barre-libelle">
+              {legal.bet ? t('Montant en bb') : t('Total de la relance en bb')}
+            </span>
             <input
               inputMode="decimal"
               value={text}

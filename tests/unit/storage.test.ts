@@ -107,7 +107,7 @@ describe('progression et réglages', () => {
       completedAt: 9,
       bestScore: Math.max(p.bestScore ?? 0, 0.8),
     }));
-    await saveSettings({ theme: 'sombre' });
+    await saveSettings({ theme: 'clair' });
     await closeDb();
     expect(await allLessonProgress()).toEqual([
       {
@@ -119,7 +119,7 @@ describe('progression et réglages', () => {
         updatedAt: 9,
       },
     ]);
-    expect(await getSettings()).toEqual({ ...DEFAULT_SETTINGS, theme: 'sombre' });
+    expect(await getSettings()).toEqual({ ...DEFAULT_SETTINGS, theme: 'clair' });
   });
 });
 

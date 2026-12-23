@@ -11,6 +11,7 @@
 | M6 | Validé : table de 2 à 6 places, 5 profils de bots mesurés, modes guidé et défi, reprise d'un exercice ou d'une main |
 | M7 | Validé : accueil, statistiques avec intervalles, bibliothèque, paramètres, export, import, effacement |
 | M8 | Validé : entraînement adaptatif, axe en clair et en sombre, parcours au clavier seul, hors ligne, budgets mesurés, installation neuve depuis le README, deux relectures critiques traitées |
+| R1 | Validé : refonte visuelle de tous les écrans, thème sombre par défaut (`docs/design/DIRECTION.md`, captures avant et après, ADR 0009) |
 | S1 | Validé : solveur postflop à deux joueurs, écran « Solveur », outil en ligne de commande |
 
 ## Dernières vérifications

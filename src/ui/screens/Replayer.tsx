@@ -1,3 +1,4 @@
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { positionOf } from '../../domain/hand.ts';
 import { replay, type HandRecord } from '../../domain/record.ts';
@@ -6,10 +7,12 @@ import type { DecisionReview, Review } from '../../strategy/review.ts';
 import { deleteItem, newId, patchItem, saveHand } from '../../storage/repo.ts';
 import { now } from '../clock.ts';
 import { AdvicePanel } from '../components/AdvicePanel.tsx';
+import { Icon } from '../components/Icon.tsx';
 import { Outcome, winnersOf } from '../components/Outcome.tsx';
 import { ErrorNote } from '../components/Page.tsx';
 import { ActionLog, actionText, PokerTable } from '../components/PokerTable.tsx';
 import { TagsField } from '../components/TagsField.tsx';
+import { VerdictMark } from '../components/Verdict.tsx';
 import { compute } from '../compute.ts';
 import { download, fileName } from '../download.ts';
 import { useAsync, useDraft, useKeys } from '../hooks.ts';
@@ -75,9 +78,11 @@ export function Replayer({ record, initialStep, comments, path }: Props) {
         />
         <div className="commandes" role="group" aria-label={t('Avancer dans la main')}>
           <button type="button" disabled={step === 0} onClick={() => go(0)}>
+            <Icon of={ChevronFirst} />
             {t('Début')}
           </button>
           <button type="button" disabled={step === 0} onClick={() => go(step - 1)}>
+            <Icon of={ChevronLeft} />
             {t('Précédent')}
           </button>
           <button
@@ -87,12 +92,14 @@ export function Replayer({ record, initialStep, comments, path }: Props) {
             onClick={() => go(step + 1)}
           >
             {t('Suivant')}
+            <Icon of={ChevronRight} />
           </button>
           <button type="button" disabled={step === last} onClick={() => go(last)}>
             {t('Fin')}
+            <Icon of={ChevronLast} />
           </button>
         </div>
-        <div className="commandes commandes-rues" role="group" aria-label={t('Aller à une rue')}>
+        <div className="commandes" role="group" aria-label={t('Aller à une rue')}>
           {streetStarts.map((s) => (
             <button
               key={s.street}
@@ -217,7 +224,7 @@ function Summary({
             ].join(', ')}
             . {t('Le résultat du coup n’entre pas dans ce jugement.')}
           </p>
-          <ol className="decisions">
+          <ol className="liste decisions">
             {review.decisions.map((d) => (
               <li key={d.index} data-verdict={d.verdict}>
                 <button
@@ -229,7 +236,7 @@ function Summary({
                     {STREET_LABELS[d.street]}
                     {'\u00a0:'} {labelOf(d)}
                   </span>
-                  <span className="ligne-verdict">{VERDICT_LABELS[d.verdict]}</span>
+                  <VerdictMark verdict={d.verdict} />
                 </button>
               </li>
             ))}

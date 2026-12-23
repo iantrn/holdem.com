@@ -1,6 +1,6 @@
 # Direction visuelle
 
-Une seule direction pour tout le produit. Elle remplace l'ADR 0004 et vaut pour chaque écran, présent ou futur.
+Une seule direction pour tout le produit. L'ADR 0009 en garde les décisions. Elle remplace l'ADR 0004 et vaut pour chaque écran, présent ou futur.
 
 ## La direction en cinq lignes
 
@@ -23,7 +23,7 @@ Le thème sombre est le thème par défaut. Le thème clair reste disponible dan
 | Creux (survol, champ, sélection) | `#25282e` | `#e9ebef` |
 | Encre principale | `#eceef2` | `#16181d` |
 | Encre secondaire | `#b4b9c4` | `#4d5361` |
-| Encre discrète | `#979daa` | `#636978` |
+| Encre discrète | `#979daa` | `#5d6372` |
 | Accent (action principale, lien) | bleu roi `#3b62c9`, lien `#a9c0ff` | bleu roi `#2347a5` |
 | Drap | `#1f4096` | `#2347a5` |
 
@@ -40,7 +40,7 @@ Grille de 4 px : 4, 8, 12, 16, 24, 32, 48. Panneau : marge intérieure de 20. Li
 ### Typographie
 
 - **Bricolage Grotesque** pour les titres et l'index des cartes. **Instrument Sans** pour tout le reste : son zéro n'est pas barré, donc « 50 % » et « 8,25 bb » se lisent sans hésiter, et ses chiffres ont tous la même largeur.
-- Six tailles : 13, 14, 16, 18, 22 et 30 px. Graisses 400, 500 et 600. La hiérarchie vient de la taille et de l'encre, pas du gras.
+- Six tailles : 13, 14, 16, 18, 22 et 30 px. Deux exceptions : le texte des leçons à 17 px, pour la lecture longue, et la barre basse du téléphone à 12 px. Graisses 400, 500 et 600. La hiérarchie vient de la taille et de l'encre, pas du gras.
 - Casse de phrase partout. Pas d'italique.
 
 ### Icônes
@@ -52,7 +52,7 @@ Lucide, trait de 1,5, 18 px, dans une boîte de largeur fixe. Une icône sert à
 - **Carte à jouer.** Index en haut à gauche, enseigne en bas à droite ; en petit, l'un sur l'autre. Dos bleu quadrillé, bord blanc.
 - **Table.** Un ovale de drap avec son bord. Sur chaque plaque, la position vient en premier, en gras, puis le nom, puis le tapis. Les mises avancent vers le centre, avec un jeton. Le pot est le plus gros texte de la table. Une place couchée s'efface.
 - **Liste.** Un seul modèle : panneau, lignes à filets, titre à gauche, détail discret à droite, toute la ligne est cliquable.
-- **Boutons.** Un plein par écran, les autres en creux. Supprimer s'écrit en rouge et n'est jamais plein.
+- **Boutons.** Un plein par écran, les autres en creux. Supprimer s'écrit en rouge et n'est jamais plein. Se coucher, suivre et relancer ont le même poids : l'écran ne souffle pas la réponse.
 - **Graphiques.** Un graphique principal, une seule teinte, grille discrète, intervalle de confiance visible. Le reste est un tableau.
 
 ### Mise en page

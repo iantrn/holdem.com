@@ -17,6 +17,7 @@ import { ActionBar } from '../../components/ActionBar.tsx';
 import { AdvicePanel, LINE_LABELS } from '../../components/AdvicePanel.tsx';
 import { Outcome, winnersOf } from '../../components/Outcome.tsx';
 import { ErrorNote, Page } from '../../components/Page.tsx';
+import { VerdictIcon } from '../../components/Verdict.tsx';
 import { ActionLog, actionText, PokerTable } from '../../components/PokerTable.tsx';
 import { compute } from '../../compute.ts';
 import { useAsync, useKeys } from '../../hooks.ts';
@@ -317,6 +318,7 @@ export function Table({
           {guided && feedback && (
             <section className="avis" data-verdict={feedback.verdict} aria-live="polite">
               <h2>
+                <VerdictIcon verdict={feedback.verdict} />
                 {LINE_LABELS[feedback.action.type]}
                 {'\u00a0:'} {VERDICT_LABELS[feedback.verdict].toLowerCase()}
               </h2>

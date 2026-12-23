@@ -41,7 +41,7 @@ export function pct(ratio: number, digits = 1): string {
 
 /** Montant interne (centièmes de grosse blinde) en texte. */
 export function bb(amount: number): string {
-  return `${num(amount / 100, 2)} bb`;
+  return `${num(amount / 100, 2)}\u00a0bb`;
 }
 
 export function date(ms: number, timeZone?: string): string {

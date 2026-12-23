@@ -1,5 +1,7 @@
 # 0004. Identité visuelle
 
+Remplacée par l'ADR 0009.
+
 **Idée.** Les aplats de couleur des cartes françaises traditionnelles : bleu roi, rouge, jaune, noir sur carton blanc. Pas de feutrine verte ni de doré de casino.
 
 - **Couleurs** : encre `#17203d`, bleu roi `#2347a5`, rouge `#c4213a`, jaune `#f4c430`, vert `#1e7a4c`, fond `#eef1f6`. Le jeu à quatre couleurs (pique encre, cœur rouge, carreau bleu, trèfle vert) sert aussi de palette.

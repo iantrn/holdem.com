@@ -22,10 +22,15 @@ interface Props {
   winners?: readonly number[];
 }
 
-/** Table vue par le héros, toujours en bas. Le tapis rectangulaire rappelle une carte à jouer. */
+/** Table vue par le héros, toujours en bas. Les places sont à cheval sur le bord du drap. */
 export function PokerTable({ state, hero, names, revealed = [], winners = [] }: Props) {
   const seats = state.stacks.length;
   const board = visibleBoard(state);
+  // Les places les plus écartées touchent le bord, quel que soit leur nombre.
+  const spread = Math.max(
+    ...state.stacks.map((_, i) => Math.abs(Math.sin((2 * Math.PI * i) / seats))),
+    0.5,
+  );
   const collected = potTotal(state) - state.streetBets.reduce((a, b) => a + b, 0);
   return (
     <div className="table" data-seats={seats}>
@@ -43,7 +48,6 @@ export function PokerTable({ state, hero, names, revealed = [], winners = [] }: 
           {t('Pot')} <strong>{bb(potTotal(state))}</strong>
           {collected > 0 && collected !== potTotal(state) && (
             <span className="table-pot-detail">
-              {' '}
               {t('dont {x} aux tours précédents', { x: bb(collected) })}
             </span>
           )}
@@ -56,7 +60,7 @@ export function PokerTable({ state, hero, names, revealed = [], winners = [] }: 
         const sin = Math.sin(angle);
         const y = Math.abs(sin) < 0.5 ? (sin > 0.01 ? 0.5 : -0.5) : sin;
         const style = {
-          '--x': Math.cos(angle).toFixed(4),
+          '--x': (Math.cos(angle) / spread).toFixed(4),
           '--y': y.toFixed(4),
         } as CSSProperties;
         const hole = state.config.holes[seat];
@@ -70,9 +74,9 @@ export function PokerTable({ state, hero, names, revealed = [], winners = [] }: 
           state.folded[seat] && 'place-couchee',
           winners.includes(seat) && 'place-gagnante',
           seat === hero && 'place-heros',
-          y > 0 && 'place-basse',
-          y < -0.95 && 'place-haute',
-          y < 0 && y > -0.95 && (Math.cos(angle) > 0 ? 'place-droite' : 'place-gauche'),
+          Math.abs(y) < 0.95 && 'place-cote',
+          y > 0 && y < 0.95 && 'place-basse',
+          show && 'place-montree',
         ];
         return (
           <div key={seat} className={classes.filter(Boolean).join(' ')} style={style}>
@@ -87,8 +91,8 @@ export function PokerTable({ state, hero, names, revealed = [], winners = [] }: 
             )}
             <div className="place-plaque">
               <span className="place-nom">
-                <span>{name}</span>
-                {name !== position && <span className="place-position">{position}</span>}
+                <span className="place-position">{position}</span>
+                {name !== position && <span>{name}</span>}
               </span>
               <span className="place-tapis">
                 {state.folded[seat] ? t('couché') : stack === 0 ? t('à tapis') : bb(stack)}
@@ -102,6 +106,7 @@ export function PokerTable({ state, hero, names, revealed = [], winners = [] }: 
             {state.streetBets[seat] > 0 && state.status === 'betting' && (
               <span className="place-mise">
                 <span className="sr-only">{t('a engagé')} </span>
+                <span className="jeton" aria-hidden="true" />
                 {bb(state.streetBets[seat])}
               </span>
             )}

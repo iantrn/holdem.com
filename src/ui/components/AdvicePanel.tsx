@@ -10,11 +10,11 @@ import {
   DRAW_LABELS,
   MADE_LABELS,
   STREET_LABELS,
-  VERDICT_LABELS,
 } from '../labels.ts';
 import { drillPath } from '../paths.ts';
 import { href } from '../router.ts';
 import { RangeGrid } from './RangeGrid.tsx';
+import { VerdictMark } from './Verdict.tsx';
 
 export const LINE_LABELS = {
   fold: t('Se coucher'),
@@ -51,7 +51,7 @@ export function AdvicePanel({
                 {LINE_LABELS[l.type]}
                 {l.to !== undefined && ` ${l.type === 'raise' ? t('à') : ''} ${bb(l.to)}`}
               </strong>{' '}
-              <span className="ligne-verdict">{VERDICT_LABELS[l.verdict]}</span>
+              <VerdictMark verdict={l.verdict} />
               {played?.type === l.type && <span className="ligne-jouee">{t('Votre choix')}</span>}
             </p>
             <p>{l.why}</p>

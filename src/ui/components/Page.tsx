@@ -1,6 +1,8 @@
+import { ChevronLeft } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { t, nbsp } from '../i18n.ts';
 import { href } from '../router.ts';
+import { Icon } from './Icon.tsx';
 
 let firstPage = true;
 
@@ -34,6 +36,7 @@ export function Page({
       <header className="page-tete">
         {back && (
           <a className="retour" href={href(back.to)}>
+            <Icon of={ChevronLeft} size={16} />
             {back.label}
           </a>
         )}
@@ -94,5 +97,38 @@ export function Rich({ text }: { text: string }) {
         .split(/\*\*(.+?)\*\*/g)
         .map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
     </>
+  );
+}
+
+/** Ligne du modèle de liste commun : toute la ligne mène à l'élément. */
+export function Row({
+  to,
+  title,
+  text,
+  before,
+  detail,
+  as: Heading,
+}: {
+  to: string;
+  title: string;
+  text?: ReactNode;
+  before?: ReactNode;
+  detail?: ReactNode;
+  as?: 'h2' | 'h3';
+}) {
+  const link = (
+    <a className="lien-ligne" href={href(to)}>
+      {title}
+    </a>
+  );
+  return (
+    <li>
+      {before}
+      <div className="liste-texte">
+        {Heading ? <Heading>{link}</Heading> : link}
+        {text && <p>{text}</p>}
+      </div>
+      {detail && <span className="liste-detail">{detail}</span>}
+    </li>
   );
 }

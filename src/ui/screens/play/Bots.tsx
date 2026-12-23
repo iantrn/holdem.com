@@ -38,33 +38,37 @@ export function BotCards() {
   return (
     <section className="profils">
       <h2>{t('Les cinq profils')}</h2>
-      {BOT_IDS.map((id) => {
-        const bot = BOTS[id];
-        const m = report.profiles[id];
-        return (
-          <article key={id}>
-            <h3>
-              {t(bot.name)} <span className="etiquette">{LEVELS[id]}</span>
-            </h3>
-            <p>{t(bot.summary)}</p>
-            <p>{t(bot.tip)}</p>
-            <dl className="donnees">
+      <ul className="liste">
+        {BOT_IDS.map((id) => {
+          const bot = BOTS[id];
+          const m = report.profiles[id];
+          return (
+            <li key={id}>
               <div>
-                <dt>{t('Joue')}</dt>
-                <dd>{t('{x} des mains', { x: pct(m.entered, 0) })}</dd>
+                <h3>
+                  {t(bot.name)} <span className="etiquette">{LEVELS[id]}</span>
+                </h3>
+                <p>{t(bot.summary)}</p>
+                <p>{t(bot.tip)}</p>
               </div>
-              <div>
-                <dt>{t('Relance préflop')}</dt>
-                <dd>{pct(m.raised, 0)}</dd>
-              </div>
-              <div>
-                <dt>{t('Abandonne face à une mise')}</dt>
-                <dd>{pct(m.foldsToBet, 0)}</dd>
-              </div>
-            </dl>
-          </article>
-        );
-      })}
+              <dl className="donnees">
+                <div>
+                  <dt>{t('Mains jouées')}</dt>
+                  <dd>{pct(m.entered, 0)}</dd>
+                </div>
+                <div>
+                  <dt>{t('Relance préflop')}</dt>
+                  <dd>{pct(m.raised, 0)}</dd>
+                </div>
+                <div>
+                  <dt>{t('Abandonne face à une mise')}</dt>
+                  <dd>{pct(m.foldsToBet, 0)}</dd>
+                </div>
+              </dl>
+            </li>
+          );
+        })}
+      </ul>
       <p className="nature">
         {t(
           'Ce sont des programmes à règles, pas des joueurs ni des solveurs. Ils ne voient que leurs cartes et les actions. Chiffres mesurés sur {n} mains simulées entre eux, à 100 bb. Le niveau est une appréciation tirée de leurs résultats : à cinq, l’Équilibré gagne le plus ; en tête-à-tête, l’Agressif le bat.',

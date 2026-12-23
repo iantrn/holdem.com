@@ -41,9 +41,28 @@ async function check(page: Page, name: string) {
   ).toEqual([]);
 }
 
+test.describe('appareil en clair', () => {
+  test.use({ colorScheme: 'light' });
+  test('le thème est sombre tant que rien n’est réglé', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  });
+});
+
 for (const colorScheme of ['light', 'dark'] as const)
   test.describe(`axe, thème ${colorScheme}`, () => {
     test.use({ colorScheme, contextOptions: { reducedMotion: 'reduce' } });
+    // Le thème suit l'appareil seulement si on le demande : les deux palettes sont ainsi contrôlées.
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/#/parametres');
+      const automatic = page
+        .getByRole('group', { name: 'Thème' })
+        .getByRole('radio', { name: 'Comme l’appareil' });
+      await automatic.click();
+      await expect(automatic).toBeChecked();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+    });
     for (const route of ROUTES)
       test(route, async ({ page }) => {
         await page.goto('/#' + route);
@@ -135,8 +154,9 @@ test('parcours complet au clavier seul', async ({ page }) => {
   await expect(page).toHaveURL(/notes\/[0-9a-f-]{36}$/);
   await page.goto('/#/parametres');
   await expect(page.getByRole('heading', { level: 1, name: 'Paramètres' })).toBeFocused();
-  await tabTo(page, /^Comme l.appareil/);
-  await page.keyboard.press('ArrowDown');
+  await tabTo(page, /^Sombre/);
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });

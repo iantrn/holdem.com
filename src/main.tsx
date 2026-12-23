@@ -1,4 +1,4 @@
-import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+import '@fontsource-variable/instrument-sans/wght.css';
 import '@fontsource-variable/bricolage-grotesque/wght.css';
 import './ui/styles/tokens.css';
 import './ui/styles/base.css';
@@ -14,10 +14,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator)
     navigator.serviceWorker.register('./sw.js').catch(() => undefined);
   });
 
-// Avant le premier affichage : évite un éclair clair sur un appareil en thème sombre.
-document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches
-  ? 'dark'
-  : 'light';
+// Le thème par défaut s'applique avant la lecture des réglages.
+document.documentElement.dataset.theme = 'dark';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
