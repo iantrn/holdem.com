@@ -1,4 +1,4 @@
-//! Solveur postflop à deux joueurs, sans dépendance. Voir docs/architecture/DECISIONS/0008-solveur.md.
+//! Solveur de No-Limit Hold'em de 2 à 9 joueurs, sans dépendance. Voir docs/solver/DECISIONS.md.
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod audit;
@@ -14,6 +14,7 @@ pub mod joint;
 pub mod native;
 pub mod prize;
 pub mod range;
+pub mod sampling;
 pub mod solve;
 pub mod table;
 #[cfg(not(target_arch = "wasm32"))]

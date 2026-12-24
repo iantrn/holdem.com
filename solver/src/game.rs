@@ -33,6 +33,10 @@ pub struct Game {
     swapped: [Vec<Vec<u16>>; 6],
     /// Nombre de cartes gardées au turn puis à la rivière, `None` : toutes.
     pub keep: Option<[usize; 2]>,
+    /// Regrets et moyennes en 32 bits flottants, avec les réglages exacts de l'article.
+    pub wide: bool,
+    /// Gains imposés aux fins de coup, par nœud et par joueur : coup perdu, coup gagné. Vide : les jetons.
+    pub prizes: Vec<[[f32; 2]; 2]>,
 }
 
 /// Une carte à venir et celles qui lui sont équivalentes par échange de couleurs.
@@ -120,7 +124,20 @@ impl Game {
             same,
             swapped,
             keep: None,
+            wide: false,
+            prizes: vec![],
         })
+    }
+
+    /// Gain de `player` s'il perd puis s'il gagne le coup au nœud `id`, compté depuis la racine.
+    pub fn ends(&self, id: usize, player: usize) -> [f32; 2] {
+        if !self.prizes.is_empty() {
+            return self.prizes[id][player];
+        }
+        let put = self.tree.nodes[id].put;
+        // Une mise que l'adversaire n'a pas suivie revient à son auteur.
+        let both = put[0].min(put[1]);
+        [-put[player], self.pot + both - self.rake.on(self.pot + 2.0 * both)]
     }
 
     pub fn swap(&self, id: usize, player: usize) -> &[u16] {
@@ -227,20 +244,20 @@ impl Game {
 
     /// Octets nécessaires à la résolution complète, sans rien réserver.
     pub fn memory(&self) -> u64 {
-        const PER_CELL: u64 = 4;
+        let per_cell: u64 = if self.wide { 8 } else { 4 };
         let first = self.board.len() - 3;
         let table = |n: u64| n * 8 * (self.hands[0].len() + self.hands[1].len()) as u64;
-        let mut total = PER_CELL * self.cells(first) as u64;
+        let mut total = per_cell * self.cells(first) as u64;
         if first == 2 {
             return total + table(1);
         }
         for r in self.runouts(&self.board) {
-            total += PER_CELL * self.cells(first + 1) as u64;
+            total += per_cell * self.cells(first + 1) as u64;
             if first == 0 {
                 let mut board = self.board.clone();
                 board.push(r.card);
                 let rivers = self.runouts(&board).len() as u64;
-                total += rivers * PER_CELL * self.cells(2) as u64 + table(rivers);
+                total += rivers * per_cell * self.cells(2) as u64 + table(rivers);
             } else {
                 total += table(1);
             }

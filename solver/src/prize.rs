@@ -1,6 +1,8 @@
 //! Valeur d'un tapis en tournoi : modèle de Malmuth-Harville (ICM) et primes d'élimination.
 
-use crate::table::{MAX, Setup, Settlement};
+use crate::game::Game;
+use crate::table::{MAX, Pot, Settlement, Setup};
+use crate::tree::Kind;
 
 /// Primes gagnées en éliminant un joueur, dans la même unité que les prix.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -21,7 +23,8 @@ pub fn icm(stacks: &[f64], prizes: &[f64]) -> (Vec<f64>, Vec<f64>) {
     let n = stacks.len();
     let total: f64 = stacks.iter().sum();
     let mut value = vec![0.0; n];
-    let first: Vec<f64> = stacks.iter().map(|s| if total > 0.0 { s / total } else { 0.0 }).collect();
+    let first: Vec<f64> =
+        stacks.iter().map(|s| if total > 0.0 { s / total } else { 0.0 }).collect();
     // `reach[m]` : probabilité que les joueurs de `m` occupent exactement les premières places.
     let mut reach = vec![0.0; 1 << n];
     reach[0] = 1.0;
@@ -107,4 +110,54 @@ fn hunters(end: &Settlement, force: &[u32; MAX], loser: usize) -> Vec<usize> {
     let inside = (0..MAX).filter(|i| pot.eligible >> i & 1 == 1);
     let best = inside.clone().map(|i| force[i]).max().unwrap_or(0);
     inside.filter(|i| force[*i] == best).collect()
+}
+
+/// Un coup à deux dans un tournoi : la table avant la donne, et les tapis au début du calcul.
+pub struct Duel {
+    pub setup: Setup,
+    pub prizes: Prizes,
+    pub stacks: [i64; MAX],
+    /// Places des deux joueurs, celui qui parle le premier d'abord.
+    pub seats: [usize; 2],
+}
+
+impl Duel {
+    /// Valeurs des deux joueurs si `winner` gagne `amount` et que chacun a mis `both` depuis la racine.
+    fn value(&self, winner: usize, both: i64, amount: i64, showdown: bool) -> [f64; 2] {
+        let mut stacks = self.stacks;
+        self.seats.iter().for_each(|s| stacks[*s] -= both);
+        stacks[self.seats[winner]] += amount;
+        let mut force = [0; MAX];
+        force[self.seats[winner]] = 1;
+        let inside = if showdown { &self.seats[..] } else { &self.seats[winner..=winner] };
+        let eligible = inside.iter().fold(0, |m, s| m | 1 << s);
+        let end =
+            Settlement { pots: vec![Pot { amount, eligible }], returned: None, rake: 0, stacks };
+        let all = self.prizes.after(&self.setup, &end, &force);
+        self.seats.map(|s| all[s])
+    }
+
+    /// Remplace les jetons par la valeur en tournoi aux fins de coup de `game`. Chaque joueur garde une
+    /// échelle où gagner le pot de départ sans autre mise vaut ce pot : les écarts restent lisibles.
+    pub fn apply(&self, game: &mut Game) {
+        let pot = game.pot;
+        let lose = [self.value(1, 0, pot as i64, false)[0], self.value(0, 0, pot as i64, false)[1]];
+        let win = [self.value(0, 0, pot as i64, false)[0], self.value(1, 0, pot as i64, false)[1]];
+        let ends = game.tree.nodes.iter().map(|node| {
+            let showdown = match node.kind {
+                Kind::Fold { .. } => false,
+                Kind::Showdown => true,
+                _ => return [[0.0; 2]; 2],
+            };
+            let both = node.put[0].min(node.put[1]);
+            let total = pot + 2.0 * both;
+            let amount = (total - game.rake.on(total)) as i64;
+            let by = [0, 1].map(|w| self.value(w, both as i64, amount, showdown));
+            [0, 1].map(|p| {
+                let scale = pot as f64 / (win[p] - lose[p]).max(1e-12);
+                [by[1 - p][p], by[p][p]].map(|v| ((v - lose[p]) * scale) as f32)
+            })
+        });
+        game.prizes = ends.collect();
+    }
 }

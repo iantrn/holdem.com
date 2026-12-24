@@ -100,7 +100,8 @@ impl Solver {
 
     /// Écart à l'équilibre en part du pot : ce que gagnerait en moyenne un adversaire parfait.
     pub fn exploitability(&mut self) -> f64 {
-        let (pot, free) = (self.game.pot as f64, self.game.rake.rate == 0.0);
+        let pot = self.game.pot as f64;
+        let free = self.game.rake.rate == 0.0 && self.game.prizes.is_empty();
         let mut sum = |mode: Mode| -> f64 {
             (0..2)
                 .map(|p| {
@@ -110,7 +111,7 @@ impl Solver {
                 .sum()
         };
         let best = sum(Mode::Best);
-        // Sans prélèvement, les deux joueurs se partagent tout le pot.
+        // Sans prélèvement ni prix de tournoi, les deux joueurs se partagent tout le pot.
         let shared = if free { pot } else { sum(Mode::Average) };
         (best - shared) / 2.0 / pot
     }

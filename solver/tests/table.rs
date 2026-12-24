@@ -29,7 +29,10 @@ fn heads_up_button_posts_the_small_blind() {
     assert_eq!((h.bets[0], h.bets[1], h.to_act), (5, 10, 0));
     play(&mut h, &[Call]);
     assert_eq!(h.to_act, 1, "la grosse blinde garde son option");
-    assert_eq!(h.legal(), Some(Legal { fold: false, check: true, call: 0, raise: Some((20, 1000)) }));
+    assert_eq!(
+        h.legal(),
+        Some(Legal { fold: false, check: true, call: 0, raise: Some((20, 1000)) })
+    );
     play(&mut h, &[Check]);
     assert_eq!(h.phase, Phase::Deal);
     h.next_street().unwrap();

@@ -7,13 +7,16 @@
 
 use crate::cards::Card;
 use crate::game::{Game, NONE, Ranking, Runout};
-use crate::tree::{Kind, Move, Node};
+use crate::tree::{Kind, Move};
 
-/// Regrets et stratégies d'une rue sur un tableau, en 16 bits avec une échelle par nœud.
+/// Regrets et stratégies d'une rue sur un tableau : en 16 bits avec une échelle par nœud pour les flops
+/// entiers, ou en 32 bits flottants (`Game::wide`) pour les réponses en direct.
 #[derive(Default)]
 struct Block {
     regret: Vec<i16>,
     average: Vec<u16>,
+    wide_regret: Vec<f32>,
+    wide_average: Vec<f32>,
     scale: Vec<[f32; 2]>,
     /// Décisions imposées : leur stratégie ne change plus. Vide s'il n'y en a pas.
     fixed: Vec<bool>,
@@ -22,6 +25,17 @@ struct Block {
 impl Block {
     fn is_fixed(&self, index: usize) -> bool {
         self.fixed.get(index).copied().unwrap_or(false)
+    }
+    /// Stratégie de l'itération, tirée des regrets, ou moyenne : une ligne de `n` mains par action.
+    fn strategy(&self, at: usize, average: bool, out: &mut [f32], n: usize) {
+        let cells = at..at + out.len();
+        match (self.wide_regret.is_empty(), average) {
+            (true, false) => fill(&self.regret[cells], out, |r| r.max(0) as f32),
+            (true, true) => fill(&self.average[cells], out, |r| r as f32),
+            (false, false) => fill(&self.wide_regret[cells], out, |r| r.max(0.0)),
+            (false, true) => fill(&self.wide_average[cells], out, |r| r),
+        }
+        normalize(out, n);
     }
 }
 
@@ -86,13 +100,14 @@ struct Pass<'a> {
     river: River,
 }
 
-fn discounts(mode: Mode) -> [f32; 3] {
+/// Réglages de l'article « Solving Imperfect-Information Games via Discounted Regret Minimization »
+/// (Brown et Sandholm) : alpha 1,5, bêta 0, gamma 2. `wide` à faux : gamma 3, qui oublie un peu plus vite
+/// les premières itérations d'un flop entier.
+pub fn discounts(mode: Mode, wide: bool) -> [f32; 3] {
     let Mode::Learn(t) = mode else { return [1.0; 3] };
-    // Réglages de l'article « Solving Imperfect-Information Games via Discounted Regret Minimization »,
-    // avec une moyenne qui oublie un peu plus vite les premières itérations.
     let t = (t - 1) as f32;
     let a = t.powf(1.5);
-    [a / (a + 1.0), 0.5, (t / (t + 1.0)).powi(3)]
+    [a / (a + 1.0), 0.5, (t / (t + 1.0)).powi(if wide { 2 } else { 3 })]
 }
 
 impl Layer {
@@ -107,8 +122,10 @@ impl Layer {
         Layer {
             street,
             block: Block {
-                regret: vec![0; cells],
-                average: vec![0; cells],
+                regret: vec![0; if game.wide { 0 } else { cells }],
+                average: vec![0; if game.wide { 0 } else { cells }],
+                wide_regret: vec![0.0; if game.wide { cells } else { 0 }],
+                wide_average: vec![0.0; if game.wide { cells } else { 0 }],
                 scale: vec![[0.0; 2]; game.tree.shapes[street].nodes],
                 fixed: vec![],
             },
@@ -136,6 +153,11 @@ impl Layer {
         let at = offset(game, first);
         for (i, x) in strategy.iter().enumerate() {
             // Mêmes proportions dans les regrets et dans la moyenne : tous les modes la jouent.
+            if game.wide {
+                self.block.wide_regret[at + i] = *x;
+                self.block.wide_average[at + i] = *x;
+                continue;
+            }
             self.block.regret[at + i] = (x * i16::MAX as f32).round() as i16;
             self.block.average[at + i] = (x * u16::MAX as f32).round() as u16;
         }
@@ -196,20 +218,10 @@ fn block_card(game: &Game, player: usize, card: Card, reach: &[f32], out: &mut [
     }
 }
 
-/// Part de chaque action selon les regrets positifs, ou uniforme sans regret positif.
-fn from_regrets(regret: &[i16], out: &mut [f32], n: usize) {
-    for (o, r) in out.iter_mut().zip(regret) {
-        *o = (*r).max(0) as f32;
-    }
-    normalize(out, n);
+fn fill<T: Copy>(from: &[T], out: &mut [f32], f: impl Fn(T) -> f32) {
+    out.iter_mut().zip(from).for_each(|(o, r)| *o = f(*r));
 }
-fn from_average(average: &[u16], out: &mut [f32], n: usize) {
-    for (o, r) in out.iter_mut().zip(average) {
-        *o = *r as f32;
-    }
-    normalize(out, n);
-}
-/// Ramène à 1 la somme des actions de chaque main. `x` : une ligne de `n` mains par action.
+/// Ramène à 1 la somme des actions de chaque main, ou les joue également si toutes valent zéro. `x` : une ligne de `n` mains par action.
 fn normalize(x: &mut [f32], n: usize) {
     let count = x.len() / n;
     let even = 1.0 / count as f32;
@@ -269,7 +281,7 @@ impl Pass<'_> {
         let node = &game.tree.nodes[id];
         match &node.kind {
             Kind::Fold { loser } => {
-                let gain = fold_gain(game, node, *loser, self.player);
+                let gain = fold_gain(game, id, *loser, self.player);
                 fold(game, self.player, reach, gain, out);
             }
             Kind::Showdown => unreachable!("abattage avant la rivière"),
@@ -379,19 +391,18 @@ impl Pass<'_> {
         let node = &game.tree.nodes[id];
         match &node.kind {
             Kind::Fold { loser } => {
-                let gain = fold_gain(game, node, *loser, self.player);
+                let gain = fold_gain(game, id, *loser, self.player);
                 let all = &self.river.all[line * out.len()..][..out.len()];
                 out.iter_mut().zip(all).for_each(|(o, t)| *o = t * gain);
             }
             Kind::Showdown => {
-                let half = game.pot / 2.0;
-                let put = half + node.put[0];
                 // Le vainqueur paie le prélèvement ; en cas de partage, chacun en paie la moitié.
-                let swing = put - game.rake.on(2.0 * put) / 2.0;
+                let [lose, win] = game.ends(id, self.player);
+                let swing = (win - lose) / 2.0;
                 let all = &self.river.all[line * out.len()..][..out.len()];
                 let won = &self.river.won[line * out.len()..][..out.len()];
                 for ((o, t), w) in out.iter_mut().zip(all).zip(won) {
-                    *o = (half - put) * t + swing * w;
+                    *o = lose * t + swing * w;
                 }
             }
             Kind::Chance { .. } => unreachable!("aucune carte après la rivière"),
@@ -426,15 +437,17 @@ impl Pass<'_> {
     fn theirs(&self, layer: &mut Layer, at: usize, index: usize, reach: &[f32], next: &mut [f32]) {
         let cells = next.len();
         let learn = matches!(self.mode, Mode::Learn(_));
-        if learn {
-            from_regrets(&layer.block.regret[at..][..cells], next, reach.len());
-        } else {
-            from_average(&layer.block.average[at..][..cells], next, reach.len());
-        }
+        layer.block.strategy(at, !learn, next, reach.len());
         for row in next.chunks_exact_mut(reach.len()) {
             row.iter_mut().zip(reach).for_each(|(s, r)| *s *= r);
         }
         if learn && !self.collecting() && !layer.block.is_fixed(index) {
+            if self.game.wide {
+                let stored = &mut layer.block.wide_average[at..][..cells];
+                let keep = self.keep[2];
+                stored.iter_mut().zip(next.iter()).for_each(|(o, s)| *o = *o * keep + s);
+                return;
+            }
             let stored = &mut layer.block.average[at..][..cells];
             self.learn_average(stored, &mut layer.block.scale[index][1], next);
         }
@@ -463,16 +476,22 @@ impl Pass<'_> {
             return;
         }
         let learn = matches!(self.mode, Mode::Learn(_));
-        if learn {
-            from_regrets(&layer.block.regret[at..][..values.len()], strategy, n);
-        } else {
-            from_average(&layer.block.average[at..][..values.len()], strategy, n);
-        }
+        layer.block.strategy(at, !learn, strategy, n);
         out.fill(0.0);
         for (v, s) in values.chunks_exact(n).zip(strategy.chunks_exact(n)) {
             out.iter_mut().zip(v).zip(s).for_each(|((o, v), s)| *o += v * s);
         }
         if learn && !self.collecting() && !fixed {
+            if self.game.wide {
+                let [up, down, _] = self.keep;
+                let stored = &mut layer.block.wide_regret[at..][..values.len()];
+                for (old, row) in stored.chunks_exact_mut(n).zip(values.chunks_exact(n)) {
+                    for ((r, v), base) in old.iter_mut().zip(row).zip(out.iter()) {
+                        *r = v - base + *r * if *r > 0.0 { up } else { down };
+                    }
+                }
+                return;
+            }
             let stored = &mut layer.block.regret[at..][..values.len()];
             self.learn_regrets(stored, &mut layer.block.scale[index][0], values, out);
         }
@@ -530,12 +549,8 @@ fn offset(game: &Game, first: &[usize; 2]) -> usize {
     first[0] * game.hands[0].len() + first[1] * game.hands[1].len()
 }
 
-fn fold_gain(game: &Game, node: &Node, loser: usize, player: usize) -> f32 {
-    if loser == player {
-        return -node.put[player];
-    }
-    let put = node.put[loser];
-    game.pot + put - game.rake.on(game.pot + 2.0 * put)
+fn fold_gain(game: &Game, id: usize, loser: usize, player: usize) -> f32 {
+    game.ends(id, player)[(loser != player) as usize]
 }
 
 const LANES: usize = 8;
@@ -770,7 +785,7 @@ pub fn collect(
         player,
         mode,
         slots: Some((slots, Phase::Collect)),
-        keep: discounts(mode),
+        keep: discounts(mode, game.wide),
         river: River::default(),
     };
     pass.run(0, trunk, &game.weights[1 - player], &mut out, scratch);
@@ -788,8 +803,14 @@ pub fn respond(
 ) {
     let street = game.board.len() - 3;
     let (n, m) = (game.hands[player].len(), game.hands[1 - player].len());
-    let mut pass =
-        Pass { game, player, mode, slots: None, keep: discounts(mode), river: River::default() };
+    let mut pass = Pass {
+        game,
+        player,
+        mode,
+        slots: None,
+        keep: discounts(mode, game.wide),
+        river: River::default(),
+    };
     for node in &game.tree.nodes {
         if let (Kind::Chance { child, slot }, true) = (&node.kind, node.street == street) {
             let theirs = &reach[slot * m..][..m];
@@ -813,7 +834,7 @@ pub fn conclude(
         player,
         mode,
         slots: Some((slots, Phase::Provide)),
-        keep: discounts(mode),
+        keep: discounts(mode, game.wide),
         river: River::default(),
     };
     pass.run(0, trunk, &game.weights[1 - player], &mut out, scratch);
@@ -907,7 +928,7 @@ impl Layer {
         let n = game.hands[*player].len();
         let at = offset(game, first);
         let mut out = vec![0.0; moves.len() * n];
-        from_average(&self.block.average[at..][..out.len()], &mut out, n);
+        self.block.strategy(at, true, &mut out, n);
         out
     }
 

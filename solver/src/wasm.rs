@@ -5,10 +5,12 @@
 
 use crate::cards::Card;
 use crate::game::Game;
+use crate::prize::{Bounty, Duel, Prizes};
 use crate::solve::{
     Branch, Layer, Mode, Slots, View, collect, conclude, equity, keep_trunk_values, look_branch,
     look_trunk, mean, respond,
 };
+use crate::table::{MAX, Setup, TableRake};
 use crate::tree::{Betting, Kind, Move, Rake, Sizes};
 use std::cell::RefCell;
 
@@ -56,6 +58,48 @@ impl<'a> Reader<'a> {
     fn cards(&mut self) -> Vec<Card> {
         self.sized().iter().map(|x| *x as Card).collect()
     }
+    /// Neuf montants, un par place.
+    fn seats(&mut self) -> [i64; MAX] {
+        std::array::from_fn(|_| self.number() as i64)
+    }
+    /// Prix des places, primes : genre puis montant sur chaque tête.
+    fn prizes(&mut self) -> Prizes {
+        let places = self.sized().iter().map(|x| *x as f64).collect();
+        let kind = match self.count() {
+            0 => Bounty::None,
+            1 => Bounty::Knockout,
+            _ => Bounty::Progressive,
+        };
+        Prizes { places, kind, heads: std::array::from_fn(|_| self.number() as f64) }
+    }
+    /// Table avant la donne : joueurs, bouton, tapis, blindes, antes, straddles, argent mort, prélèvement.
+    fn table(&mut self) -> Setup {
+        Setup {
+            players: self.count(),
+            button: self.count(),
+            stacks: self.seats(),
+            small: self.number() as i64,
+            big: self.number() as i64,
+            ante: self.number() as i64,
+            big_ante: self.number() as i64,
+            straddles: self.seats(),
+            dead: self.number() as i64,
+            chip: 1,
+            rake: TableRake {
+                rate: self.number() as f64,
+                cap: self.number() as i64,
+                no_flop_no_drop: self.number() > 0.0,
+            },
+        }
+    }
+    fn duel(&mut self) -> Duel {
+        Duel {
+            setup: self.table(),
+            prizes: self.prizes(),
+            stacks: self.seats(),
+            seats: [self.count(), self.count()],
+        }
+    }
 }
 
 fn mode(code: u32) -> Mode {
@@ -91,7 +135,8 @@ pub extern "C" fn error_len() -> usize {
 }
 
 /// Prépare un problème : tableau, pot, tapis, règles de mise, joueur qui a l'initiative (-1 : aucun),
-/// prélèvement, cartes gardées au turn et à la rivière (0 : toutes), tailles par joueur et par rue, ranges.
+/// prélèvement, cartes gardées au turn et à la rivière (0 : toutes), tailles par joueur et par rue, ranges,
+/// calcul en 32 bits (0 ou 1), puis tournoi (0, ou 1 suivi de ses données).
 /// Rend 1 si tout est valable. Sortie : octets nécessaires (en Mo), nombre de branches.
 #[unsafe(no_mangle)]
 pub extern "C" fn create() -> u32 {
@@ -115,11 +160,17 @@ pub extern "C" fn create() -> u32 {
             })
         });
         let ranges = [r.sized().to_vec(), r.sized().to_vec()];
+        let wide = r.number() > 0.0;
+        let duel = (r.number() > 0.0).then(|| r.duel());
         let betting =
             Betting { pot, stack, min_bet, sizes, max_raises, all_in_from, donk, leader, rake };
         match Game::new(&board, &ranges, &betting) {
             Ok(mut game) => {
                 game.keep = (keep[0] > 0).then_some(keep);
+                game.wide = wide;
+                if let Some(d) = duel {
+                    d.apply(&mut game);
+                }
                 let branches = if board.len() < 5 { game.runouts(&board).len() } else { 0 };
                 s.output = vec![(game.memory() as f64 / 1e6) as f32, branches as f32];
                 s.scratch = Layer::scratch(&game);

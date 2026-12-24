@@ -76,8 +76,7 @@ fn every_seven_card_hand_matches_a_second_evaluator() {
     classes.sort_unstable();
     classes.dedup();
     assert_eq!(classes.len(), 7462, "nombre connu de forces différentes");
-    let class: Vec<u16> =
-        keys.iter().map(|k| classes.binary_search(k).unwrap() as u16).collect();
+    let class: Vec<u16> = keys.iter().map(|k| classes.binary_search(k).unwrap() as u16).collect();
     // Les deux évaluateurs rangent les mains de cinq cartes dans le même ordre.
     let mut value = vec![0u32; classes.len()];
     for (c, f) in class.iter().zip(&fast) {

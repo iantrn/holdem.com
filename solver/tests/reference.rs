@@ -415,6 +415,75 @@ fn best_response(
 }
 
 /// Problèmes au hasard : l'écart annoncé est bien celui d'une meilleure réponse calculée naïvement.
+/// Calcul en 32 bits, réglages exacts de l'article : même équilibre que le calcul en 16 bits.
+#[test]
+fn wide_storage_reaches_the_same_equilibrium() {
+    let b = betting(10.0, 30.0, &[0.6], &[0.7]);
+    for board in ["Qs Jh 2h 8d 3c", "Qs Jh 2h 8d"] {
+        let (oop, ip) = ("QQ, KTs, 98s, A5s, 87s", "JJ, KQs, T9s, A8s");
+        let [wide, packed] = [true, false].map(|wide| {
+            let mut g = game(board, oop, ip, &b);
+            g.wide = wide;
+            let mut s = Solver::new(g, 2);
+            let (gap, _) = s.run(0.0005, 5000, |_, _| {});
+            assert!(gap <= 0.0005, "{board} {wide} : {gap}");
+            s.values()
+        });
+        assert!((wide[0] - packed[0]).abs() < 0.012, "{board} : {wide:?} {packed:?}");
+    }
+}
+
+/// En tournoi, perdre son tapis coûte plus que le doubler ne rapporte : on suit moins, et les gains des
+/// deux joueurs ne se compensent plus.
+#[test]
+fn tournament_prizes_change_the_river() {
+    use solver::prize::{Bounty, Duel, Prizes};
+    use solver::table::{MAX, Setup};
+    let nuts = "AsAh AsAd AsAc AhAd AhAc AdAc";
+    let air = "5s4s 5h4h 5d4d 5c4c 5s4h 5h4s 5d4c 5c4d 5s4d 5h4c 5d4s 5c4h";
+    let ranges = [exact(&format!("{nuts} {air}")), exact("KsKh KsKd KsKc KhKd KhKc KdKc")];
+    let board = parse_cards("Qs Jh 2h 8d 3c").unwrap();
+    let call = |duel: Option<Duel>| {
+        let mut g = Game::new(&board, &ranges, &betting(1000.0, 1000.0, &[1.0], &[])).unwrap();
+        g.wide = true;
+        if let Some(d) = duel {
+            d.apply(&mut g);
+        }
+        let ends = g.prizes.clone();
+        let mut s = Solver::new(g, 1);
+        let (gap, _) = s.run(0.0005, 5000, |_, _| {});
+        assert!(gap <= 0.0005, "{gap}");
+        s.values();
+        let view = s.look(&[1], &[]).unwrap();
+        let n = s.game.hands[1].len();
+        (view.strategy[n..2 * n].iter().sum::<f32>() / n as f32, ends)
+    };
+    let duel = |places: Vec<f64>, kind, head: f64| {
+        let setup = Setup::even(4, 1500, 5, 10);
+        let mut stacks = [0; MAX];
+        stacks[..4].copy_from_slice(&[1000, 1000, 1500, 1500]);
+        Duel { setup, prizes: Prizes { places, kind, heads: [head; MAX] }, stacks, seats: [0, 1] }
+    };
+    let (chips, _) = call(None);
+    assert!((chips - 0.5).abs() < 0.03);
+    // Un seul prix : l'ICM vaut les jetons.
+    let (alone, ends) = call(Some(duel(vec![100.0], Bounty::None, 0.0)));
+    assert!((alone - 0.5).abs() < 0.03, "{alone}");
+    let near = |e: &[[f32; 2]; 2]| {
+        e.iter().all(|x| (x[0] + 1000.0).abs() < 0.5 && (x[1] - 2000.0).abs() < 0.5)
+    };
+    assert!(ends.iter().any(near), "{ends:?}");
+    // La mise est gagnée si l'adversaire se couche assez : le seuil d'indifférence change avec les gains.
+    let (bubble, ends) = call(Some(duel(vec![50.0, 30.0, 20.0], Bounty::None, 0.0)));
+    let last =
+        ends.iter().map(|e| e[0]).filter(|e| e[0] < 0.0).min_by(|a, b| a[0].total_cmp(&b[0]));
+    let [lose, win] = last.unwrap();
+    assert!(-lose > win - 1000.0, "perdre coûte plus : {lose} {win}");
+    // Le bluffeur est indifférent quand suivre × perte = se coucher × pot.
+    let expected = 1000.0 / (1000.0 - lose);
+    assert!((bubble - expected).abs() < 0.03, "{bubble} contre {expected}");
+}
+
 #[test]
 fn gap_matches_naive_best_response_on_random_games() {
     let mut seed = 2026u64;
