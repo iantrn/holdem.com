@@ -83,4 +83,4 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Un réglage de nom, de dessin ou de notes de range non enregistré se perd en quittant l'éditeur. Les notes, elles, sont gardées en brouillon jusqu'au rechargement.
 - Lecteurs d'écran : structure contrôlée par axe, aucun essai avec un lecteur réel. Le solveur est testé dans Chromium, Firefox et WebKit, le reste dans Chromium seulement.
 
-**Prochaine action** : finir la table de bataille de blindes (`cd solver && cargo run --release --bin tables -- flop`, environ 20 minutes, puis `npm run tables:pack`). La branche `solveur-multi` est locale : ni poussée, ni publiée. Le site en ligne vient de `features`. Idées de réserve : 6, 12 et 21 de `docs/product/IDEAS.md`.
+**Prochaine action** : finir la table de bataille de blindes (`cd solver && cargo run --release --bin tables -- flop`, environ 20 minutes, puis `npm run tables:pack`). La branche `solveur-multi` est poussée et le site est publié depuis elle, au commit `f40f721` (GitHub Pages, `npm run deploy`). Idées de réserve : 6, 12 et 21 de `docs/product/IDEAS.md`.
