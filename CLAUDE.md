@@ -16,7 +16,7 @@ Application web locale et mono-joueur pour apprendre le Texas Hold'em No-Limit. 
 - `npm run verify:quick` : la même chose sans navigateur
 - `npm run bench` : mesures de performance
 - `npm run deploy` : publie le site construit en local sur GitHub Pages (branche `gh-pages`)
-- `npx tsx scripts/compute-preflop-solver.ts [id…]` : recalcule les solutions préflop de `src/strategy/data/preflop/` (environ deux heures pour toutes)
+- `npx tsx scripts/compute-preflop-solver.ts [id…]` : recalcule les solutions préflop de `src/strategy/data/preflop/` (environ quatre heures pour toutes) ; `--verifier=16,120` refait seulement le contrôle
 - `npm run solver:build` : recompile `src/workers/solver.wasm` après toute modification de `solver/src` (Rust)
 
 ## Architecture en bref

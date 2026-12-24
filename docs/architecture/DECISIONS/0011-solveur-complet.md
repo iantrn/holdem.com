@@ -29,7 +29,7 @@ Entre deux jeux de flops indépendants, le gain d'une main varie de 0,1 bb en mo
 
 **Essai écarté.** La première version gardait les mains regroupées après le flop. Un adversaire parfait y gagnait environ 1,4 bb par coup, dont 1 bb à cause des regroupements. Ses gains par main n'étaient pas publiables.
 
-**Chiffres publiés.** L'écart dans le jeu réduit à ces flops, et un contrôle sur 16 autres flops tirés au hasard, où seul le préflop est imposé. Ce contrôle donne deux bornes : la basse choisit les réponses sur une moitié des flops et les compte sur l'autre ; la haute choisit et compte sur les mêmes. Avec si peu de flops, l'intervalle est large et l'écran le dit.
+**Chiffres publiés.** L'écart dans le jeu réduit à ces flops, et un contrôle sur 16 autres flops tirés au hasard, où seul le préflop est imposé. Ce contrôle donne deux bornes : la basse choisit les réponses sur une moitié des flops et les compte sur l'autre ; la haute choisit et compte sur les mêmes. Avec si peu de flops, l'intervalle est large et l'écran le dit. Chaque flop du contrôle est résolu en 120 itérations : à 200 bb, 30 itérations laissaient des flops mal résolus, dont l'adversaire profitait, et l'écart mesuré doublait (0,26 à 0,42 bb au lieu de 0,05 à 0,22). L'option `--verifier` refait ce contrôle sans refaire le calcul.
 
 ## Une seconde
 
@@ -52,4 +52,4 @@ Mesure du 23 décembre 2026, bouton contre grosse blinde à 100 bb, une taille p
 - **Stratégie imposée** : une décision fixée, l'adversaire et la suite s'adaptent. Ce n'est plus un équilibre et l'écran le dit.
 - **Solutions enregistrées** : la question et sa première rue. Les rues suivantes se recalculent à la demande. L'export garde la question, sans les résultats.
 
-**Conséquence.** Les solutions préflop sont des fichiers séparés, chargés à l'ouverture d'une situation : ils ne pèsent pas dans le JavaScript. Les recalculer demande Rust et environ deux heures (`scripts/compute-preflop-solver.ts`).
+**Conséquence.** Les solutions préflop sont des fichiers séparés, chargés à l'ouverture d'une situation : ils ne pèsent pas dans le JavaScript. Les recalculer demande Rust et environ quatre heures (`scripts/compute-preflop-solver.ts`).

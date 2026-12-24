@@ -43,6 +43,22 @@ fn types(range: Option<&str>) -> Vec<f32> {
         .collect()
 }
 
+/// Stratégies d'un fichier écrit par ce programme : `[nœud][action][type]`, vide hors des décisions.
+fn read_plays(game: &Whole, text: &str) -> Vec<Vec<[f64; TYPES]>> {
+    let mut lists = text.split("\"play\":[").skip(1).map(|x| x.split(']').next().unwrap());
+    let nodes = game.trunk.nodes.iter();
+    nodes
+        .map(|node| {
+            let Kind::Action { moves, .. } = &node.kind else { return vec![] };
+            let one = |_| {
+                let list = numbers(lists.next().expect("fichier d'une autre situation"));
+                std::array::from_fn(|t| list[t] as f64 / 1000.0)
+            };
+            moves.iter().map(one).collect()
+        })
+        .collect()
+}
+
 fn main() -> Result<(), String> {
     let args = Args(std::env::args().skip(1).collect());
     let bb = |x: f32| x * 100.0;
@@ -70,6 +86,25 @@ fn main() -> Result<(), String> {
     let threads = args.number("fils", 4.0) as usize;
     let mut trainer = Trainer::new(game, threads, 1);
     let started = Instant::now();
+    // Contrôle seul d'une solution déjà écrite.
+    if let Some(file) = args.text("verifier") {
+        let text = std::fs::read_to_string(file).map_err(|e| e.to_string())?;
+        let plays = read_plays(&trainer.game, &text);
+        trainer.replace_preflop(&plays);
+        let flops = args.number("controle", 16.0) as usize;
+        let solved = After::Solved(args.number("iterations", 40.0) as u32);
+        let check = audit(&mut trainer, solved, flops, threads, args.number("graine", 99.0) as u64);
+        let [low, high] = check.gap();
+        println!("{low:.1} {high:.1}");
+        eprintln!(
+            "  gains {:.1?}, meilleure réponse {:.1?}, écart {:.1?} centièmes de bb, {:.0} s",
+            check.values,
+            check.best,
+            check.gap(),
+            started.elapsed().as_secs_f64()
+        );
+        return Ok(());
+    }
     let boards = args.number("tableaux", 20_000.0) as u64;
     while trainer.boards < boards {
         trainer.learn();

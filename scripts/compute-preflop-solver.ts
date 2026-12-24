@@ -1,10 +1,12 @@
 /**
  * Résout les situations de `src/strategy/preflop-solver.ts` et écrit une solution par fichier dans
- * src/strategy/data/preflop/. De quatre à vingt minutes par situation sur quatre cœurs.
+ * src/strategy/data/preflop/. De dix à vingt-cinq minutes par situation sur quatre cœurs.
  * Lancer : npx tsx scripts/compute-preflop-solver.ts [--manquants] [id…]
+ * Contrôler une solution déjà écrite : ajouter --verifier=flops,itérations[,graine]. L'écart du
+ * fichier est remplacé.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PREFLOP_SPOTS, type PreflopSpot } from '../src/strategy/preflop-solver.ts';
 
 const OUT = 'src/strategy/data/preflop';
@@ -31,10 +33,31 @@ execFileSync('cargo', ['build', '--release', '--quiet', '--bin', 'preflop'], {
   stdio: 'inherit',
 });
 mkdirSync(OUT, { recursive: true });
+const check = args
+  .find((a) => a.startsWith('--verifier='))
+  ?.slice(11)
+  .split(',');
 for (const s of PREFLOP_SPOTS) {
   const file = `${OUT}/${s.id}.json`;
   if ((ids.length && !ids.includes(s.id)) || (missing && existsSync(file))) continue;
   console.log(s.id);
+  if (check) {
+    const [flops, iterations, seed = '99'] = check;
+    const how = ['--controle', flops, '--iterations', iterations, '--graine', seed];
+    const [low, high] = execFileSync(
+      'solver/target/release/preflop',
+      [...options(s), '--verifier', file, ...how],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
+    )
+      .trim()
+      .split(' ');
+    const text = readFileSync(file, 'utf8');
+    writeFileSync(
+      file,
+      text.replace(/"checked":\d+,"gap":\[[^\]]*\]/, `"checked":${flops},"gap":[${low},${high}]`),
+    );
+    continue;
+  }
   const run = spawnSync(
     'solver/target/release/preflop',
     [
@@ -46,13 +69,15 @@ for (const s of PREFLOP_SPOTS) {
         '500',
         '--tours',
         '200',
-        // Au-delà de 100 bb, 39 flops ne suffisent plus : le gain d'une main dépend trop de la suite.
+        // Au-delà de 100 bb, les flops pèsent plus lourd dans le gain d'une main.
         '--flops',
         s.stack > 10000 ? '59' : '39',
         '--controle',
         '16',
+        // Trop peu d'itérations et l'adversaire du contrôle profite de flops mal résolus : à 200 bb, 30 au lieu
+        // de 120 doublent l'écart mesuré.
         '--iterations',
-        '30',
+        '120',
         '--fils',
         '4',
       ],
