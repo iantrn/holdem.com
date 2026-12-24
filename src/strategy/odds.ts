@@ -11,9 +11,6 @@ export const breakEvenFolds = (pot: number, bet: number): number => bet / (pot +
 /** Fréquence minimale de défense : complément du seuil de rentabilité du bluff. */
 export const minimumDefense = (pot: number, bet: number): number => pot / (pot + bet);
 
-/** Part de bluffs qui rend un adversaire indifférent entre suivre et se coucher à la rivière. */
-export const balancedBluffShare = requiredEquity;
-
 /** Gain futur moyen nécessaire pour rentabiliser un appel avec `equity` de chances de compléter. */
 export const impliedNeeded = (pot: number, bet: number, equity: number): number =>
   Math.max(0, (bet * (1 - equity)) / equity - pot - bet);

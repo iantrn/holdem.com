@@ -83,4 +83,4 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Un réglage de nom, de dessin ou de notes de range non enregistré se perd en quittant l'éditeur. Les notes, elles, sont gardées en brouillon jusqu'au rechargement.
 - Lecteurs d'écran : structure contrôlée par axe, aucun essai avec un lecteur réel. Le solveur est testé dans Chromium, Firefox et WebKit, le reste dans Chromium seulement.
 
-**Prochaine action** : aucune en cours. Pour étendre le solveur de table, ajouter une situation de flop dans `solver/src/bin/tables.rs` : il reste 41 Mo sur les 100 permis. La branche `solveur-multi` est poussée et le site est publié depuis elle (GitHub Pages, `npm run deploy`). Idées de réserve : 6, 12 et 21 de `docs/product/IDEAS.md`.
+**Prochaine action** : aucune en cours. Pour étendre le solveur de table, ajouter une situation de flop dans `solver/src/bin/tables.rs` : il reste 41 Mo sur les 100 permis. Tout est sur `main`, et le site est publié avec `npm run deploy` (branche `gh-pages`). Idées de réserve : 6, 12 et 21 de `docs/product/IDEAS.md`.

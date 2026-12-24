@@ -72,6 +72,12 @@ for (const colorScheme of ['light', 'dark'] as const)
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
         await expect(page.locator('.chargement')).toHaveCount(0);
+        // Le bouton s'active une fois la mémoire estimée ; pendant ce fondu, ses couleurs ne sont pas les siennes.
+        if (route === '/etudier/solveur') {
+          const solve = page.getByRole('button', { name: 'Résoudre' });
+          await expect(solve).toBeEnabled();
+          await solve.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+        }
         await check(page, route);
       });
     test('une correction et une table de jeu', async ({ page }) => {

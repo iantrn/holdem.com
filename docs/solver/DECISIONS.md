@@ -5,7 +5,7 @@ Choix faits sans l'utilisateur, l'option la plus sûre à chaque fois. Le solveu
 ## Cadre
 
 - **`docs/solver/RAPPORT-GTO.md` n'existe pas** dans le dépôt. Le travail suit la demande seule.
-- **Branche `solveur-multi`**, partie de `features`. Poussée et publiée le 24 décembre 2026, à la demande de l'utilisateur.
+- **Branche dédiée `solveur-multi`**, fusionnée dans `main` et publiée le 24 décembre 2026, à la demande de l'utilisateur.
 - **Une seule crate, `solver/`, deux cibles** : native pour écrire les tables, `wasm32` pour l'application. La crate existait ; elle est étendue, pas doublée.
 - **Aucune dépendance ajoutée**, ni Rust ni JavaScript : aucune licence nouvelle. Le module WebAssembly parle à JavaScript par un tampon de nombres, sans wasm-bindgen.
 - **OpenSpiel 2.0.2 (Apache-2.0)** a servi de second avis sur les jeux de Kuhn et de Leduc, hors du dépôt. Aucun code n'en vient.
