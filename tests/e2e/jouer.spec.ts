@@ -101,3 +101,39 @@ test('une situation reprise ne juge que les décisions prises à la table', asyn
   await expect(page.locator('.bilan > li p')).not.toBeEmpty();
   await expect(page.getByText('À travailler :')).toBeVisible();
 });
+
+test('Espace passe à la main suivante, sans voler la touche aux boutons', async ({ page }) => {
+  await page.goto('/#/jouer');
+  await page.locator('select').first().selectOption('2');
+  await page.getByLabel('Adversaires rapides').check();
+  await page.getByRole('button', { name: 'Distribuer une main' }).click();
+  const outcome = page.locator('.resultat');
+  const reveal = page.getByLabel('Montrer toutes les cartes');
+  await finish(page);
+  await page.keyboard.press('Space');
+  await expect(outcome).toBeHidden();
+
+  // Après un clic sur la case, Espace passe à la suite ; au clavier, il coche et décoche.
+  await finish(page);
+  await reveal.click();
+  await expect(reveal).toBeChecked();
+  await page.keyboard.press('Space');
+  await expect(outcome).toBeHidden();
+
+  await finish(page);
+  await page.getByRole('button', { name: 'Main suivante' }).focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+  await expect(reveal).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(reveal).toBeChecked();
+  await expect(outcome).toBeVisible();
+
+  // Sur « Rejouer la même donne », Espace actionne ce bouton-là.
+  const board = page.locator('.table-tableau');
+  const cards = await board.innerText();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('button', { name: 'Rejouer la même donne' })).toBeFocused();
+  await page.keyboard.press('Space');
+  await finish(page);
+  expect(await board.innerText()).toBe(cards);
+});

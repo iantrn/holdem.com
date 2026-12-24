@@ -206,8 +206,17 @@ export function Table({
     }
   };
 
-  useKeys((key) => {
-    if (done && key.toLowerCase() === 'n' && onNext) onNext();
+  useKeys((key, event) => {
+    if (!done || !onNext || (key !== ' ' && key.toLowerCase() !== 'n')) return;
+    // Espace garde son rôle habituel sur le bouton qui a le focus.
+    if (
+      key === ' ' &&
+      event.target instanceof HTMLElement &&
+      event.target.closest('button, summary')
+    )
+      return;
+    event.preventDefault();
+    onNext();
   });
 
   return (
@@ -276,7 +285,7 @@ export function Table({
             >
               {onNext ? (
                 <button type="button" className="bouton" onClick={onNext}>
-                  {t('Main suivante')}
+                  <kbd aria-hidden="true">{t('Espace')}</kbd> {t('Main suivante')}
                 </button>
               ) : (
                 <a className="bouton" href={href(game.from!.path)} onClick={onQuit}>
@@ -308,7 +317,12 @@ export function Table({
                 <input
                   type="checkbox"
                   checked={reveal}
-                  onChange={(e) => setReveal(e.target.checked)}
+                  onChange={(e) => {
+                    setReveal(e.target.checked);
+                    // Cochée à la souris, la case rend le focus : Espace doit passer à la main suivante.
+                    if (!e.target.matches(':focus-visible'))
+                      end.current?.focus({ preventScroll: true });
+                  }}
                 />
                 {t('Montrer toutes les cartes')}
               </label>

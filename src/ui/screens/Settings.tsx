@@ -55,7 +55,7 @@ const CHOICES: [
     'shortcuts',
     t('Raccourcis d’une touche'),
     [
-      ['actifs', t('Activés : F, C, R, N et 1 à 9')],
+      ['actifs', t('Activés : F, C, R, N, Espace et 1 à 9')],
       ['inactifs', t('Désactivés')],
     ],
   ],

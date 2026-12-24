@@ -137,7 +137,8 @@
   .barre-boutons .bouton {
     font-size: 0.9375rem;
   }
-  .barre-boutons kbd {
+  .barre-boutons kbd,
+  .jeu .actions kbd {
     display: none;
   }
   .barre-tailles {
