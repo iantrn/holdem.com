@@ -161,10 +161,10 @@ export class SolverSession {
 
   private async measure(): Promise<void> {
     const sum = async (mode: number) => (await this.pass(0, mode)) + (await this.pass(1, mode));
-    const { pot, rake } = this.problem;
+    const { pot, rake, duel } = this.problem;
     const best = await sum(BEST);
-    // Sans prélèvement, les deux joueurs se partagent tout le pot.
-    const shared = rake.rate > 0 ? await sum(AVERAGE) : pot;
+    // Sans prélèvement ni prix de tournoi, les deux joueurs se partagent tout le pot.
+    const shared = rake.rate > 0 || duel ? await sum(AVERAGE) : pot;
     this.progress = { ...this.progress, gap: Math.max(0, best - shared) / 2 / pot };
   }
 

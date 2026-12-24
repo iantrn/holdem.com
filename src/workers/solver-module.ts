@@ -12,7 +12,22 @@ export type SolverCall =
   | 'keep_values'
   | 'look_at_trunk'
   | 'look_at_branch'
-  | 'equities';
+  | 'equities'
+  | 'replay_table'
+  | 'table_odds'
+  | 'street_open'
+  | 'street_step'
+  | 'street_look';
+
+/** Appels qui rendent 0 quand la demande est impossible, avec un message. */
+const CHECKED: ReadonlySet<SolverCall> = new Set([
+  'create',
+  'replay_table',
+  'table_odds',
+  'street_open',
+  'street_step',
+  'street_look',
+]);
 
 interface Memory {
   memory: WebAssembly.Memory;
@@ -50,7 +65,7 @@ export function call(
       new Float32Array(m.memory.buffer, at, input.length).set(input);
     }
     const value = Number(m[name](...args) ?? 0);
-    if (name === 'create' && !value) {
+    if (CHECKED.has(name) && !value) {
       const text = new Uint8Array(m.memory.buffer, m.error(), m.error_len());
       throw new Error(new TextDecoder().decode(text));
     }

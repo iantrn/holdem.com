@@ -2,7 +2,17 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 
 /** Absents du module : ligne de commande, et calcul du préflop fait une fois pour toutes. */
-const NATIVE = ['main', 'native', 'range', 'audit', 'deal', 'train', 'whole'];
+const NATIVE = [
+  'ring',
+  'realization',
+  'main',
+  'native',
+  'range',
+  'audit',
+  'deal',
+  'train',
+  'whole',
+];
 
 /** Empreinte des sources du module : `solver/wasm.sha256` dit de quelle version il a été compilé. */
 export function sourceHash(): string {

@@ -1,6 +1,7 @@
 //! Valeur d'un tapis en tournoi : modèle de Malmuth-Harville (ICM) et primes d'élimination.
 
 use crate::game::Game;
+use crate::order::sort_by;
 use crate::table::{MAX, Pot, Settlement, Setup};
 use crate::tree::Kind;
 
@@ -79,7 +80,7 @@ impl Prizes {
         }
         // Les éliminés du même coup se classent selon leur tapis de départ, à égalité ils partagent.
         let mut busted: Vec<usize> = (0..n).filter(|i| end.stacks[*i] == 0).collect();
-        busted.sort_by_key(|i| -setup.stacks[*i]);
+        sort_by(&mut busted, |i| -setup.stacks[*i] as f64);
         let prize = |place: usize| self.places.get(place).copied().unwrap_or(0.0);
         let mut place = alive.len();
         for group in busted.chunk_by(|a, b| setup.stacks[*a] == setup.stacks[*b]) {

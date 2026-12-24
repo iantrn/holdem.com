@@ -19,6 +19,7 @@
     "e2e": "playwright test --trace off",
     "deploy": "tsx scripts/deploy.ts",
     "solver:build": "tsx scripts/build-solver.ts",
+    "solver:compare": "tsx scripts/compare-native.ts",
     "solver:test": "cargo test --release --manifest-path solver/Cargo.toml",
     "bench": "tsx scripts/bench.ts",
     "budget": "tsx scripts/check-bundle.ts",

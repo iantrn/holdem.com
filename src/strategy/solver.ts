@@ -1,5 +1,6 @@
 import type { Card } from '../domain/cards.ts';
 import { CELLS, cellOfCards, type Combos } from './ranges.ts';
+import { encodeDuel, type Duel } from './table.ts';
 
 /**
  * Données échangées avec le solveur (dossier `solver/`, en Rust) et lecture de ses résultats.
@@ -33,6 +34,12 @@ export interface Problem {
   sample: [number, number] | null;
   /** Décisions imposées sur la rue de départ. */
   locks: Lock[];
+  /** Calcul en 32 bits avec les réglages exacts de DCFR : plus précis, deux fois plus de mémoire. */
+  wide?: boolean;
+  /** Part du tapis à partir de laquelle une mise devient un tapis. */
+  allInFrom?: number;
+  /** Coup de tournoi : les gains se comptent en part des prix, ramenée à l'échelle du pot. */
+  duel?: Duel;
 }
 export type Sizing = [StreetSizes, StreetSizes, StreetSizes];
 export interface Lock {
@@ -64,7 +71,7 @@ export function encodeProblem(p: Problem): Float32Array {
     p.stack,
     MIN_BET,
     p.maxRaises,
-    ALL_IN_FROM,
+    p.allInFrom ?? ALL_IN_FROM,
     Number(p.donk),
     p.leader ?? -1,
     p.rake.rate,
@@ -73,6 +80,8 @@ export function encodeProblem(p: Problem): Float32Array {
     ...p.sizes.flat().flatMap((s) => [...sized(s.bets), ...sized(s.raises), Number(s.allIn)]),
     ...sized(weights[0]),
     ...sized(weights[1]),
+    Number(p.wide ?? false),
+    ...(p.duel ? [1, ...encodeDuel(p.duel)] : [0]),
   ]);
 }
 

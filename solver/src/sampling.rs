@@ -78,6 +78,8 @@ pub struct Trainer {
     pub players: usize,
     pub regret: Vec<f32>,
     pub average: Vec<f32>,
+    /// Part d'actions au hasard chez les adversaires tirés au sort.
+    pub tremble: f32,
     pub rng: Rng,
 }
 
@@ -96,6 +98,7 @@ impl Trainer {
             players,
             regret: vec![0.0; tree.cells],
             average: vec![0.0; tree.cells],
+            tremble: 0.0,
             rng: Rng::new(seed),
         }
     }
@@ -133,6 +136,10 @@ impl Trainer {
                         let sums = &mut self.average[at..at + n];
                         sums.iter_mut().zip(play).for_each(|(s, p)| *s += p);
                     }
+                    if self.tremble > 0.0 && self.rng.unit() < self.tremble {
+                        let a = self.rng.below(n);
+                        return self.walk(tree, deal, kids[a] as usize, me);
+                    }
                     let mut x = self.rng.unit();
                     let mut a = 0;
                     while a + 1 < n && x >= play[a] {
@@ -143,6 +150,46 @@ impl Trainer {
                 }
             }
         }
+    }
+
+    /// Apprend à battre les moyennes de `others`, qui ne changent plus : la meilleure réponse de `me`.
+    pub fn answer(
+        &mut self,
+        tree: &Tree,
+        deal: &impl Deal,
+        id: usize,
+        me: usize,
+        others: &Trainer,
+    ) -> f32 {
+        let Node::Act { player, kids, first } = &tree.nodes[id] else {
+            let Node::End(e) = tree.nodes[id] else { unreachable!() };
+            return deal.payoff(e, me);
+        };
+        let n = kids.len();
+        let at = first + deal.group(id, *player) * n;
+        let mut play = [0.0; MOVES];
+        if *player != me {
+            matching(&others.average[at..at + n], &mut play[..n]);
+            let mut x = self.rng.unit();
+            let mut a = 0;
+            while a + 1 < n && x >= play[a] {
+                x -= play[a];
+                a += 1;
+            }
+            return self.answer(tree, deal, kids[a] as usize, me, others);
+        }
+        matching(&self.regret[at..at + n], &mut play[..n]);
+        let mut gains = [0.0; MOVES];
+        let mut mean = 0.0;
+        for a in 0..n {
+            gains[a] = self.answer(tree, deal, kids[a] as usize, me, others);
+            mean += play[a] * gains[a];
+        }
+        for a in 0..n {
+            self.regret[at + a] += gains[a] - mean;
+            self.average[at + a] += play[a];
+        }
+        mean
     }
 
     /// Oublie une part du passé : les premières itérations pèsent moins.

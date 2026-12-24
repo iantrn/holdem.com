@@ -1,6 +1,7 @@
 //! Données d'un problème : mains des deux joueurs, tableau, symétries de couleurs, mémoire nécessaire.
 
 use crate::cards::{COMBOS, Card, combo_index, evaluate_cards};
+use crate::order::sort_by;
 use crate::tree::{Betting, Rake, Tree};
 
 pub const NONE: u16 = u16::MAX;
@@ -200,7 +201,10 @@ impl Game {
                 .collect();
             let turn = board.iter().map(|c| *c as usize).sum::<usize>();
             // Les couleurs tournent d'une hauteur à l'autre.
-            cards.sort_by_key(|(c, _)| (c >> 2, (*c as usize + (*c as usize >> 2) + turn) & 3));
+            sort_by(&mut cards, |(c, _)| {
+                let c = *c as usize;
+                ((c & !3) + ((c + (c >> 2) + turn) & 3)) as f64
+            });
             cards.into_iter().map(|x| x.1).collect()
         };
         for k in 0..count {
@@ -281,7 +285,7 @@ impl Ranking {
                 .filter(|(_, h)| !board.contains(&h[0]) && !board.contains(&h[1]))
                 .map(|(i, h)| (evaluate_cards(board.iter().copied().chain(*h)), i as u32))
                 .collect();
-            list.sort_unstable();
+            sort_by(&mut list, |x| x.0 as f64);
             list
         });
         Ranking { order }

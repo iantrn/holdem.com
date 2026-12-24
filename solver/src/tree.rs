@@ -1,5 +1,6 @@
 //! Arbre de mises. Il ne dépend pas des cartes : chaque nœud sert pour tous les tableaux.
 
+use crate::order::sort_by;
 /// Tailles permises sur une rue, en part du pot. Vide : la mise n'est pas proposée.
 #[derive(Clone, Debug, Default)]
 pub struct Sizes {
@@ -247,7 +248,7 @@ impl Tree {
         if sizes.all_in && !(list.is_empty() && to_call == 0.0) {
             out.push(max);
         }
-        out.sort_by(f32::total_cmp);
+        sort_by(&mut out, |x| *x as f64);
         out.dedup();
         out
     }

@@ -1,6 +1,7 @@
 //! Règles d'une main de No-Limit Hold'em, de 2 à 9 joueurs : mises forcées, tour de parole, relances,
 //! pots annexes, prélèvement. Les montants sont entiers ; les cartes n'interviennent qu'au partage.
 
+use crate::order::sort_by;
 pub const MAX: usize = 9;
 
 /// Données de départ. Un joueur est désigné par sa place, dans le sens du jeu.
@@ -350,7 +351,7 @@ impl Hand {
             put[top] = second;
         }
         let mut levels: Vec<i64> = self.alive().map(|i| put[i]).collect();
-        levels.sort_unstable();
+        sort_by(&mut levels, |x| *x as f64);
         levels.dedup();
         let mut pots: Vec<Pot> = vec![];
         let mut below = 0;
