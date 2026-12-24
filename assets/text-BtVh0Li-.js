@@ -1,4 +1,4 @@
-import{R as e,V as t}from"./index-CQNWjllc.js";import{x as n}from"./clock-DNu4THbC.js";import{a as r,n as i,r as a}from"./record-3NQGFmzc.js";var o=`Titre : Tirage couleur en grosse blinde
+import{R as e,V as t}from"./index-lD4hRjlL.js";import{x as n}from"./clock-CAD6mnQ7.js";import{a as r,n as i,r as a}from"./record-I2uXz8Ac.js";var o=`Titre : Tirage couleur en grosse blinde
 Joueurs : 6
 Tapis : 100
 Héros : BB Ah9h
