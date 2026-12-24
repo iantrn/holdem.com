@@ -1,6 +1,6 @@
 /**
  * Résout les situations de `src/strategy/preflop-solver.ts` et écrit une solution par fichier dans
- * src/strategy/data/preflop/. De dix à vingt-cinq minutes par situation sur quatre cœurs.
+ * src/strategy/data/preflop/. De dix à trente-cinq minutes par situation sur quatre cœurs.
  * Lancer : npx tsx scripts/compute-preflop-solver.ts [--manquants] [id…]
  * Contrôler une solution déjà écrite : ajouter --verifier=flops,itérations[,graine]. L'écart du
  * fichier est remplacé.

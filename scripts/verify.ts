@@ -34,11 +34,12 @@ function run(name: string, command: string): Promise<boolean> {
 const rust = spawnSync('cargo', ['--version']).status === 0;
 if (!rust) console.log('NOT RUN  solveur Rust (cargo absent)\n');
 
+const tests = run('tests', 'vitest run');
 await Promise.all([
   run('lint', 'eslint .'),
   run('format', 'prettier --check .'),
-  // Rust occupe tous les cœurs : il attend la fin des types pour ne pas affamer les autres tests.
-  run('types', 'tsc --noEmit').then(
+  // Rust occupe tous les cœurs : il attend la fin des types et des tests, dont certains ont un délai.
+  Promise.all([run('types', 'tsc --noEmit'), tests]).then(
     () =>
       rust &&
       run(
@@ -46,7 +47,6 @@ await Promise.all([
         'cd solver && cargo fmt --check && cargo clippy --release --all-targets -- -D warnings && cargo test --release',
       ),
   ),
-  run('tests', 'vitest run'),
   run('build', 'vite build')
     .then((ok) => ok && run('budget', 'tsx scripts/check-bundle.ts'))
     .then((ok) => ok && !quick && run('navigateur', 'playwright test --trace off')),

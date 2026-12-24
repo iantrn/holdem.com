@@ -16,7 +16,7 @@ Le calcul de toutes les cartes reste proposé pour le flop : « Calculer avec to
 
 **Situations.** Huit profondeurs en tête-à-tête, de 15 à 200 bb, et neuf duels de table à six après une ouverture ou en bataille de blindes. Les autres joueurs sont supposés couchés et la range d'ouverture vient des chartes. À trois joueurs, un équilibre ne garantit plus rien à celui qui le joue : hors de portée.
 
-**Méthode.** Une première passe, rapide et à mains regroupées après le flop, écarte les actions qui perdent beaucoup. Ensuite, le préflop et 39 flops représentatifs (59 au-delà de 100 bb) sont résolus ensemble, main par main, par le même algorithme et avec les mêmes échanges entre les deux. Sur chaque flop, 6 turns et 3 rivières par turn. Une taille de mise par rue après le flop.
+**Méthode.** Une première passe, rapide et à mains regroupées après le flop, écarte les actions qui perdent beaucoup. Ensuite, le préflop et 39 flops représentatifs (59 au-delà de 100 bb) sont résolus ensemble, main par main, par le même algorithme et avec les mêmes échanges entre les deux. Sur chaque flop, 6 turns et 3 rivières par turn. Une taille de mise par rue après le flop. 200 tours de calcul, 400 à 200 bb.
 
 **Corrections.** Deux biais ont été mesurés puis traités.
 

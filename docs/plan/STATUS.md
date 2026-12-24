@@ -29,6 +29,7 @@
 | Mains de bots contre un joueur aux actions aléatoires, tapis inégaux | PASS, 24 597 mains, aucune action illégale, aucune erreur de compte |
 | Mise à jour d'une version à l'autre avec page en cache HTTP, puis hors ligne | PASS, défaut reproduit avant correction |
 | Solveur contre meilleure réponse naïve, problèmes au hasard, et rivière à solution connue | PASS ; trois erreurs glissées exprès sont détectées |
+| `npm run solver:test` (Rust) | PASS, 21 tests |
 | `npm run bench` | PASS, voir ci-dessous |
 
 Mesures du 24 décembre 2026, après S2, 95e centile, Xeon 2,1 GHz à 4 cœurs, Node 22 et Chromium sans affichage :
@@ -65,7 +66,7 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Conseils, revues et bots sont heuristiques. Sont résolus : le tapis ou fold en tête-à-tête, jusqu'à 12 bb, et ce que montrent « Solveur » et « Solveur préflop ».
 - Solveur : deux joueurs, pas de pot à trois. La solution vaut pour les ranges et les tailles saisies.
 - En une seconde, le flop n'est calculé que sur une partie des turns et des rivières, et chaque rue suivante est résolue de nouveau. L'écran donne l'écart et la perte mesurée. Avec beaucoup de tailles et des ranges très larges, la seconde ne suffit pas : l'écran le dit. Depuis les 17 situations préflop, sur J♠ 4♥ 2♥, l'écart du jeu réduit va de 1 à 3,6 % du pot, et 5,1 % en bataille de blindes. Mesures faites sur 4 cœurs ; un appareil plus lent répond aussi en une seconde, moins précisément.
-- Préflop : 17 situations fixes, une taille par relance, une taille de mise par rue après le flop, 39 flops représentatifs, 59 au-delà de 100 bb. Un gain par main est une estimation, à 0,1 bb près environ.
+- Préflop : 17 situations fixes, une taille par relance, une taille de mise par rue après le flop, 39 flops représentatifs, 59 au-delà de 100 bb. Un gain par main est une estimation, à 0,1 bb près environ. Contrôle sur 16 flops tirés au hasard, seul le préflop étant imposé : un adversaire parfait gagnerait au plus 0,11 à 0,23 bb par coup selon la situation (borne haute).
 - Avec un joueur à tapis et un pot annexe, l'équité est comparée au pot total : le conseil peut sous-estimer un paiement. L'écran le signale.
 - Chartes préflop prévues pour 100 bb. Au-dessous de 60 bb, l'écran prévient qu'elles sont moins sûres ; un prix inhabituel est jugé à la cote.
 - Import d'un seul format texte, propre au projet (`docs/product/FORMAT-MAINS.md`).
@@ -74,4 +75,4 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Un réglage de nom, de dessin ou de notes de range non enregistré se perd en quittant l'éditeur. Les notes, elles, sont gardées en brouillon jusqu'au rechargement.
 - Lecteurs d'écran : structure contrôlée par axe, aucun essai avec un lecteur réel. Tests dans Chromium uniquement.
 
-**Prochaine action** : aucune en cours. Les idées de réserve sont, dans l'ordre, 6 (dernières mains jouées), 12 (choisir sa place) et 21 (aide des raccourcis) : voir `docs/product/IDEAS.md`. La branche `features` est poussée et le site publié depuis elle (GitHub Pages, `npm run deploy`).
+**Prochaine action** : aucune en cours. Les idées de réserve sont, dans l'ordre, 6 (dernières mains jouées), 12 (choisir sa place) et 21 (aide des raccourcis) : voir `docs/product/IDEAS.md`. S2 est commité en local sur `features` : ni poussé, ni publié, en attente de l'accord de l'utilisateur. Le site en ligne s'arrête à F5.
