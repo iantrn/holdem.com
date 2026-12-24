@@ -6,7 +6,7 @@
 
 use crate::cards::Card;
 use crate::deal::{Deal, Grouper, HANDS, Random, TYPES, all_hands, hand_type};
-use crate::flops::FLOPS;
+use crate::flops::Flops;
 use crate::game::Game;
 use crate::native::Solver;
 use crate::solve::{Mode, fold};
@@ -154,7 +154,7 @@ pub struct Joint<'a> {
 
 /// Part du pot de chaque type contre chaque autre quand personne ne mise, sur les flops représentatifs et
 /// les tirages gardés, par paire de mains.
-fn checked_down(threads: usize, keep: [usize; 2]) -> Vec<Types> {
+fn checked_down(flops: &Flops, threads: usize, keep: [usize; 2]) -> Vec<Types> {
     let none = || Sizes { bets: vec![], raises: vec![], all_in: false };
     let street = || [none(), none(), none()];
     let betting = Betting {
@@ -175,7 +175,7 @@ fn checked_down(threads: usize, keep: [usize; 2]) -> Vec<Types> {
             .map(|_| {
                 s.spawn(|| {
                     let mut out = vec![[0.0; TYPES]; TYPES];
-                    while let Some((flop, weight)) = FLOPS.get(next.fetch_add(1, Ordering::Relaxed))
+                    while let Some((flop, weight)) = flops.get(next.fetch_add(1, Ordering::Relaxed))
                     {
                         let mut game =
                             Game::new(flop, &[all.clone(), all.clone()], &betting).unwrap();
@@ -207,6 +207,7 @@ impl<'a> Joint<'a> {
         game: &'a Whole,
         matchups: &'a Matchups,
         threads: usize,
+        flops: &Flops,
         keep: [usize; 2],
         open: impl Fn(usize) -> Vec<[bool; TYPES]>,
     ) -> Joint<'a> {
@@ -239,7 +240,7 @@ impl<'a> Joint<'a> {
                 continue;
             }
             let betting = betting(&game.rules, node, leader[leaf]);
-            for (flop, weight) in FLOPS {
+            for (flop, weight) in flops {
                 let range = |place: usize| -> Vec<f32> {
                     let own = &support[leaf][place ^ game.rules.first];
                     hands.iter().map(|[a, b]| own[hand_type(*a, *b)] as f32).collect()
@@ -282,7 +283,7 @@ impl<'a> Joint<'a> {
                 }
             }
         }
-        let sampled = checked_down(threads, keep);
+        let sampled = checked_down(flops, threads, keep);
         Joint { game, matchups, cells, spots, fix, sampled, support, threads, iterations: 0 }
     }
 

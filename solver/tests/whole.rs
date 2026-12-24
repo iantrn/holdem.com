@@ -3,6 +3,7 @@
 
 use solver::audit::{After, audit};
 use solver::deal::{Grouper, HANDS, Random, TYPES, canonical, hand_type};
+use solver::flops::FLOPS;
 use solver::joint::{Joint, Matchups};
 use solver::range::parse_range;
 use solver::train::Trainer;
@@ -267,7 +268,7 @@ fn joint_solving_converges_and_shares_the_pot() {
     let matchups = Matchups::new(5000, 4, 1);
     let push = Rules { opens: vec![], limp: false, shove_from: 0, max_preflop: 1, ..rules(1000.0) };
     let game = Whole::new(push).unwrap();
-    let mut j = Joint::new(&game, &matchups, 2, [6, 3], |id| all(id, &game));
+    let mut j = Joint::new(&game, &matchups, 2, FLOPS, [6, 3], |id| all(id, &game));
     (0..300).for_each(|_| j.iterate());
     let [value, best] = j.check();
     // Reste ce que coûtent les trois décisions sur mille jouées au hasard : environ 0,001 bb par joueur.
@@ -291,7 +292,7 @@ fn joint_solving_converges_and_shares_the_pot() {
         ..rules(2000.0)
     })
     .unwrap();
-    let mut j = Joint::new(&game, &matchups, 2, [6, 3], |id| all(id, &game));
+    let mut j = Joint::new(&game, &matchups, 2, FLOPS, [6, 3], |id| all(id, &game));
     (0..80).for_each(|_| j.iterate());
     let [value, best] = j.check();
     // Les flops ne bloquent pas tout à fait les mêmes mains pour les deux : le partage est exact à 2 % près.

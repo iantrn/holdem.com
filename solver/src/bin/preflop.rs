@@ -3,6 +3,7 @@
 use solver::audit::{After, Audit, audit};
 use solver::cards::combo_index;
 use solver::deal::TYPES;
+use solver::flops::{FLOPS, MORE_FLOPS};
 use solver::joint::{Joint, Matchups};
 use solver::range::parse_range;
 use solver::train::{BATCH, Trainer};
@@ -96,8 +97,9 @@ fn main() -> Result<(), String> {
             .collect()
     };
     let keep = [args.number("turns", 6.0) as usize, args.number("rivieres", 3.0) as usize];
+    let flops = if args.number("flops", 0.0) as usize > FLOPS.len() { MORE_FLOPS } else { FLOPS };
     let matchups = Matchups::new(args.number("abattages", 20_000.0) as usize, threads, 7);
-    let mut joint = Joint::new(&trainer.game, &matchups, threads, keep, open);
+    let mut joint = Joint::new(&trainer.game, &matchups, threads, flops, keep, open);
     eprintln!("  {} Mo, {:.0} s", joint.megabytes(), started.elapsed().as_secs_f64());
     let rounds = args.number("tours", 200.0) as u32;
     while joint.iterations < rounds {
@@ -127,6 +129,7 @@ fn main() -> Result<(), String> {
     drop(joint);
     trainer.replace_preflop(&plays);
     // Contrôle sur d'autres flops, tirés au hasard et jamais vus par le calcul.
+    let used = flops.len();
     let flops = args.number("controle", 8.0) as usize;
     let solved = After::Solved(args.number("iterations", 40.0) as u32);
     let check = audit(&mut trainer, solved, flops, threads, 99);
@@ -149,7 +152,6 @@ fn main() -> Result<(), String> {
     }
     let mut out = String::new();
     let numbers = |list: Vec<i32>| list.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",");
-    let used = solver::flops::FLOPS.len();
     let [low, high] = check.gap();
     write!(
         out,

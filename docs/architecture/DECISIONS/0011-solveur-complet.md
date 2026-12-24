@@ -16,7 +16,7 @@ Le calcul de toutes les cartes reste proposé pour le flop : « Calculer avec to
 
 **Situations.** Huit profondeurs en tête-à-tête, de 15 à 200 bb, et neuf duels de table à six après une ouverture ou en bataille de blindes. Les autres joueurs sont supposés couchés et la range d'ouverture vient des chartes. À trois joueurs, un équilibre ne garantit plus rien à celui qui le joue : hors de portée.
 
-**Méthode.** Une première passe, rapide et à mains regroupées après le flop, écarte les actions qui perdent beaucoup. Ensuite, le préflop et 39 flops représentatifs sont résolus ensemble, main par main, par le même algorithme et avec les mêmes échanges entre les deux. Sur chaque flop, 6 turns et 3 rivières par turn. Une taille de mise par rue après le flop.
+**Méthode.** Une première passe, rapide et à mains regroupées après le flop, écarte les actions qui perdent beaucoup. Ensuite, le préflop et 39 flops représentatifs (59 au-delà de 100 bb) sont résolus ensemble, main par main, par le même algorithme et avec les mêmes échanges entre les deux. Sur chaque flop, 6 turns et 3 rivières par turn. Une taille de mise par rue après le flop.
 
 **Corrections.** Deux biais ont été mesurés puis traités.
 
@@ -25,11 +25,11 @@ Le calcul de toutes les cartes reste proposé pour le flop : « Calculer avec to
 
 Entre deux jeux de flops indépendants, le gain d'une main varie de 0,1 bb en moyenne quadratique, contre 0,6 avant ces corrections.
 
-**Choix des flops.** `solver/examples/flops.rs` cherche les flops et les poids qui rendent à chaque main de départ la même équité, la même dispersion et les mêmes textures que l'ensemble des 22 100. Écart quadratique moyen sur l'équité d'une main : 0,29 point.
+**Choix des flops.** `solver/examples/flops.rs` cherche les flops et les poids qui rendent à chaque main de départ la même équité, la même dispersion et les mêmes textures que l'ensemble des 22 100. Écart quadratique moyen sur l'équité d'une main : 0,29 point avec 39 flops, 0,17 avec 59.
 
 **Essai écarté.** La première version gardait les mains regroupées après le flop. Un adversaire parfait y gagnait environ 1,4 bb par coup, dont 1 bb à cause des regroupements. Ses gains par main n'étaient pas publiables.
 
-**Chiffres publiés.** L'écart dans le jeu à 39 flops, et un contrôle sur 16 autres flops tirés au hasard, où seul le préflop est imposé. Ce contrôle donne deux bornes : la basse choisit les réponses sur une moitié des flops et les compte sur l'autre ; la haute choisit et compte sur les mêmes. Avec si peu de flops, l'intervalle est large et l'écran le dit.
+**Chiffres publiés.** L'écart dans le jeu réduit à ces flops, et un contrôle sur 16 autres flops tirés au hasard, où seul le préflop est imposé. Ce contrôle donne deux bornes : la basse choisit les réponses sur une moitié des flops et les compte sur l'autre ; la haute choisit et compte sur les mêmes. Avec si peu de flops, l'intervalle est large et l'écran le dit.
 
 ## Une seconde
 

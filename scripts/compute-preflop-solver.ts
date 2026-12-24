@@ -45,8 +45,10 @@ for (const s of PREFLOP_SPOTS) {
         '--estimation',
         '500',
         '--tours',
-        // Au-delà de 100 bb, l'arbre est plus profond et converge moins vite.
-        s.stack > 10000 ? '400' : '200',
+        '200',
+        // Au-delà de 100 bb, 39 flops ne suffisent plus : le gain d'une main dépend trop de la suite.
+        '--flops',
+        s.stack > 10000 ? '59' : '39',
         '--controle',
         '16',
         '--iterations',

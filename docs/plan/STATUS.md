@@ -31,26 +31,29 @@
 | Solveur contre meilleure réponse naïve, problèmes au hasard, et rivière à solution connue | PASS ; trois erreurs glissées exprès sont détectées |
 | `npm run bench` | PASS, voir ci-dessous |
 
-Mesures du 23 décembre 2026, après F1 à F5, 95e centile, Xeon 2,8 GHz à 4 cœurs, Node 22 et Chromium sans affichage :
+Mesures du 24 décembre 2026, après S2, 95e centile, Xeon 2,1 GHz à 4 cœurs, Node 22 et Chromium sans affichage :
 
 | Mesure | Résultat | Budget |
 |---|---|---|
-| JavaScript initial (gzip) | 79,8 Ko | 130 Ko |
-| Total JavaScript et CSS (gzip) | 261,5 Ko | 320 Ko |
-| Contenu principal, processeur ×4 | 600 ms | 2 500 ms |
+| JavaScript initial (gzip) | 79,9 Ko | 130 Ko |
+| Total JavaScript et CSS (gzip) | 269,4 Ko | 320 Ko |
+| Contenu principal, processeur ×4 | 492 ms | 2 500 ms |
 | Répondre à un exercice, processeur ×4 | 53 ms | 200 ms |
-| Avancer dans une main, processeur ×4 | 14 ms | 200 ms |
-| Changer de rubrique, écrans déjà ouverts une fois, processeur ×4 | 196 ms (médiane 152) | 200 ms |
-| Équité main contre main, exacte, préflop | 169 ms | 1 500 ms |
-| Équité range contre range au flop | 274 ms | 1 000 ms |
-| Décision d'un bot | 1,9 ms | 50 ms |
-| Sens des erreurs sur 5 000 réponses | 131 ms | 200 ms |
-| Module du solveur (gzip) | 48 Ko | 80 Ko |
-| Solveur, rivière à 0,5 % du pot | 0,2 s | 2 s |
+| Avancer dans une main, processeur ×4 | 18 ms | 200 ms |
+| Changer de rubrique, écrans déjà ouverts une fois, processeur ×4 | 146 ms (médiane 128) | 200 ms |
+| Équité main contre main, exacte, préflop | 153 ms | 1 500 ms |
+| Équité range contre range au flop | 320 ms | 1 000 ms |
+| Décision d'un bot | 1,8 ms | 50 ms |
+| Sens des erreurs sur 5 000 réponses | 122 ms | 200 ms |
+| Module du solveur (gzip) | 52,8 Ko | 80 Ko |
+| Solveur en une seconde, rivière | 85 ms | 1 000 ms |
+| Solveur en une seconde, turn | 910 ms | 1 000 ms |
+| Solveur en une seconde, flop | 894 ms | 1 000 ms |
+| Solveur, rivière à 0,5 % du pot | 0,1 s | 2 s |
 | Solveur, turn à 0,5 % du pot | 1,4 s | 10 s |
-| Solveur, flop à 0,5 % du pot | 38 s | 60 s |
+| Solveur, flop à 0,5 % du pot | 34 s | 60 s |
 
-Solveur : une mesure par cas, ranges bouton contre grosse blinde à 100 bb, une taille de mise par rue, dans Chromium. Le même flop avec deux tailles au flop demande 0,9 Go et plus d'une minute et demie ; avec deux tailles partout, 2,2 Go, durée non mesurée.
+Solveur à 0,5 % : une mesure par cas. Partout, ranges bouton contre grosse blinde à 100 bb, une taille de mise par rue, dans Chromium. Le même flop avec deux tailles au flop demande 0,9 Go et plus d'une minute et demie ; avec deux tailles partout, 2,2 Go, durée non mesurée.
 
 Le téléphone est simulé en ralentissant le processeur : aucun appareil réel n'a été testé.
 
@@ -61,8 +64,8 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Le sens des erreurs dépend des exercices choisis, et ne compte pas les décisions prises à la table.
 - Conseils, revues et bots sont heuristiques. Sont résolus : le tapis ou fold en tête-à-tête, jusqu'à 12 bb, et ce que montrent « Solveur » et « Solveur préflop ».
 - Solveur : deux joueurs, pas de pot à trois. La solution vaut pour les ranges et les tailles saisies.
-- En une seconde, le flop n'est calculé que sur une partie des turns et des rivières, et chaque rue suivante est résolue de nouveau. L'écran donne l'écart et la perte mesurée. Avec beaucoup de tailles et des ranges très larges, la seconde ne suffit pas : l'écran le dit. Mesures faites sur 4 cœurs ; un appareil plus lent répond aussi en une seconde, moins précisément.
-- Préflop : 17 situations fixes, une taille par relance, une taille de mise par rue après le flop, 39 flops représentatifs. Un gain par main est une estimation, à 0,1 bb près environ.
+- En une seconde, le flop n'est calculé que sur une partie des turns et des rivières, et chaque rue suivante est résolue de nouveau. L'écran donne l'écart et la perte mesurée. Avec beaucoup de tailles et des ranges très larges, la seconde ne suffit pas : l'écran le dit. Depuis les 17 situations préflop, sur J♠ 4♥ 2♥, l'écart du jeu réduit va de 1 à 3,6 % du pot, et 5,1 % en bataille de blindes. Mesures faites sur 4 cœurs ; un appareil plus lent répond aussi en une seconde, moins précisément.
+- Préflop : 17 situations fixes, une taille par relance, une taille de mise par rue après le flop, 39 flops représentatifs, 59 au-delà de 100 bb. Un gain par main est une estimation, à 0,1 bb près environ.
 - Avec un joueur à tapis et un pot annexe, l'équité est comparée au pot total : le conseil peut sous-estimer un paiement. L'écran le signale.
 - Chartes préflop prévues pour 100 bb. Au-dessous de 60 bb, l'écran prévient qu'elles sont moins sûres ; un prix inhabituel est jugé à la cote.
 - Import d'un seul format texte, propre au projet (`docs/product/FORMAT-MAINS.md`).
