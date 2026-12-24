@@ -67,8 +67,9 @@ for (const s of PREFLOP_SPOTS) {
         '3000',
         '--estimation',
         '500',
+        // À 200 bb, 200 tours laissent encore 0,06 bb d'écart dans le jeu réduit.
         '--tours',
-        '200',
+        s.stack > 15000 ? '400' : '200',
         // Au-delà de 100 bb, les flops pèsent plus lourd dans le gain d'une main.
         '--flops',
         s.stack > 10000 ? '59' : '39',
