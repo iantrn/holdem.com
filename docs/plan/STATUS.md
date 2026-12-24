@@ -44,7 +44,7 @@ Mesures du 24 décembre 2026, après T4, 95e centile, Xeon 2,1 GHz à 4 cœurs, 
 | Total JavaScript et CSS (gzip) | 291,1 Ko | 320 Ko |
 | Module du solveur (gzip) | 77,7 Ko | 80 Ko |
 | Première visite, sans les tables | 1,8 Mo | 10 Mo |
-| Tables à la demande | 52,5 Mo | 100 Mo |
+| Tables à la demande | 58,6 Mo | 100 Mo |
 | Contenu principal, processeur ×4 | 556 ms | 2 500 ms |
 | Répondre à un exercice, processeur ×4 | 69 ms | 200 ms |
 | Avancer dans une main, processeur ×4 | 22 ms | 200 ms |
@@ -83,4 +83,4 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Un réglage de nom, de dessin ou de notes de range non enregistré se perd en quittant l'éditeur. Les notes, elles, sont gardées en brouillon jusqu'au rechargement.
 - Lecteurs d'écran : structure contrôlée par axe, aucun essai avec un lecteur réel. Le solveur est testé dans Chromium, Firefox et WebKit, le reste dans Chromium seulement.
 
-**Prochaine action** : finir la table de bataille de blindes (`cd solver && cargo run --release --bin tables -- flop`, environ 20 minutes, puis `npm run tables:pack`). La branche `solveur-multi` est poussée et le site est publié depuis elle, au commit `f40f721` (GitHub Pages, `npm run deploy`). Idées de réserve : 6, 12 et 21 de `docs/product/IDEAS.md`.
+**Prochaine action** : aucune en cours. Pour étendre le solveur de table, ajouter une situation de flop dans `solver/src/bin/tables.rs` : il reste 41 Mo sur les 100 permis. La branche `solveur-multi` est poussée et le site est publié depuis elle (GitHub Pages, `npm run deploy`). Idées de réserve : 6, 12 et 21 de `docs/product/IDEAS.md`.

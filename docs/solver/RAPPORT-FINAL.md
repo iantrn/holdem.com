@@ -61,7 +61,7 @@ p50 et p99 de la réponse complète, 40 questions par case, machine de 4 cœurs 
 
 ## Tables : couverture et poids
 
-52,5 Mo au total, pour un budget de 100. Première visite sans les tables : 1,8 Mo, pour un budget de 10.
+58,6 Mo au total, pour un budget de 100. Première visite sans les tables : 1,8 Mo, pour un budget de 10.
 
 | Préflop | Tapis, en bb | Poids |
 |---|---|---|
@@ -79,14 +79,13 @@ De 4 à 8 joueurs, l'application lit la table de neuf, premiers joueurs couchés
 | Bouton contre grosse blinde, pot sur-relancé, 100 bb | 1 755 sur 1 755 | 9,6 Mo | 10 min |
 | Bouton contre grosse blinde, tournoi 30 bb | 1 755 sur 1 755 | 6,3 Mo | 13 min |
 | Cutoff contre grosse blinde, 100 bb | 1 755 sur 1 755 | 6,2 Mo | 15 min |
-| Bataille de blindes, 100 bb | 972 sur 1 755 | 7,6 Mo | 23 min |
+| Bataille de blindes, 100 bb | 1 755 sur 1 755 | 13,7 Mo | 42 min, en deux fois |
 
-**Temps de calcul du jeu livré : 28 min de préflop et 88 min de flop, soit 1 h 56 sur 4 cœurs.** Il faut y ajouter 21 min perdues : un premier calcul des flops écrivait des fichiers vides, faute d'un contrôle au départ. Le programme refuse maintenant ce cas.
+**Temps de calcul du jeu de départ : 28 min de préflop et 88 min de flop, soit 1 h 56 sur 4 cœurs.** La fin de la bataille de blindes, demandée ensuite, a pris 19 min de plus. Il faut y ajouter 21 min perdues : un premier calcul des flops écrivait des fichiers vides, faute d'un contrôle au départ. Le programme refuse maintenant ce cas.
 
 **Le reste** : `cd solver && cargo run --release --bin tables -- flop`, puis `npm run tables:pack`.
 
-- Finir la bataille de blindes : 29 paquets à 38 s, environ 20 minutes.
-- Chaque autre situation : 10 à 40 minutes et 6 à 13 Mo. Une table sert rarement deux positions ou deux profondeurs. Couvrir une quarantaine de situations courantes demanderait 10 à 15 heures (estimation), et plus que les 100 Mo permis : il reste la place pour cinq ou six.
+- Chaque autre situation : 10 à 40 minutes et 6 à 13 Mo. Une table sert rarement deux positions ou deux profondeurs. Couvrir une quarantaine de situations courantes demanderait 10 à 15 heures (estimation), et plus que les 100 Mo permis : il reste la place pour trois à six.
 - Ajouter une situation demande une ligne dans `solver/src/bin/tables.rs`.
 
 

@@ -35,22 +35,19 @@ const rust = spawnSync('cargo', ['--version']).status === 0;
 if (!rust) console.log('NOT RUN  solveur Rust (cargo absent)\n');
 
 const tests = run('tests', 'vitest run');
-await Promise.all([
-  run('lint', 'eslint .'),
-  run('format', 'prettier --check .'),
-  // Rust occupe tous les cœurs : il attend la fin des types et des tests, dont certains ont un délai.
-  Promise.all([run('types', 'tsc --noEmit'), tests]).then(
-    () =>
-      rust &&
-      run(
-        'solveur',
-        'cd solver && cargo fmt --check && cargo clippy --release --all-targets -- -D warnings && cargo test --release',
-      ),
-  ),
-  run('build', 'vite build')
-    .then((ok) => ok && run('budget', 'tsx scripts/check-bundle.ts'))
-    .then((ok) => ok && !quick && run('navigateur', 'playwright test --trace off')),
-]);
+const types = run('types', 'tsc --noEmit');
+const built = run('build', 'vite build').then(
+  (ok) => ok && run('budget', 'tsx scripts/check-bundle.ts'),
+);
+await Promise.all([run('lint', 'eslint .'), run('format', 'prettier --check .'), types, tests]);
+// Le navigateur et Rust occupent tous les cœurs. L'un après l'autre, une fois les tests finis : certains
+// tests ont un délai, et mesurent un vrai calcul.
+if ((await built) && !quick) await run('navigateur', 'playwright test --trace off');
+if (rust)
+  await run(
+    'solveur',
+    'cd solver && cargo fmt --check && cargo clippy --release --all-targets -- -D warnings && cargo test --release',
+  );
 
 if (failures.length) {
   console.error(`Échec : ${failures.join(', ')}`);
