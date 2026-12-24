@@ -339,7 +339,7 @@ function Method({ spot, solution }: { spot: PreflopSpot; solution: PreflopSoluti
           },
         )}{' '}
         {t(
-          'Un gain se compte à partir de la décision : se coucher vaut 0. Le gain d’une main est une estimation, à {x} près environ : deux actions plus proches que cela se valent.',
+          'Un gain se compte à partir de la décision : se coucher vaut 0. Le gain d’une main est une estimation, à {x} près environ : deux actions plus proches que cela se valent.',
           { x: bb(GAIN_ERROR) },
         )}
       </p>

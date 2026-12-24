@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useState } from 'react';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { chartById, openingChart } from '../../../strategy/charts.ts';
 import { parseHolding } from '../../../strategy/ranges.ts';
 import type { Problem, Sizing } from '../../../strategy/solver.ts';
@@ -157,10 +157,11 @@ function Form({ query, saved }: { query: URLSearchParams; saved: SavedSolution |
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // Lien venu du préflop, d'une main relue ou d'une solution sans résultat : la réponse suit aussitôt.
-  const [auto, setAuto] = useState(query.get('resoudre') === '1' || !!(saved && !saved.street));
-  if (auto && ready) setAuto(false);
+  const auto = useRef(query.get('resoudre') === '1' || !!(saved && !saved.street));
   useEffect(() => {
-    if (auto && ready) void startStudy(key, make(), mode);
+    if (!auto.current || !ready) return;
+    auto.current = false;
+    void startStudy(key, make(), mode);
   });
 
   const edit = (patch: Partial<QuestionTree>) => {

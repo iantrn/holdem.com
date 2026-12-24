@@ -1,6 +1,6 @@
 /**
  * Résout les situations de `src/strategy/preflop-solver.ts` et écrit une solution par fichier dans
- * src/strategy/data/preflop/. De cinq à dix minutes par situation sur quatre cœurs.
+ * src/strategy/data/preflop/. De quatre à vingt minutes par situation sur quatre cœurs.
  * Lancer : npx tsx scripts/compute-preflop-solver.ts [--manquants] [id…]
  */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -45,7 +45,8 @@ for (const s of PREFLOP_SPOTS) {
         '--estimation',
         '500',
         '--tours',
-        '200',
+        // Au-delà de 100 bb, l'arbre est plus profond et converge moins vite.
+        s.stack > 10000 ? '400' : '200',
         '--controle',
         '16',
         '--iterations',
