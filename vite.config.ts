@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -44,7 +44,11 @@ function serviceWorker(): Plugin {
       outDir = c.build.outDir;
     },
     closeBundle() {
-      const files = listFiles(outDir).filter((f) => !f.endsWith('sw.js') && !f.endsWith('.map'));
+      // Les tables du solveur se chargent à la demande, dans leur propre cache.
+      const tables = join(outDir, 'tables') + sep;
+      const files = listFiles(outDir).filter(
+        (f) => !f.endsWith('sw.js') && !f.endsWith('.map') && !f.startsWith(tables),
+      );
       const hash = createHash('sha256');
       for (const f of files.sort()) hash.update(f).update(readFileSync(f));
       const urls = ['./', ...files.map((f) => './' + relative(outDir, f).replaceAll('\\', '/'))];

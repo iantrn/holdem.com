@@ -62,7 +62,7 @@
 }
 .solveur-noeud {
   display: grid;
-  grid-template-columns: minmax(18rem, 1fr) minmax(0, 40rem);
+  grid-template-columns: minmax(21.5rem, 1fr) minmax(0, 40rem);
   gap: var(--e5) var(--e6);
   align-items: start;
 }
@@ -70,6 +70,62 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--e4);
+}
+/* À neuf, la mise de la petite blinde passerait sur la plaque voisine. */
+.solveur-noeud .table[data-seats='9'] .place-basse .place-mise {
+  top: calc(50% - 2.3rem);
+  left: calc(50% - var(--x) * 3.5rem);
+}
+/* À côté de la grille, la table n'a qu'une colonne étroite : même forme que sur un téléphone (table.css). */
+@media (min-width: 60.01rem) {
+  .solveur-noeud .table {
+    --rx: calc(50% - 2.9rem);
+    --bx: 3.75rem;
+    aspect-ratio: auto;
+    height: 27rem;
+    min-height: 0;
+    margin-top: var(--e6);
+  }
+  .solveur-noeud .table::before {
+    inset: 2.25rem 1rem 1.5rem;
+    border-radius: 9rem;
+  }
+  .solveur-noeud .table::after {
+    inset: 3.5rem 2.25rem 2.75rem;
+    border-radius: 8rem;
+  }
+  .solveur-noeud .table .carte-m {
+    font-size: 1.0625rem;
+  }
+  .solveur-noeud .table:not([data-seats='7'], [data-seats='8'], [data-seats='9']) .place {
+    width: 5.75rem;
+  }
+  .solveur-noeud .table .place-cote {
+    --ry: 58%;
+    --bx: 2rem;
+  }
+  .solveur-noeud .table .place-basse {
+    --bx: 1.25rem;
+  }
+  .solveur-noeud .table .place-cote .place-mise {
+    top: calc(50% + 3.3rem);
+  }
+  .solveur-noeud .table .place-basse .place-mise {
+    top: calc(50% - 3.4rem);
+  }
+  .solveur-noeud .table .place-heros .place-mise {
+    left: 50%;
+    top: -1.125rem;
+  }
+  .solveur-noeud .table .bouton-donneur {
+    right: -0.375rem;
+  }
+  .solveur-noeud .table .place-plaque {
+    padding-inline: 0.25rem;
+  }
+  .solveur-noeud .table .table-pot-detail {
+    display: none;
+  }
 }
 .solveur-noeud h3 {
   font: 600 var(--t-titre) / 1.25 var(--titre);
@@ -165,6 +221,38 @@
 @media (max-width: 60rem) {
   .solveur-question,
   .solveur-noeud {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.table-fiabilite {
+  display: grid;
+  gap: var(--e2);
+  padding: var(--e3) var(--e4);
+  border: 1px solid var(--trait);
+  border-radius: var(--r-controle);
+}
+.table-fiabilite dl {
+  display: grid;
+  gap: var(--e2);
+  margin: var(--e3) 0 0;
+}
+.table-fiabilite dl > div {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 0 var(--e3);
+}
+.table-fiabilite dt {
+  color: var(--encre-discrete);
+}
+.table-fiabilite dd {
+  margin: 0;
+}
+@media (max-width: 40rem) {
+  /* À neuf, les places du haut dépassent du drap. */
+  .solveur-noeud .table {
+    margin-top: var(--e6);
+  }
+  .table-fiabilite dl > div {
     grid-template-columns: minmax(0, 1fr);
   }
 }

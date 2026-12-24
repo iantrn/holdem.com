@@ -16,6 +16,8 @@ interface Props {
   state: HandState;
   hero: number;
   names?: readonly string[];
+  /** Positions affichées, quand la table a plus de six places. */
+  positions?: readonly string[];
   /** Places dont les cartes sont montrées, en plus du héros. */
   revealed?: readonly number[];
   /** Places gagnantes à mettre en avant. */
@@ -23,7 +25,7 @@ interface Props {
 }
 
 /** Table vue par le héros, toujours en bas. Les places sont à cheval sur le bord du drap. */
-export function PokerTable({ state, hero, names, revealed = [], winners = [] }: Props) {
+export function PokerTable({ state, hero, names, positions, revealed = [], winners = [] }: Props) {
   const seats = state.stacks.length;
   const board = visibleBoard(state);
   // Les places les plus écartées touchent le bord, quel que soit leur nombre.
@@ -65,7 +67,7 @@ export function PokerTable({ state, hero, names, revealed = [], winners = [] }: 
         } as CSSProperties;
         const hole = state.config.holes[seat];
         const show = hole && (seat === hero || revealed.includes(seat));
-        const position = positionOf(seat, state.config.button, seats);
+        const position = positions?.[seat] ?? positionOf(seat, state.config.button, seats);
         const name = names?.[seat] ?? (seat === hero ? t('Vous') : position);
         const active = state.toAct === seat;
         const classes = [

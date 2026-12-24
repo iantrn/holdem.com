@@ -24,6 +24,7 @@ const ROUTES = [
   '/etudier/equite',
   '/etudier/preflop',
   '/etudier/solveur',
+  '/etudier/table',
   '/etudier/cotes',
   '/etudier/combinaisons',
   '/etudier/tapis-courts',
@@ -165,6 +166,8 @@ test('parcours complet au clavier seul', async ({ page }) => {
   await tabTo(page, /^Enregistrer et relire/);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Vos décisions' })).toBeVisible();
+  // Le titre existe déjà sur l'écran d'avant : attendre aussi que la main soit chargée.
+  await expect(page.getByRole('button', { name: /^Suivant/ })).toBeVisible();
   await tabTo(page, /^Suivant/);
   await page.keyboard.press('Enter');
   await expect(page.getByText(/^Étape 1 sur/)).toBeVisible();

@@ -124,13 +124,25 @@ pub struct Duel {
 
 impl Duel {
     /// Valeurs des deux joueurs si `winner` gagne `amount` et que chacun a mis `both` depuis la racine.
-    fn value(&self, winner: usize, both: i64, amount: i64, showdown: bool) -> [f64; 2] {
+    /// Sans gagnant, ils partagent.
+    fn value(&self, winner: Option<usize>, both: i64, amount: i64, showdown: bool) -> [f64; 2] {
         let mut stacks = self.stacks;
-        self.seats.iter().for_each(|s| stacks[*s] -= both);
-        stacks[self.seats[winner]] += amount;
         let mut force = [0; MAX];
-        force[self.seats[winner]] = 1;
-        let inside = if showdown { &self.seats[..] } else { &self.seats[winner..=winner] };
+        for (p, s) in self.seats.iter().enumerate() {
+            stacks[*s] -= both;
+            match winner {
+                None => stacks[*s] += (amount + 1 - p as i64) / 2,
+                Some(w) if w == p => {
+                    stacks[*s] += amount;
+                    force[*s] = 1;
+                }
+                _ => {}
+            }
+        }
+        let inside = match winner {
+            Some(w) if !showdown => &self.seats[w..=w],
+            _ => &self.seats[..],
+        };
         let eligible = inside.iter().fold(0, |m, s| m | 1 << s);
         let end =
             Settlement { pots: vec![Pot { amount, eligible }], returned: None, rake: 0, stacks };
@@ -142,21 +154,21 @@ impl Duel {
     /// échelle où gagner le pot de départ sans autre mise vaut ce pot : les écarts restent lisibles.
     pub fn apply(&self, game: &mut Game) {
         let pot = game.pot;
-        let lose = [self.value(1, 0, pot as i64, false)[0], self.value(0, 0, pot as i64, false)[1]];
-        let win = [self.value(0, 0, pot as i64, false)[0], self.value(1, 0, pot as i64, false)[1]];
+        let root = [0, 1].map(|w| self.value(Some(w), 0, pot as i64, false));
+        let (lose, win) = ([root[1][0], root[0][1]], [root[0][0], root[1][1]]);
         let ends = game.tree.nodes.iter().map(|node| {
             let showdown = match node.kind {
                 Kind::Fold { .. } => false,
                 Kind::Showdown => true,
-                _ => return [[0.0; 2]; 2],
+                _ => return [[0.0; 3]; 2],
             };
             let both = node.put[0].min(node.put[1]);
             let total = pot + 2.0 * both;
             let amount = (total - game.rake.on(total)) as i64;
-            let by = [0, 1].map(|w| self.value(w, both as i64, amount, showdown));
+            let by = [Some(0), Some(1), None].map(|w| self.value(w, both as i64, amount, showdown));
             [0, 1].map(|p| {
                 let scale = pot as f64 / (win[p] - lose[p]).max(1e-12);
-                [by[1 - p][p], by[p][p]].map(|v| ((v - lose[p]) * scale) as f32)
+                [by[1 - p][p], by[p][p], by[2][p]].map(|v| ((v - lose[p]) * scale) as f32)
             })
         });
         game.prizes = ends.collect();

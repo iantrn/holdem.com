@@ -279,6 +279,30 @@
   top: 1.75rem;
 }
 
+/* Plus de six places : des plaques étroites, sans dos de cartes. « couché » dit déjà qui n'en a plus. */
+.table:is([data-seats='7'], [data-seats='8'], [data-seats='9']) {
+  --rx: calc(50% - 2.5rem);
+}
+.table:is([data-seats='7'], [data-seats='8'], [data-seats='9']) .place {
+  width: 5rem;
+}
+.table:is([data-seats='7'], [data-seats='8'], [data-seats='9']) .place-cartes {
+  display: none;
+}
+.table:is([data-seats='7'], [data-seats='8'], [data-seats='9']) .place-heros .place-mise {
+  left: 50%;
+  top: -1.125rem;
+}
+
+/* À neuf sur un téléphone, deux plaques « couché » voisines se toucheraient. */
+@media (max-width: 40rem) {
+  .table:is([data-seats='8'], [data-seats='9']) .place-couchee .place-plaque {
+    padding-inline: var(--e1);
+    gap: 2px;
+    font-size: 0.6875rem;
+  }
+}
+
 /* Déroulé : une colonne par rue quand la place le permet */
 .deroule,
 .deroule ol {

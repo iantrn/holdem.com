@@ -14,6 +14,7 @@ import { Preflop } from './study/Preflop.tsx';
 import { PushFold } from './study/PushFold.tsx';
 import { Ranges } from './study/Ranges.tsx';
 import { Solver } from './study/Solver.tsx';
+import { TableSolver } from './study/TableSolver.tsx';
 
 const TOOLS: {
   path: string;
@@ -56,6 +57,12 @@ const TOOLS: {
     render: ({ location }) => (
       <Solver key={location.segments[2]} id={location.segments[2]} query={location.query} />
     ),
+  },
+  {
+    path: 'table',
+    title: t('Solveur de table, de 2 à 9 joueurs'),
+    intro: t('Un coup complet, décision par décision, avec la méthode et la fiabilité de chacune'),
+    render: ({ location }) => <TableSolver query={location.query} />,
   },
   {
     path: 'cotes',

@@ -37,7 +37,7 @@ pub struct Game {
     /// Regrets et moyennes en 32 bits flottants, avec les réglages exacts de l'article.
     pub wide: bool,
     /// Gains imposés aux fins de coup, par nœud et par joueur : coup perdu, coup gagné. Vide : les jetons.
-    pub prizes: Vec<[[f32; 2]; 2]>,
+    pub prizes: Vec<[[f32; 3]; 2]>,
 }
 
 /// Une carte à venir et celles qui lui sont équivalentes par échange de couleurs.
@@ -130,10 +130,20 @@ impl Game {
         })
     }
 
+    /// Ce qu'un partage rapporte de plus que la moyenne entre perdre et gagner : rien en jetons, une vraie
+    /// différence en tournoi, où un jeton gagné vaut moins qu'un jeton perdu.
+    pub fn tie_bonus(&self, id: usize, player: usize) -> f32 {
+        self.prizes.get(id).map_or(0.0, |v| {
+            let [lose, win, tie] = v[player];
+            tie - (lose + win) / 2.0
+        })
+    }
+
     /// Gain de `player` s'il perd puis s'il gagne le coup au nœud `id`, compté depuis la racine.
     pub fn ends(&self, id: usize, player: usize) -> [f32; 2] {
         if !self.prizes.is_empty() {
-            return self.prizes[id][player];
+            let [lose, win, _] = self.prizes[id][player];
+            return [lose, win];
         }
         let put = self.tree.nodes[id].put;
         // Une mise que l'adversaire n'a pas suivie revient à son auteur.

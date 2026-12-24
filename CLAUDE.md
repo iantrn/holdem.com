@@ -18,10 +18,14 @@ Application web locale et mono-joueur pour apprendre le Texas Hold'em No-Limit. 
 - `npm run deploy` : publie le site construit en local sur GitHub Pages (branche `gh-pages`)
 - `npx tsx scripts/compute-preflop-solver.ts [id…]` : recalcule les solutions préflop de `src/strategy/data/preflop/` (environ quatre heures pour toutes) ; `--verifier=16,120` refait seulement le contrôle
 - `npm run solver:build` : recompile `src/workers/solver.wasm` après toute modification de `solver/src` (Rust)
+- `npm run solver:compare` : mêmes résultats en natif et en WebAssembly
+- `cargo run --release --manifest-path solver/Cargo.toml --bin tables` : commandes qui calculent les tables préflop et flop, reprenables ; puis `npm run tables:pack` les écrit dans `public/tables/`
+- `npm run bench:table` : délais du solveur de table dans un navigateur (`-- --navigateur firefox`, `-- --bride`)
+- `npm run e2e:navigateurs` : tests du solveur dans Firefox et WebKit
 
 ## Architecture en bref
 
-`src/domain` (règles, pur) ← `src/strategy` (ranges, équité, bots, revue, pur) ← `src/training` (cote, répétition espacée, générateurs, pur) ← `src/content` (leçons, exercices) ← `src/storage`, `src/workers`, `src/ui`. ESLint interdit les imports à contresens, `Math.random` et `Date.now` dans les couches pures. Solveur : `solver/` (Rust), ADR 0008 et 0011. Détails : `docs/architecture/ARCHITECTURE.md`. État et prochaine action : `docs/plan/STATUS.md`.
+`src/domain` (règles, pur) ← `src/strategy` (ranges, équité, bots, revue, pur) ← `src/training` (cote, répétition espacée, générateurs, pur) ← `src/content` (leçons, exercices) ← `src/storage`, `src/workers`, `src/ui`. ESLint interdit les imports à contresens, `Math.random` et `Date.now` dans les couches pures. Solveur : `solver/` (Rust), ADR 0008 et 0011 ; solveur de table, 2 à 9 joueurs : `docs/solver/DECISIONS.md`. Détails : `docs/architecture/ARCHITECTURE.md`. État et prochaine action : `docs/plan/STATUS.md`.
 
 - Montants : entiers en centièmes de grosse blinde (100 = 1 bb).
 - Textes d'interface : `t('Texte français {n}', { n })`, le texte français est la clé de traduction.

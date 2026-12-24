@@ -129,8 +129,16 @@ export class SolverSession {
     return this.progress;
   }
 
-  /** Itère aussi longtemps que l'échéance le permet, mesure comprise. `now` : horloge en ms. */
-  async solveBy(deadline: number, target: number, now: () => number): Promise<Progress> {
+  /**
+   * Itère aussi longtemps que l'échéance le permet, mesure comprise. `now` : horloge en ms. `breathe` :
+   * appelé à chaque itération, il laisse passer les messages et peut tout arrêter par une erreur.
+   */
+  async solveBy(
+    deadline: number,
+    target: number,
+    now: () => number,
+    breathe?: () => Promise<void> | void,
+  ): Promise<Progress> {
     // Mesurer l'écart puis les gains coûte à peu près deux itérations.
     let longest = 0;
     let checked = 0;
@@ -138,6 +146,7 @@ export class SolverSession {
     do {
       const started = now();
       await this.iterate();
+      await breathe?.();
       longest = Math.max(longest * 0.9, now() - started);
       // Sur un petit arbre, l'objectif est atteint bien avant l'échéance.
       if (this.progress.iterations >= checked * 1.5 + 20) {

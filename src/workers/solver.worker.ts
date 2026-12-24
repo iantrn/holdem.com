@@ -1,10 +1,11 @@
 import { call, load } from './solver-module.ts';
+import { appFile } from './app-file.ts';
 import url from './solver.wasm?url';
 import type { SolverRequest, SolverResponse } from './solver-module.ts';
 
 declare const self: DedicatedWorkerGlobalScope;
 
-const ready = fetch(url)
+const ready = appFile(url)
   .then((r) => r.arrayBuffer())
   .then(load);
 

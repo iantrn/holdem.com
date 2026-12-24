@@ -469,7 +469,7 @@ fn tournament_prizes_change_the_river() {
     // Un seul prix : l'ICM vaut les jetons.
     let (alone, ends) = call(Some(duel(vec![100.0], Bounty::None, 0.0)));
     assert!((alone - 0.5).abs() < 0.03, "{alone}");
-    let near = |e: &[[f32; 2]; 2]| {
+    let near = |e: &[[f32; 3]; 2]| {
         e.iter().all(|x| (x[0] + 1000.0).abs() < 0.5 && (x[1] - 2000.0).abs() < 0.5)
     };
     assert!(ends.iter().any(near), "{ends:?}");
@@ -477,11 +477,70 @@ fn tournament_prizes_change_the_river() {
     let (bubble, ends) = call(Some(duel(vec![50.0, 30.0, 20.0], Bounty::None, 0.0)));
     let last =
         ends.iter().map(|e| e[0]).filter(|e| e[0] < 0.0).min_by(|a, b| a[0].total_cmp(&b[0]));
-    let [lose, win] = last.unwrap();
+    let [lose, win, _] = last.unwrap();
     assert!(-lose > win - 1000.0, "perdre coûte plus : {lose} {win}");
     // Le bluffeur est indifférent quand suivre × perte = se coucher × pot.
     let expected = 1000.0 / (1000.0 - lose);
     assert!((bubble - expected).abs() < 0.03, "{bubble} contre {expected}");
+}
+
+/// En tournoi, partager un pot ne vaut pas la moyenne entre le perdre et le gagner.
+#[test]
+fn tournament_ties_have_their_own_value() {
+    use solver::prize::{Bounty, Duel, Prizes};
+    use solver::table::{MAX, Setup};
+    let duel = |kind, head: f64| {
+        let setup = Setup::even(4, 1500, 5, 10);
+        let mut stacks = [0; MAX];
+        stacks[..4].copy_from_slice(&[1000, 1000, 1500, 1500]);
+        let prizes = Prizes { places: vec![50.0, 30.0, 20.0], kind, heads: [head; MAX] };
+        Duel { setup, prizes, stacks, seats: [0, 1] }
+    };
+    let ranges = [parse_range("22+, A2s+, K9s+, AJo+").unwrap(), parse_range("22+, A2o+").unwrap()];
+    // La meilleure main est au tableau : suivre rapporte toujours une part du pot, se coucher rien.
+    let royal = parse_cards("As Ks Qs Js Ts").unwrap();
+    for (kind, head) in [(Bounty::None, 0.0), (Bounty::Knockout, 20.0), (Bounty::Progressive, 20.0)]
+    {
+        let mut g = Game::new(&royal, &ranges, &betting(1000.0, 1000.0, &[1.0], &[])).unwrap();
+        g.wide = true;
+        duel(kind, head).apply(&mut g);
+        let mut s = Solver::new(g, 1);
+        s.run(0.0005, 2000, |_, _| {});
+        s.values();
+        let view = s.look(&[1], &[]).unwrap();
+        let n = s.game.hands[1].len();
+        assert!(view.strategy[n..2 * n].iter().all(|x| *x > 0.99), "{kind:?}");
+    }
+    // Sans mise possible, le gain d'une main est une somme sur les mains adverses.
+    let board = parse_cards("Qs Jh 2h 8d 2c").unwrap();
+    let mut g = Game::new(&board, &ranges, &betting(1000.0, 1000.0, &[], &[])).unwrap();
+    g.wide = true;
+    duel(Bounty::None, 0.0).apply(&mut g);
+    let mut s = Solver::new(g, 1);
+    s.iterate();
+    let end = s.game.tree.nodes.iter().position(|n| matches!(n.kind, Kind::Showdown)).unwrap();
+    let force = |h: &[Card; 2]| evaluate_cards([&board[..], h].concat());
+    for p in 0..2 {
+        let fast = s.by_hand(p, solver::solve::Mode::Average);
+        let [lose, win, tie] = s.game.prizes[end][p];
+        assert!(tie > (lose + win) / 2.0, "l'ICM préfère le partage au tirage au sort");
+        for (h, v) in s.game.hands[p].iter().zip(&fast) {
+            let sum: f64 = s.game.hands[1 - p]
+                .iter()
+                .zip(&s.game.weights[1 - p])
+                .filter(|(o, _)| !o.iter().any(|c| h.contains(c)))
+                .map(|(o, w)| {
+                    let gain = match force(h).cmp(&force(o)) {
+                        std::cmp::Ordering::Less => lose,
+                        std::cmp::Ordering::Equal => tie,
+                        std::cmp::Ordering::Greater => win,
+                    };
+                    (*w * gain) as f64
+                })
+                .sum();
+            assert!((sum - *v as f64).abs() < 1.0 + sum.abs() * 1e-4, "{h:?} : {v} contre {sum}");
+        }
+    }
 }
 
 #[test]

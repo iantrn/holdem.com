@@ -22,7 +22,7 @@ Une personne francophone qui veut progresser au Texas Hold'em No-Limit, seule, �
 | Exercices | Défi du jour et archives, séances adaptatives de 10 questions avec bilan et reprise des erreurs, thèmes et filtres, Rush chronométré, révision des erreurs |
 | Jouer seul | Table de 2 à 6 places contre des bots décrits, mode guidé ou défi, bilan des décisions en fin de main, reprise d'un spot |
 | Analyser | Saisie manuelle, import, lecture rue par rue, revue, branches alternatives, notes |
-| Étudier | Chartes préflop, à lire ou à reconstituer de mémoire, ranges, équité, cote du pot, outs, SPR, combos, tailles de mise, push/fold, solveur à deux joueurs du préflop à la rivière, solutions enregistrées |
+| Étudier | Chartes préflop, à lire ou à reconstituer de mémoire, ranges, équité, cote du pot, outs, SPR, combos, tailles de mise, push/fold, solveur à deux joueurs du préflop à la rivière, solutions enregistrées, solveur de table de 2 à 9 joueurs |
 | Statistiques | Résultats par thème, rue, position ; sens des erreurs ; tendances avec taille d'échantillon |
 | Bibliothèque | Mains, ranges, notes, séries personnalisées ; recherche, étiquettes, export |
 | Paramètres | Affichage, accessibilité, export, import, suppression |
@@ -32,7 +32,8 @@ Une personne francophone qui veut progresser au Texas Hold'em No-Limit, seule, �
 - Tout ce qui demande un autre humain : table en ligne, appariement, club, tournoi, chat, message, forum, fil social, comparaison entre amis, classement public.
 - Toute économie : portefeuille, solde, bankroll, pièces, gemmes, monnaie d'expérience, jetons gagnés ou achetés, dépôt, retrait, paiement, récompense échangeable.
 - Autres variantes que le No-Limit Hold'em. Vidéos, coachs et témoignages : aucun contenu de ce type n'est simulé.
-- Solveur à plus de deux joueurs : l'équilibre n'y garantit plus rien à celui qui le joue.
+- Solution certifiée à plus de deux joueurs : l'équilibre n'y garantit rien à celui qui le joue. Le solveur de table y donne des approximations et des règles, étiquetées comme telles.
+- Aide pendant une partie réelle : le solveur sert à l'étude, hors table.
 
 ## Critères d'acceptation
 

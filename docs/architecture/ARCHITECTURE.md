@@ -10,7 +10,8 @@ src/content    leçons, exercices, glossaire, chartes, mains commentées        
 src/storage    IndexedDB, export et import
 src/workers    calculs lourds hors du fil d'interface
 src/ui         écrans, composants, routage, traduction
-solver         solveur en Rust : postflop compilé dans src/workers/solver.wasm, préflop calculé d'avance en natif
+solver         solveur en Rust, une crate et deux cibles : src/workers/solver.wasm pour l'application, natif pour les tables
+public/tables  tables préflop et flop calculées d'avance, chargées à la demande
 ```
 
 Les dépendances vont vers le haut de cette liste uniquement. ESLint refuse le reste, ainsi que `Math.random`, `Date.now` et les API du navigateur dans les couches pures : l'aléa et le temps sont passés en paramètre, tout calcul est donc rejouable.
@@ -28,6 +29,18 @@ Les dépendances vont vers le haut de cette liste uniquement. ESLint refuse le r
 
 L'équité, la revue de main et les décisions de bot tournent dans un Web Worker, jamais sur le fil d'interface. Le solveur a ses propres workers, un par cœur, et son module WebAssembly (ADR 0008). Mesures : `npm run bench`, résultats dans `docs/plan/STATUS.md`.
 
+## Solveur de table, 2 à 9 joueurs
+
+```
+écran           src/ui/screens/study/TableSolver.tsx, via src/ui/study.ts (typé, annulation, échéance)
+coordinateur    src/workers/study.worker.ts, puis src/workers/study.ts : une question à la fois
+aides           src/workers/solver.worker.ts, au plus un worker par cœur, sans mémoire partagée
+tables          src/workers/table-files.ts : liste lue en ligne d'abord, tables gardées pour le hors-ligne
+lecture         src/strategy/preflop-table.ts, flop-table.ts ; règles d'équité : rules.ts
+```
+
+Une question porte tout le coup : table, prix, cartes, actions. Le worker rejoue le coup dans le moteur Rust, réduit la range de chaque joueur action par action, puis choisit la méthode selon la rue et le nombre de joueurs. Chaque réponse dit sa méthode, son étiquette, son exploitabilité ou « non mesurée », ses simplifications et son écart avec le calcul d'origine. Le calcul s'arrête à 700 ms. Choix et limites : `docs/solver/DECISIONS.md`. Mesures : `docs/solver/BASELINE.md`.
+
 ## Budgets
 
 Appareil cible : téléphone milieu de gamme, émulé par un ralentissement processeur ×4.
@@ -42,6 +55,9 @@ Appareil cible : téléphone milieu de gamme, émulé par un ralentissement proc
 | Équité range contre range au flop | 1 s |
 | Décision d'un bot | 50 ms |
 | Module du solveur (gzip) | 80 Ko |
+| Tables du solveur, ensemble | 100 Mo |
+| Première visite, sans les tables | 10 Mo |
+| Solveur de table, réponse complète, 99e centile | 1 s |
 | Solveur en une seconde, chaque rue, ordinateur à 4 cœurs | 1 s |
 | Solveur à 0,5 % du pot, ordinateur à 4 cœurs : rivière, turn, flop | 2 s, 10 s, 60 s |
 

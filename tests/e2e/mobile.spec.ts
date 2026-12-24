@@ -15,6 +15,7 @@ const ROUTES = [
   '/etudier/ranges/nouvelle',
   '/etudier/equite',
   '/etudier/solveur',
+  '/etudier/table',
   '/etudier/cotes',
   '/etudier/combinaisons',
   '/etudier/tapis-courts',

@@ -353,7 +353,7 @@ impl Ring {
 }
 
 /// Pas de fréquence dans un fichier.
-const LEVELS: f32 = 40.0;
+pub const LEVELS: f32 = 40.0;
 /// En dessous de cette probabilité d'arriver à une décision, elle n'est pas écrite.
 const RARE: f32 = 2e-5;
 

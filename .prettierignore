@@ -6,3 +6,4 @@ playwright-report
 *.md
 src/content/data/*.json
 src/strategy/data/preflop/
+public/tables/

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Lock, Problem, Seat, SolverHands, Spot } from '../strategy/solver.ts';
 import { encodeProblem } from '../strategy/solver.ts';
-import type { SolverRequest, SolverResponse } from '../workers/solver-module.ts';
+import { CLOSED, remoteCalculator } from '../workers/remote.ts';
 import {
   estimate,
   SolverSession,
@@ -17,47 +17,14 @@ import {
   type StreetSolution,
 } from '../workers/street.ts';
 
-function calculator(): Calculator {
-  const worker = new Worker(new URL('../workers/solver.worker.ts', import.meta.url), {
-    type: 'module',
-  });
-  let next = 1;
-  const pending = new Map<
-    number,
-    { resolve: (x: { value: number; output: Float32Array }) => void; reject: (e: Error) => void }
-  >();
-  const fail = (text: string) => {
-    pending.forEach((p) => p.reject(new Error(text)));
-    pending.clear();
-  };
-  worker.addEventListener('message', ({ data }: MessageEvent<SolverResponse>) => {
-    const p = pending.get(data.id);
-    pending.delete(data.id);
-    if ('error' in data) p?.reject(new Error(data.error));
-    else p?.resolve(data);
-  });
-  worker.addEventListener('error', () => fail('Le calcul a échoué.'));
-  return {
-    call: (name, args = [], input) =>
-      new Promise((resolve, reject) => {
-        pending.set(next, { resolve, reject });
-        worker.postMessage({ id: next++, name, args, input } satisfies SolverRequest);
-      }),
-    close: () => {
-      worker.terminate();
-      fail(CLOSED);
-    },
-  };
-}
-const CLOSED = 'Calcul abandonné.';
-
 const cores = () => Math.min(16, Math.max(1, navigator.hardwareConcurrency || 4));
 /** Un module WebAssembly plafonne à 4 Go ; on laisse aussi la moitié de la mémoire à l'appareil. */
 export const memoryLimit = (): number =>
   Math.min(cores() * 3500, ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) * 500);
 
 let helper: Calculator | undefined;
-export const estimateProblem = (problem: Problem) => estimate((helper ??= calculator()), problem);
+export const estimateProblem = (problem: Problem) =>
+  estimate((helper ??= remoteCalculator()), problem);
 
 /** Équité exacte de chaque main de `player` contre la range adverse telle qu'elle arrive ici. */
 export async function equityAt(
@@ -66,7 +33,7 @@ export async function equityAt(
   spot: Spot,
   line: Line,
 ): Promise<Float32Array> {
-  helper ??= calculator();
+  helper ??= remoteCalculator();
   const board = [...problem.board, ...line.streets.map((s) => s.card)];
   const input = Float32Array.from([board.length, ...board, ...spot.reach[1 - player]]);
   // Envoyés d'un trait : aucun autre problème ne peut se glisser entre les deux.
@@ -88,7 +55,8 @@ const FINE = 0.001;
 
 let team: Calculator[] | undefined;
 /** Prépare les calculateurs d'avance : leur démarrage ne compte plus dans la seconde. */
-export const warmUp = (): Calculator[] => (team ??= Array.from({ length: cores() }, calculator));
+export const warmUp = (): Calculator[] =>
+  (team ??= Array.from({ length: cores() }, () => remoteCalculator()));
 
 /** Un calcul à la fois : ils partagent les mêmes calculateurs. */
 let queue: Promise<unknown> = Promise.resolve();
@@ -218,7 +186,9 @@ export async function startStudy(
         });
       return;
     }
-    const own = Array.from({ length: problem.board.length === 5 ? 1 : cores() }, calculator);
+    const own = Array.from({ length: problem.board.length === 5 ? 1 : cores() }, () =>
+      remoteCalculator(),
+    );
     const opened = await SolverSession.open(problem, own).catch((e: unknown) => {
       own.forEach((c) => c.close());
       throw e;

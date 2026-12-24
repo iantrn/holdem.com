@@ -1,11 +1,15 @@
 /** Contrôle le poids de la version construite par rapport aux budgets d'ARCHITECTURE.md. */
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const BUDGET_INITIAL_JS = 130_000;
 const BUDGET_TOTAL = 320_000;
 const BUDGET_SOLVER = 80_000;
+/** Toutes les tables du solveur, chargées à la demande. */
+const BUDGET_TABLES = 100_000_000;
+/** Ce qu'une première visite télécharge : tout le site, sans les tables. */
+const BUDGET_FIRST = 10_000_000;
 
 const size = (file: string) => gzipSync(readFileSync(join('dist', file))).length;
 const html = readFileSync('dist/index.html', 'utf8');
@@ -17,13 +21,26 @@ const total = assets.reduce((s, f) => s + size('assets/' + f), 0);
 const solver = readdirSync('dist/assets')
   .filter((f) => f.endsWith('.wasm'))
   .reduce((s, f) => s + size('assets/' + f), 0);
+const weigh = (dir: string): number =>
+  readdirSync(dir, { withFileTypes: true }).reduce(
+    (s, e) => s + (e.isDirectory() ? weigh(join(dir, e.name)) : statSync(join(dir, e.name)).size),
+    0,
+  );
+const tables = weigh('dist/tables');
+const first = weigh('dist') - tables;
+const mo = (n: number) => `${(n / 1e6).toFixed(1)} Mo`;
 const ko = (n: number) => `${(n / 1000).toFixed(1)} Ko`;
 
 console.log(`JavaScript initial (gzip) : ${ko(initialSize)} / ${ko(BUDGET_INITIAL_JS)}`);
 console.log(`JavaScript et CSS, total (gzip) : ${ko(total)} / ${ko(BUDGET_TOTAL)}`);
 console.log(`Module du solveur (gzip) : ${ko(solver)} / ${ko(BUDGET_SOLVER)}`);
+console.log(`Tables à la demande : ${mo(tables)} / ${mo(BUDGET_TABLES)}`);
+console.log(`Première visite, tout le site sans les tables : ${mo(first)} / ${mo(BUDGET_FIRST)}`);
 if (
   !solver ||
+  !tables ||
+  tables > BUDGET_TABLES ||
+  first > BUDGET_FIRST ||
   solver > BUDGET_SOLVER ||
   !initial.length ||
   initialSize > BUDGET_INITIAL_JS ||

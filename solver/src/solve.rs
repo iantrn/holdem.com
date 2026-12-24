@@ -404,6 +404,11 @@ impl Pass<'_> {
                 for ((o, t), w) in out.iter_mut().zip(all).zip(won) {
                     *o = lose * t + swing * w;
                 }
+                if !game.prizes.is_empty() {
+                    let bonus = game.tie_bonus(id, self.player);
+                    let tied = &self.river.tied[line * out.len()..][..out.len()];
+                    out.iter_mut().zip(tied).for_each(|(o, t)| *o += bonus * t);
+                }
             }
             Kind::Chance { .. } => unreachable!("aucune carte après la rivière"),
             Kind::Action { player, moves, first, index } => {
@@ -601,6 +606,8 @@ struct River {
     all: Vec<f32>,
     /// Poids des mains battues, deux fois, plus les égalités une fois.
     won: Vec<f32>,
+    /// Poids des mains à égalité. Rempli en tournoi seulement.
+    tied: Vec<f32>,
 }
 
 impl River {
@@ -622,6 +629,11 @@ impl River {
         self.won.resize(self.won.len().max(self.count * n), 0.0);
         let mut input: Vec<Lanes> = vec![[0.0; LANES]; m];
         let mut result: Vec<Lanes> = vec![[0.0; LANES]; n];
+        let ties = !game.prizes.is_empty();
+        let mut tied: Vec<Lanes> = vec![[0.0; LANES]; if ties { n } else { 0 }];
+        if ties {
+            self.tied.resize(self.tied.len().max(self.count * n), 0.0);
+        }
         for start in (0..self.count).step_by(LANES) {
             let used = LANES.min(self.count - start);
             gather(&self.reach[start * m..], m, used, &mut input);
@@ -643,6 +655,9 @@ impl River {
                         let [a, b] = hands[*h as usize];
                         let r = &mut result[*h as usize];
                         add_free(r, &total, &by_card[a as usize], &by_card[b as usize]);
+                        if ties && limit == group[0].0 {
+                            tied[*h as usize] = *r;
+                        }
                     }
                 }
                 for (_, h) in group {
@@ -652,6 +667,13 @@ impl River {
                 }
             }
             scatter(&result, &mut self.won[start * n..], n, used);
+            if ties {
+                // Battues deux fois et égalités une fois, moins les battues comptées à part.
+                for (t, r) in tied.iter_mut().zip(&result) {
+                    t.iter_mut().zip(r).for_each(|(t, r)| *t = r - 2.0 * *t);
+                }
+                scatter(&tied, &mut self.tied[start * n..], n, used);
+            }
             for (_, k) in &theirs[j..] {
                 let k = *k as usize;
                 add(&mut total, &input[k]);

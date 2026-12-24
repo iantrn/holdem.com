@@ -6,7 +6,7 @@ Application web pour apprendre et pratiquer le Texas Hold'em No-Limit, seul, en 
 - **Exercices** : 50 spots commentés, 7 types de questions générées, défi du jour, séances adaptatives de 10 questions avec bilan, Rush, révision des erreurs.
 - **Jouer** : 1 à 5 bots de styles différents, avec indices ou en mode défi, et un bilan de vos décisions à la fin de chaque main.
 - **Analyser** : saisir ou importer une main, la rejouer rue par rue, lire une revue de chaque décision.
-- **Étudier** : chartes à consulter ou à reconstituer de mémoire, éditeur de ranges, équité, cotes, combinaisons, tapis courts, solveur du préflop à la rivière.
+- **Étudier** : chartes à consulter ou à reconstituer de mémoire, éditeur de ranges, équité, cotes, combinaisons, tapis courts, solveur du préflop à la rivière à deux joueurs, solveur de table de 2 à 9 joueurs avec la fiabilité de chaque réponse.
 - **Bibliothèque, statistiques, paramètres** : recherche, étiquettes, export, import, suppression.
 
 Il n'y a ni adversaire humain, ni argent, ni solde : les tapis n'existent que pendant la main en cours.
@@ -57,7 +57,7 @@ Lance lint, types, tests, construction, budget de poids et tests dans le navigat
 npx playwright install chromium
 ```
 
-`npm run verify:quick` fait la même chose sans navigateur. `npm run bench` mesure les performances sur la version construite.
+`npm run verify:quick` fait la même chose sans navigateur. `npm run bench` mesure les performances sur la version construite, `npm run bench:table` celles du solveur de table. `npm run e2e:navigateurs` rejoue les tests du solveur dans Firefox et WebKit, s'ils sont installés (`npx playwright install firefox webkit`).
 
 ## Solveur en ligne de commande
 
@@ -69,13 +69,31 @@ cd solver && cargo run --release -- --tableau "Qs Jh 2h" --hors "22-99, A2s+, KT
 
 `--aide` liste les options. Après une modification de `solver/src`, `npm run solver:build` recompile le module de l'application (cible `wasm32-unknown-unknown`).
 
+### Tables du solveur de 2 à 9 joueurs
+
+L'écran « Solveur de table » lit des solutions calculées d'avance, dans `public/tables/`. Elles se téléchargent à la demande et restent disponibles hors ligne une fois lues. Pour les recalculer ou en ajouter (`docs/solver/RAPPORT-FINAL.md` donne les durées) :
+
+```bash
+cd solver && cargo run --release --bin tables -- preflop
+```
+
+```bash
+cd solver && cargo run --release --bin tables -- flop
+```
+
+```bash
+npm run tables:pack
+```
+
+Un calcul interrompu reprend où il en était.
+
 ## Vos données
 
 Leçons, réponses, mains, ranges et notes restent dans la base locale du navigateur (IndexedDB). Effacer les données de navigation les supprime : l'écran « Paramètres » permet de les exporter et de les réimporter.
 
 ## Nature des conseils
 
-Chaque chiffre est étiqueté exact, estimation, heuristique ou solveur. La revue des mains et les bots suivent des règles écrites pour ce projet : ce n'est pas un solveur. Sont réellement résolus : le jeu « tapis ou fold » en tête-à-tête, et ce que montrent « Solveur » et « Solveur préflop » dans « Étudier ».
+Chaque chiffre est étiqueté exact, estimation, heuristique ou solveur. La revue des mains et les bots suivent des règles écrites pour ce projet : ce n'est pas un solveur. Sont réellement résolus : le jeu « tapis ou fold » en tête-à-tête, et ce que montrent « Solveur » et « Solveur préflop » dans « Étudier ». « Solveur de table » étiquette chaque réponse : au-delà de deux joueurs, ce n'est jamais un équilibre certifié.
 
 ## Documentation
 

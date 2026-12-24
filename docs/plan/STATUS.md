@@ -19,6 +19,7 @@
 | F4 | Validé : sens des erreurs dans les statistiques, calculé sur les réponses déjà enregistrées |
 | F5 | Validé : question « La meilleure main possible », réponse exacte par énumération |
 | S2 | Validé : solveur du préflop à la rivière. 17 situations préflop calculées d'avance, chaque rue en une seconde, calcul complet au choix, prélèvement, tailles par joueur, stratégie imposée, solutions enregistrées (ADR 0011) |
+| T1 à T4 | Validé : solveur de table de 2 à 9 joueurs, préflop à la rivière, tables à la demande et hors ligne, trois navigateurs (`docs/solver/RAPPORT-FINAL.md`) |
 
 ## Dernières vérifications
 
@@ -29,30 +30,35 @@
 | Mains de bots contre un joueur aux actions aléatoires, tapis inégaux | PASS, 24 597 mains, aucune action illégale, aucune erreur de compte |
 | Mise à jour d'une version à l'autre avec page en cache HTTP, puis hors ligne | PASS, défaut reproduit avant correction |
 | Solveur contre meilleure réponse naïve, problèmes au hasard, et rivière à solution connue | PASS ; trois erreurs glissées exprès sont détectées |
-| `npm run solver:test` (Rust) | PASS, 21 tests |
+| `npm run solver:test` (Rust) | PASS |
+| `npm run solver:compare`, natif contre WebAssembly | PASS |
+| `npm run e2e:navigateurs`, Firefox et WebKit | PASS, 32 tests |
+| `npm run bench:table`, quatre configurations | PASS, voir `docs/solver/BASELINE.md` |
 | `npm run bench` | PASS, voir ci-dessous |
 
-Mesures du 24 décembre 2026, après S2, 95e centile, Xeon 2,1 GHz à 4 cœurs, Node 22 et Chromium sans affichage :
+Mesures du 24 décembre 2026, après T4, 95e centile, Xeon 2,1 GHz à 4 cœurs, Node 22 et Chromium sans affichage :
 
 | Mesure | Résultat | Budget |
 |---|---|---|
 | JavaScript initial (gzip) | 79,9 Ko | 130 Ko |
-| Total JavaScript et CSS (gzip) | 269,4 Ko | 320 Ko |
-| Contenu principal, processeur ×4 | 492 ms | 2 500 ms |
-| Répondre à un exercice, processeur ×4 | 53 ms | 200 ms |
-| Avancer dans une main, processeur ×4 | 18 ms | 200 ms |
-| Changer de rubrique, écrans déjà ouverts une fois, processeur ×4 | 146 ms (médiane 128) | 200 ms |
-| Équité main contre main, exacte, préflop | 153 ms | 1 500 ms |
-| Équité range contre range au flop | 320 ms | 1 000 ms |
-| Décision d'un bot | 1,8 ms | 50 ms |
-| Sens des erreurs sur 5 000 réponses | 122 ms | 200 ms |
-| Module du solveur (gzip) | 52,8 Ko | 80 Ko |
-| Solveur en une seconde, rivière | 85 ms | 1 000 ms |
-| Solveur en une seconde, turn | 910 ms | 1 000 ms |
+| Total JavaScript et CSS (gzip) | 291,1 Ko | 320 Ko |
+| Module du solveur (gzip) | 77,7 Ko | 80 Ko |
+| Première visite, sans les tables | 1,8 Mo | 10 Mo |
+| Tables à la demande | 52,5 Mo | 100 Mo |
+| Contenu principal, processeur ×4 | 556 ms | 2 500 ms |
+| Répondre à un exercice, processeur ×4 | 69 ms | 200 ms |
+| Avancer dans une main, processeur ×4 | 22 ms | 200 ms |
+| Changer de rubrique, processeur ×4 | 163 ms (médiane 139) | 200 ms |
+| Équité main contre main, exacte, préflop | 155 ms | 1 500 ms |
+| Équité range contre range au flop | 322 ms | 1 000 ms |
+| Décision d'un bot | 2,1 ms | 50 ms |
+| Sens des erreurs sur 5 000 réponses | 164 ms | 200 ms |
+| Solveur en une seconde, rivière | 117 ms | 1 000 ms |
+| Solveur en une seconde, turn | 918 ms | 1 000 ms |
 | Solveur en une seconde, flop | 894 ms | 1 000 ms |
 | Solveur, rivière à 0,5 % du pot | 0,1 s | 2 s |
-| Solveur, turn à 0,5 % du pot | 1,4 s | 10 s |
-| Solveur, flop à 0,5 % du pot | 34 s | 60 s |
+| Solveur, turn à 0,5 % du pot | 0,9 s | 10 s |
+| Solveur, flop à 0,5 % du pot | 36 s | 60 s |
 
 Solveur à 0,5 % : une mesure par cas. Partout, ranges bouton contre grosse blinde à 100 bb, une taille de mise par rue, dans Chromium. Le même flop avec deux tailles au flop demande 0,9 Go et plus d'une minute et demie ; avec deux tailles partout, 2,2 Go, durée non mesurée.
 
@@ -64,7 +70,9 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Le bilan d'une séance ou d'une main non enregistrée se perd en quittant l'écran. Une séance compte toujours 10 questions.
 - Le sens des erreurs dépend des exercices choisis, et ne compte pas les décisions prises à la table.
 - Conseils, revues et bots sont heuristiques. Sont résolus : le tapis ou fold en tête-à-tête, jusqu'à 12 bb, et ce que montrent « Solveur » et « Solveur préflop ».
-- Solveur : deux joueurs, pas de pot à trois. La solution vaut pour les ranges et les tailles saisies.
+- Solveur de table : au-delà de deux joueurs, approximation ou heuristique, jamais un équilibre certifié. Cinq situations de flop résolues d'avance ; ailleurs, calcul en direct avec 5 % d'écart médian. Le reste est dans `docs/solver/RAPPORT-FINAL.md`.
+- Le module du solveur pèse 77,7 Ko pour 80 permis : le prochain ajout en Rust devra d'abord alléger.
+- Écrans « Solveur » et « Solveur préflop » : deux joueurs, pas de pot à trois. La solution vaut pour les ranges et les tailles saisies.
 - En une seconde, le flop n'est calculé que sur une partie des turns et des rivières, et chaque rue suivante est résolue de nouveau. L'écran donne l'écart et la perte mesurée. Avec beaucoup de tailles et des ranges très larges, la seconde ne suffit pas : l'écran le dit. Depuis les 17 situations préflop, sur J♠ 4♥ 2♥, l'écart du jeu réduit va de 1 à 3,6 % du pot, et 5,1 % en bataille de blindes. Mesures faites sur 4 cœurs ; un appareil plus lent répond aussi en une seconde, moins précisément.
 - Préflop : 17 situations fixes, une taille par relance, une taille de mise par rue après le flop, 39 flops représentatifs, 59 au-delà de 100 bb. Un gain par main est une estimation, à 0,1 bb près environ. Contrôle sur 16 flops tirés au hasard, seul le préflop étant imposé : un adversaire parfait gagnerait au plus 0,11 à 0,23 bb par coup selon la situation (borne haute).
 - Avec un joueur à tapis et un pot annexe, l'équité est comparée au pot total : le conseil peut sous-estimer un paiement. L'écran le signale.
@@ -73,6 +81,6 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Interface en français seulement. Pas de son.
 - Sous 320 px de large (téléphone zoomé à 200 %), quelques écrans défilent horizontalement.
 - Un réglage de nom, de dessin ou de notes de range non enregistré se perd en quittant l'éditeur. Les notes, elles, sont gardées en brouillon jusqu'au rechargement.
-- Lecteurs d'écran : structure contrôlée par axe, aucun essai avec un lecteur réel. Tests dans Chromium uniquement.
+- Lecteurs d'écran : structure contrôlée par axe, aucun essai avec un lecteur réel. Le solveur est testé dans Chromium, Firefox et WebKit, le reste dans Chromium seulement.
 
-**Prochaine action** : aucune en cours. Les idées de réserve sont, dans l'ordre, 6 (dernières mains jouées), 12 (choisir sa place) et 21 (aide des raccourcis) : voir `docs/product/IDEAS.md`. La branche `features` est poussée et le site publié depuis elle, S2 compris (GitHub Pages, `npm run deploy`).
+**Prochaine action** : finir la table de bataille de blindes (`cd solver && cargo run --release --bin tables -- flop`, environ 20 minutes, puis `npm run tables:pack`). La branche `solveur-multi` est locale : ni poussée, ni publiée. Le site en ligne vient de `features`. Idées de réserve : 6, 12 et 21 de `docs/product/IDEAS.md`.

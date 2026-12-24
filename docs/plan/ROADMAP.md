@@ -55,10 +55,32 @@ Choix expliqué dans `docs/product/IDEAS.md`. Chaque critère est contrôlé par
 - Chaque choix explique pourquoi la catégorie est impossible ou battue, et la correction nomme une main qui donne la meilleure.
 - Le type se choisit dans « Composer une série » et entre dans l'entraînement, le Rush et les statistiques.
 
+## Solveur de table, 2 à 9 joueurs
+
+Critères écrits avant le travail ; preuves dans `docs/solver/RAPPORT-FINAL.md`.
+
+### T1. Moteur de règles et évaluateur
+
+- L'évaluateur donne le même classement qu'un second sur les 133 784 560 mains de sept cartes.
+- Relance minimale égale à la dernière relance complète ; tapis incomplets, seuls ou cumulés ; pots annexes ; mise non suivie ; jeton impair ; tête-à-tête ; prélèvement ; ICM et primes : un test chacun.
+
+### T2. Solveurs
+
+- Kuhn vaut -1/18, l'exploitabilité de Leduc tend vers 0, l'abattage rapide égale la somme naïve, natif et WebAssembly donnent la même solution.
+
+### T3. Tables
+
+- Reprenables, 2 heures de calcul au plus pour le jeu de départ, moins de 100 Mo, chargées à la demande, lisibles hors ligne.
+
+### T4. Écran
+
+- Un coup de 2 à 9 joueurs se suit du début à la rivière. Chaque réponse dit sa méthode, son étiquette, son exploitabilité ou « non mesurée », ses simplifications et son écart.
+- Réponse complète sous une seconde au 99e centile, interface fluide, dans Chromium, Firefox et WebKit.
+
 ## Après la version 1
 
 - Traduction anglaise (les textes passent déjà par `t()`).
 - Chartes pour d'autres profondeurs de tapis.
 - Import d'autres formats d'historique que celui documenté.
 - Comparer les conseils heuristiques aux solutions du solveur et corriger les écarts.
-- Solutions de flops courants calculées d'avance.
+- Solutions de flops pour plus de situations : la commande existe, `tables flop`.
