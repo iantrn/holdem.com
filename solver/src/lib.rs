@@ -12,8 +12,10 @@ pub mod game;
 pub mod joint;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod native;
+pub mod prize;
 pub mod range;
 pub mod solve;
+pub mod table;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod train;
 pub mod tree;
