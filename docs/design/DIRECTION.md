@@ -73,7 +73,7 @@ Anneau de 2 px, décalé de 2 px, bleu clair sur fond sombre, bleu roi sur fond 
 
 ## Audit de départ
 
-Relevé sur `docs/design/avant/` (57 états, 1 440 et 375 px).
+Relevé sur les captures d'avant la refonte (57 états, 1 440 et 375 px).
 
 | Signe | Où |
 | --- | --- |
@@ -98,7 +98,7 @@ Relevé sur `docs/design/avant/` (57 états, 1 440 et 375 px).
 
 ## Captures
 
-`docs/design/avant/` et `docs/design/apres/` montrent les mêmes états, avec les mêmes données d'essai inventées pour les captures. Le nom donne l'écran puis la largeur ; `-sombre` et `-clair` désignent l'autre thème que celui par défaut.
+Les captures d'avant et d'après la refonte ne sont plus dans le dépôt. Elles restent dans l'historique : `git checkout 6467eb3 -- docs/design/avant docs/design/apres`.
 
 Défauts trouvés en comparant, puis corrigés :
 
