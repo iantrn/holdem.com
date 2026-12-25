@@ -4,9 +4,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 
 ## En cours
 
-Objectif 1, étape 5 : 39 flops par situation au lieu de 25, puis contrôles de 10 000 puzzles par scénario sur les tables agrandies.
+Objectif 1, étape 3, dernière passe : contrôles de 10 000 puzzles par scénario et nouvelles résolutions dix fois plus longues, sur les tables à 50 flops. Puis rapport et dernière validation.
 
-Reprendre, dans `solver/` : `cargo run --release --bin puzzles -- flops --nombre 39` (les flops déjà faits sont gardés), puis `-- assembler --nombre 39`, puis `npm run puzzles:pack` à la racine.
+Reprendre, dans `solver/` : `cargo run --release --bin puzzles -- controler --graines 10000 --scenario cbet` (et les autres scénarios après le flop), puis `-- auditer --graines 300 --fois 10`, puis `-- auditer --avant --id duel-8t,spin-15,spin-25,mtt-10t,sng-10t,cash-100`.
 
 ## Fait
 
@@ -24,3 +24,6 @@ Reprendre, dans `solver/` : `cargo run --release --bin puzzles -- flops --nombre
 | Notes des puzzles : marges plus sûres, lignes éphémères écartées, version 2 | Chaque test échouait avant la correction | `cargo test --release --test puzzles`, `npx vitest run tests/unit/puzzles.test.ts` |
 | Deux lignes que le solveur de table ne savait pas suivre, trouvées par la simulation | Corrigées | `npx vitest run tests/unit/study.test.ts` |
 | Styles d'un écran qui en déplaçaient un autre, au point de perdre un clic | 11 écrans et formats sur 54 bougeaient, plus aucun | `npx playwright test styles --trace off` |
+| 50 flops par situation au lieu de 25 | 125 flops de plus, écart de 0,40 % du pot au pire, 5,3 Mo de tables de puzzles | `puzzles flops`, `puzzles assembler`, `npm run puzzles:pack` |
+| 100 000 mains simulées contre le solveur, 486 344 décisions du bot | Aucun écart : jetons, coups permis, fréquences | `npx tsx scripts/duel-simulation.ts` |
+| Onglets des puzzles qui se chevauchaient sur téléphone | Corrigé, test ajouté | `npx playwright test ipad --trace off` |

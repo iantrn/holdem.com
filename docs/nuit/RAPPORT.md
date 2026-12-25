@@ -1,0 +1,54 @@
+# Rapport de la session de nuit
+
+25 décembre 2026, branche `nuit`. Mesures faites dans une machine cloud, Xeon 2,1 GHz à 4 cœurs, sans affichage. **Elles ne valent pas pour un iPad** : aucun iPad réel n'a servi, seulement WebKit 26.6 aux formats iPad Pro 11 (portrait et paysage) et iPhone 15.
+
+## État des objectifs
+
+@@ETAT@@
+
+## Bugs trouvés, preuve et correction
+
+Chaque correction a un test qui échouait avant.
+
+| Bug | Preuve | Correction |
+|---|---|---|
+| Un puzzle de flop pouvait donner pour « meilleur » un coup qu'un calcul plus long juge mauvais | 10 flops résolus de nouveau : 1,60 % des mains posables | Un bon coup doit coûter moins de 1 % du pot et se jouer au moins 25 % du temps ; une erreur doit coûter au moins 3 %. Le reste n'est plus posé |
+| Question posée sur une mise que la solution finit par abandonner | 3♠ 4♥ 4♦ : une mise jouée 7,8 % du temps, puis 0,02 %. Le coup affiché comme meilleur perdait 36 % du pot | Une ligne dont un geste se joue moins de 12 % du temps n'est plus posée |
+| Le solveur de table échouait sur certaines sur-relances après le flop : « Cette ligne n'existe pas dans l'arbre calculé » | Trouvé par la simulation de mains complètes | Tailles réelles gardées à part pour les mises et les relances, ligne exacte suivie avant tout arrondi. Ensuite 569 questions de guerre de relances, aucun échec |
+| L'écran déjà ouvert bougeait quand un autre se préchargeait, au point de perdre un appui | WebKit, format iPhone : environ un appui sur 15 perdu sur « Démarrer la série » ; 11 écrans et formats sur 54 bougeaient | Règles de style rangées dans leur fichier. 80 essais sur 80 passent ensuite |
+| Au format iPad paysage, les choix d'un puzzle passaient sous le bas de l'écran ; « Indice » faisait 32 px, la navigation 36 px | `tests/e2e/ipad.spec.ts` | Choix toujours visibles, cibles d'au moins 44 px |
+| Sur téléphone, les six onglets des puzzles se chevauchaient | Capture d'écran | Les onglets défilent |
+| La relecture chiffrait une main que le calcul n'avait jamais travaillée (33 % partout) | Capture d'écran | « La solution n'amène jamais cette main ici », sans note |
+
+Contrôles qui n'ont rien trouvé : règles, pots annexes et tapis incomplets sur 60 000 coups, commission sur 60 000 coups, ICM sur 4 000 tables, prix et primes sur 30 000 coups, contre des références écrites à part. Moteurs TypeScript et Rust comparés sur 5 000 coups. Gains de turn et de rivière recomptés main par main : pire écart 0,0007 % du pot.
+
+## Corrections instables, avant et après
+
+« Instable » : un coup donné pour meilleur devient une erreur dans un calcul au moins dix fois plus long.
+
+@@INSTABLE@@
+
+## Scénarios
+
+@@SCENES@@
+
+## Flops ajoutés
+
+125 : chaque ligne passe de 25 à 50 flops. Le calcul a duré moins de trois heures, sur les six permises. Pire écart à l'équilibre des nouveaux : 0,40 % du pot, pour 0,5 permis. Les tables de puzzles pèsent 5,3 Mo. Toutes les tables ensemble : 63,8 Mo sur 100, le plus gros fichier loin des 50 Mo.
+
+## Mains contre le solveur
+
+100 000 mains simulées, 486 344 décisions du bot : jetons conservés, aucune action illégale, aucune fréquence hors de la stratégie. Pire écart, sur 22 mesures par lot de 25 000 mains : 2,2 écarts types. Par type de main et tapis, 646 cas par lot : 3,7 écarts types au pire, pour un seuil de 4,5.
+
+Origine des 486 344 décisions : 38 % solveur (avant le flop), 60 % approximation (calcul en direct arrêté à 700 ms), 1,5 % heuristique, signalée à l'écran.
+
+**Après le flop, les notes ne sont qu'indicatives.** Sur 196 décisions refaites en 6 secondes au lieu de 0,7, un coup donné pour meilleur devenait une erreur dans 19 cas sur 141 au flop, 12 sur 155 à la turn et 7 sur 136 à la rivière. Ces notes disent « plutôt », et n'entrent pas dans les points faibles : seules celles d'avant le flop y entrent.
+
+## Ce qui reste non vérifié
+
+- **Aucun iPad réel** : ni Safari, ni sa mémoire, ni sa vitesse.
+@@RESTE@@
+
+## Tout revérifier
+
+@@VERIF@@

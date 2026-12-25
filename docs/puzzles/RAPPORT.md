@@ -1,6 +1,6 @@
 # Mode Puzzles : rapport
 
-Écran : « Puzzles » (`#/puzzles`). Les choix sont expliqués dans [DECISIONS.md](DECISIONS.md), toutes les mesures sont dans [BASELINE.md](../solver/BASELINE.md#mesures-des-puzzles). 24 décembre 2026, Xeon 2,1 GHz à 4 cœurs, sans affichage. Aucun vrai téléphone, ni Safari, n'a été essayé.
+Écran : « Puzzles » (`#/puzzles`). Les choix sont expliqués dans [DECISIONS.md](DECISIONS.md), toutes les mesures sont dans [BASELINE.md](../solver/BASELINE.md#mesures-des-puzzles). 25 décembre 2026, Xeon 2,1 GHz à 4 cœurs, sans affichage. Aucun vrai téléphone, ni Safari, n'a été essayé. Points faibles et mains contre le solveur : [rapport de la nuit](../nuit/RAPPORT.md).
 
 ## Ce qui marche
 
@@ -16,15 +16,15 @@ Médiane / 99e centile sur 100 puzzles, dans le site construit.
 
 | Mesure | Limite | Chromium, avant | Chromium | Firefox | WebKit |
 |---|---|---|---|---|---|
-| Puzzle préflop prêt | 100 ms | 9,8 / 19 ms | 11 / 18 ms | 11 / 23 ms | 31 / 48 ms |
-| Puzzle postflop, depuis la réserve | 100 ms | 8,9 / 20 ms | 10 / 18 ms | 13 / 28 ms | 41 / 54 ms |
-| Changer de type 100 fois sans pause | 100 ms | 17 / 156 ms | 14 / 29 ms | 17 / 35 ms | 41 / 66 ms |
-| Postflop enchaîné sans réfléchir | 100 ms | 34 / 143 ms | 9,4 / 21 ms | 11 / 25 ms | 17 / 55 ms |
+| Puzzle préflop prêt | 100 ms | 9,8 / 19 ms | 11 / 18 ms | 10 / 19 ms | 32 / 51 ms |
+| Puzzle postflop, depuis la réserve | 100 ms | 8,9 / 20 ms | 11 / 20 ms | 11 / 21 ms | 40 / 56 ms |
+| Changer de type 100 fois sans pause | 100 ms | 17 / 156 ms | 14 / 32 ms | 19 / 43 ms | 41 / 59 ms |
+| Postflop enchaîné sans réfléchir | 100 ms | 34 / 143 ms | 9,2 / 17 ms | 13 / 31 ms | 22 / 61 ms |
 | Rivière, au plus d'itérations | 1 s | non mesuré | 71 / 117 ms | 80 / 90 ms | 67 / 74 ms |
-| Une image pendant les calculs | 50 ms | 17 / 17 ms | 17 / 17 ms | 17 / 19 ms | 16 / 17 ms |
-| Premier lancement, rien en cache | aucune | 417 / 598 ms | 420 / 467 ms | 521 / 592 ms | 629 / 676 ms |
+| Une image pendant les calculs | 50 ms | 17 / 17 ms | 17 / 17 ms | 17 / 18 ms | 16 / 17 ms |
+| Premier lancement, rien en cache | aucune | 417 / 598 ms | 454 / 495 ms | 536 / 624 ms | 659 / 730 ms |
 
-**La porte de sortie est passée dans les trois navigateurs.** Mémoire de la page dans Chromium : 235 Mo au plus, pour 512 permis.
+**La porte de sortie est passée dans les trois navigateurs.** Mémoire de la page dans Chromium : 249 Mo au plus, pour 512 permis.
 
 Quand la réserve de turns et de rivières se vide, un puzzle de flop prend la place : enchaîner sans réfléchir donne donc surtout des flops.
 
@@ -40,7 +40,7 @@ Quand la réserve de turns et de rivières se vide, un puzzle de flop prend la p
 | Bataille de blindes après le flop | 2,9 s par itération et par flop, contre 0,1 à 0,8 ailleurs : hors des quatre heures de calcul |
 | Tête-à-tête à 100 bb avant le flop | Écart à l'équilibre au-dessus de la limite de 0,5 % |
 | « Suivre » avant le flop, quand un flop reste à jouer et qu'aucune solution avec de vrais flops n'existe | Le modèle juge mal cet appel. L'action se lit dans la correction, « non notée », mais n'est pas proposée |
-| Un flop sur 125 : 4♠ T♥ T♦, sur-relance du cutoff | Écart de 0,534 % du pot |
+| Un flop sur 250 : 4♠ T♥ T♦, sur-relance du cutoff | Écart de 0,534 % du pot |
 | Situations atteintes dans moins de 1 % des coups de leur rue | Trop peu calculées : la main s'arrête avant |
 
 ## Les réponses sont-elles justes ?
@@ -59,15 +59,15 @@ Limite honnête : avant le flop, à trois joueurs et plus, ces réponses restent
 | Fichier | Contenu | Poids chargé |
 |---|---|---|
 | `preflop.bin` | 549 décisions, 2 à 9 joueurs. 40 % des mains, 34 133 sur 85 923, sont assez sûres et disputées pour être posées | 0,52 Mo |
-| `bouton-100.flops` | Bouton contre grosse blinde, 100 bb, 25 flops | 0,59 Mo |
-| `bouton-30.flops` | Bouton contre grosse blinde, 30 bb, 25 flops | 0,62 Mo |
-| `milieu-100.flops` | Milieu contre grosse blinde, 100 bb, 25 flops | 0,29 Mo |
-| `bouton-relance-100.flops` | Pot sur-relancé face au bouton, 25 flops | 0,62 Mo |
-| `cutoff-relance-100.flops` | Pot sur-relancé face au cutoff, 25 flops | 0,23 Mo |
+| `bouton-100.flops` | Bouton contre grosse blinde, 100 bb, 50 flops | 1,16 Mo |
+| `bouton-30.flops` | Bouton contre grosse blinde, 30 bb, 50 flops | 1,26 Mo |
+| `milieu-100.flops` | Milieu contre grosse blinde, 100 bb, 50 flops | 0,58 Mo |
+| `bouton-relance-100.flops` | Pot sur-relancé face au bouton, 50 flops | 1,29 Mo |
+| `cutoff-relance-100.flops` | Pot sur-relancé face au cutoff, 50 flops | 0,46 Mo |
 
-Total : 2,9 Mo. Avec celles du solveur, 61,5 Mo sur 100 permis. Module des puzzles : 100,5 Ko, 110 permis.
+Total : 5,3 Mo. Avec celles du solveur, 63,8 Mo sur 100 permis. Module des puzzles : 100,5 Ko, 110 permis.
 
-**Calcul** : 1 h 45 pour les 125 flops, une demi-heure pour l'avant-flop, et environ 1 h 15 d'essais écartés, soit 3 h 30 sur les quatre heures permises. Les contrôles ci-dessus ne sont pas comptés. Un calcul interrompu reprend où il en était.
+**Calcul** : 1 h 45 pour les 125 premiers flops, une demi-heure pour l'avant-flop, et environ 1 h 15 d'essais écartés, soit 3 h 30 sur les quatre heures permises. Les 125 flops suivants ont pris moins de trois heures la nuit d'après, sur les six permises pour eux. Les contrôles ci-dessus ne sont pas comptés. Un calcul interrompu reprend où il en était.
 
 ## Tout vérifier
 
