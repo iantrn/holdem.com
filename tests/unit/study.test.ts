@@ -277,13 +277,16 @@ describe('défauts trouvés à la relecture', () => {
     expect(at({ cap: '' }).setup.rake.cap).toBeGreaterThan(1e5);
   });
 
-  it('une relance de plus que n’en connaît le flop précalculé a quand même une réponse', async () => {
-    // Trouvé par `scripts/duel-simulation.ts` : la table suit la ligne jusqu'à une décision qu'elle n'a pas.
+  // Trouvés par `scripts/duel-simulation.ts`.
+  it.each([
+    ['relance de même proportion que la mise', 20_000, [2, 49, 0], '200 c x 300 900 2550'],
+    ['deux tailles à un centième près', 15_000, [28, 49, 8, 1], 'c x x x 200 572 1378 3208'],
+  ])('sur-relance après le flop, %s : une réponse', async (_, stack, board, line) => {
     const s: Situation = {
       format: 'cash',
       setup: {
         button: 0,
-        stacks: [20_000, 20_000],
+        stacks: [stack, stack],
         small: 50,
         big: 100,
         ante: 0,
@@ -293,15 +296,8 @@ describe('défauts trouvés à la relecture', () => {
         rake: { rate: 0, cap: 0, noFlopNoDrop: true },
       },
       prizes: null,
-      board: [2, 49, 0],
-      acts: [
-        { type: 'bet', to: 200 },
-        { type: 'call' },
-        { type: 'check' },
-        { type: 'bet', to: 300 },
-        { type: 'bet', to: 900 },
-        { type: 'bet', to: 2550 },
-      ],
+      board,
+      acts: readActs(line),
     };
     for (let n = 3; n <= s.acts.length; n++) {
       const part = { ...s, acts: s.acts.slice(0, n) };

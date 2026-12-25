@@ -40,6 +40,8 @@ const HELP: &str = "\
       --graines 100          graines par scénario
       --flops 2              à la place : résout de nouveau autant de flops par ligne, écart trois fois plus petit
       --id bouton-100        une seule ligne
+      --avant                à la place : relit les notes d'avant le flop dans une stratégie apprise dix fois plus
+      --id cash-100,mtt-30   ces tables seulement ; --mains 12 par décision, --donnes 64000 par main
   puzzles recompter          recompte leurs gains main par main, sans les sommes rapides du solveur
       --graines 200          graines par scénario
   puzzles assembler          après `npx tsx scripts/puzzles-solveur.ts` : réunit les tables dans
@@ -1092,8 +1094,129 @@ fn compare(old: &Table, new: &Table, sum: &mut Shift) -> String {
     out
 }
 
+/// Notes d'avant le flop, relues dans une stratégie apprise sur `--fois` fois plus de donnes, avec un autre
+/// hasard, puis mesurées sur `--donnes` donnes par main au lieu de s'arrêter dès qu'elles paraissent sûres.
+/// Tables apprises seulement : celles du solveur préflop à deux ont leur propre contrôle.
+fn audit_preflop(args: &[String]) {
+    let only = text(args, "--id");
+    let (times, threads) = (number(args, "--fois", 10), number(args, "--fils", 4));
+    let (deals, most) = (number(args, "--donnes", 64_000), number(args, "--mains", 12));
+    let equity = Equity::load(&format!("{WORK}/equites.bin"), 400_000, threads);
+    let book = Book::read(&std::fs::read(format!("{OUT}/preflop.bin")).unwrap()).unwrap();
+    let mut all = [0usize; 4];
+    for (config, millions) in tables() {
+        let id = config.id.clone();
+        if only.as_ref().is_some_and(|x| !x.split(',').any(|x| x == id)) {
+            continue;
+        }
+        let Some(rank) = book.tables.iter().position(|t| t.id == id) else { continue };
+        let at = Instant::now();
+        let ring = Ring::new(config);
+        let t = learned(&ring, 4242, millions * times, &format!("{WORK}/{id}-long.etat"));
+        let long = Worth::new(&ring, &t, &equity);
+        // Mains que l'application peut poser, réparties sur toute la liste de chaque décision.
+        let jobs: Vec<(&Node, usize)> = book
+            .nodes
+            .iter()
+            .filter(|n| n.table as usize == rank)
+            .flat_map(|n| {
+                let ready: Vec<usize> = (0..TYPES)
+                    .filter(|k| {
+                        let row = || (0..n.actions.len()).map(|a| (a, n.grades[a * TYPES + k]));
+                        let shown = || row().filter(|x| x.1 != pre::HIDDEN);
+                        let worst =
+                            shown().map(|x| n.actions[x.0].loss[*k] * 100.0).fold(0.0, f32::max);
+                        n.reach[*k] >= IN_RANGE
+                            && row().all(|x| x.1 != 3)
+                            && worst >= SPREAD * n.scale
+                    })
+                    .collect();
+                let step = ready.len().div_ceil(most).max(1);
+                ready.into_iter().step_by(step).map(move |k| (n, k)).collect::<Vec<_>>()
+            })
+            .collect();
+        let next = AtomicUsize::new(0);
+        let rows: Vec<[usize; 4]> = std::thread::scope(|s| {
+            let work = || {
+                let mut sum = [0; 4];
+                while let Some((n, kind)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    // Une ligne que la longue stratégie ne prend plus : comptée à part.
+                    let reached = long
+                        .follow(&n.line)
+                        .filter(|(_, reach)| reach.iter().all(|r| r.iter().sum::<f32>() > 1e-4));
+                    let Some((at, reach)) = reached else {
+                        sum[3] += 1;
+                        continue;
+                    };
+                    let m = long.measure(at, &reach, *kind, deals, |_, _, _| false);
+                    let note = |a: usize| n.grades[a * TYPES + kind];
+                    let shown: Vec<usize> =
+                        (0..n.actions.len()).filter(|a| note(*a) != pre::HIDDEN).collect();
+                    let top = shown.iter().map(|a| m.gains[*a][0]).fold(f64::MIN, f64::max);
+                    let play = long.strategy(at, *kind);
+                    let new = |a: usize| {
+                        let loss = (top - m.gains[a][0]) as f32 * 100.0 / n.scale;
+                        (loss, grade(loss, play[a]))
+                    };
+                    let wrong = |g: u8| g == Grade::Wrong as u8;
+                    let moved = shown.iter().any(|a| wrong(note(*a)) != wrong(new(*a).1 as u8));
+                    let fallen = shown
+                        .iter()
+                        .any(|a| note(*a) == Grade::Best as u8 && new(*a).1 == Grade::Wrong);
+                    sum[0] += 1;
+                    sum[1] += moved as usize;
+                    sum[2] += fallen as usize;
+                    if fallen {
+                        let said: Vec<String> = shown
+                            .iter()
+                            .map(|a| {
+                                let old = n.actions[*a].loss[*kind] * 100.0 / n.scale;
+                                format!(
+                                    "{:?} {} {:.2} % → {:.2} % (± {:.2}, jouée {:.2})",
+                                    n.actions[*a].act,
+                                    note(*a),
+                                    old * 100.0,
+                                    new(*a).0 * 100.0,
+                                    m.errors[*a] as f32 * 1e4 / n.scale,
+                                    play[*a]
+                                )
+                            })
+                            .collect();
+                        println!(
+                            "  scène {} {:?} main {kind} : {}",
+                            n.scene,
+                            n.line,
+                            said.join(" ; ")
+                        );
+                    }
+                }
+                sum
+            };
+            let all: Vec<_> = (0..threads).map(|_| s.spawn(work)).collect();
+            all.into_iter().map(|h| h.join().unwrap()).collect()
+        });
+        let sum: [usize; 4] = std::array::from_fn(|i| rows.iter().map(|r| r[i]).sum());
+        (0..4).for_each(|i| all[i] += sum[i]);
+        println!(
+            "{id} : {} mains relues, une note d'erreur change dans {}, un meilleur coup devient une erreur dans {}, {} sur une ligne disparue ; {:.0} s",
+            sum[0],
+            sum[1],
+            sum[2],
+            sum[3],
+            at.elapsed().as_secs_f64()
+        );
+    }
+    println!(
+        "en tout : {} mains relues, {} notes d'erreur changées, {} meilleurs coups devenus erreurs, {} lignes disparues",
+        all[0], all[1], all[2], all[3]
+    );
+}
+
 /// Une note tient-elle quand le calcul dure bien plus longtemps ?
 fn audit(args: &[String]) {
+    if args.iter().any(|x| x == "--avant") {
+        return audit_preflop(args);
+    }
     if let Some(count) = text(args, "--flops") {
         return audit_flops(args, count.parse().expect("--flops"));
     }

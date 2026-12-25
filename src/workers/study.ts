@@ -904,13 +904,13 @@ function duelStage(
     for (const act of line) {
       const { decision } = spots[ranks.join('.')] ?? {};
       const wanted = act.type === 'bet' && act.to >= stack ? { ...act, to: stack } : act;
-      const a =
-        decision?.moves.findIndex(
-          (m) =>
-            sameMove(m, wanted) ||
-            // Un arrondi d'un centième de grosse blinde ne change pas de ligne.
-            (m.type === 'bet' && wanted.type === 'bet' && Math.abs(m.to - wanted.to) <= 1),
-        ) ?? -1;
+      const moves = decision?.moves ?? [];
+      // Un arrondi d'un centième de grosse blinde ne change pas de ligne. La mise exacte passe d'abord :
+      // deux tailles de l'arbre peuvent n'avoir que cet écart.
+      const near = (m: SolverMove) =>
+        m.type === 'bet' && wanted.type === 'bet' && Math.abs(m.to - wanted.to) <= 1;
+      const exact = moves.findIndex((m) => sameMove(m, wanted));
+      const a = exact < 0 ? moves.findIndex(near) : exact;
       if (a < 0) return null;
       ranks.push(a);
     }
