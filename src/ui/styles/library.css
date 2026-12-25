@@ -10,7 +10,7 @@
 .onglets a {
   display: grid;
   place-items: center;
-  min-height: calc(var(--controle) - 6px);
+  min-height: var(--segment);
   padding: 0 var(--e4);
   border-radius: var(--r-controle);
   color: var(--encre-douce);

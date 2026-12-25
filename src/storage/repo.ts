@@ -2,6 +2,7 @@ import type { HandRecord } from '../domain/record.ts';
 import type { ChartScore, ChartScores } from '../training/chart-memory.ts';
 import { SCORES, type Question } from '../training/question.ts';
 import { START_RATING, updateRating, type Rating } from '../training/rating.ts';
+import type { Decision } from '../training/decisions.ts';
 import {
   ratingAfter,
   sideOf,
@@ -314,6 +315,16 @@ export async function recentPuzzles(limit: number): Promise<PuzzleAttempt[]> {
     cursor = await cursor.continue();
   }
   return out;
+}
+
+/** Décisions gardées pour les points faibles, de la plus ancienne à la plus récente. */
+export const allDecisions = async (): Promise<Decision[]> =>
+  (await db()).getAllFromIndex('decisions', 'at');
+export async function saveDecisions(list: readonly Decision[]): Promise<void> {
+  const tx = (await db()).transaction('decisions', 'readwrite');
+  await Promise.all(list.map((d) => tx.store.put(d)));
+  await tx.done;
+  notifyChange();
 }
 
 export async function addPuzzleRun(run: PuzzleRun): Promise<void> {

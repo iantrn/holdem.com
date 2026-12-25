@@ -72,6 +72,9 @@
   --r-controle: 8px;
   --r-panneau: 14px;
   --controle: 2.5rem;
+  /* Bouton d'un groupe, lien de navigation, ligne à cocher. */
+  --segment: calc(var(--controle) - 6px);
+  --ligne: 2.25rem;
 
   --courbe: cubic-bezier(0.22, 1, 0.36, 1);
   --vif: 140ms var(--courbe);
@@ -117,6 +120,12 @@
 @media (pointer: coarse), (max-width: 60rem) {
   :root {
     --controle: 2.75rem;
+  }
+}
+@media (pointer: coarse) {
+  :root {
+    --segment: 2.75rem;
+    --ligne: 2.75rem;
   }
 }
 @media (max-width: 40rem) {

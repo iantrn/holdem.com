@@ -3,8 +3,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SCENE_TEXTS } from '../../../content/puzzles.ts';
 import { potTotal } from '../../../domain/hand.ts';
 import type { Verdict } from '../../../domain/scenario.ts';
-import { savePuzzle } from '../../../storage/repo.ts';
+import { saveDecisions, savePuzzle } from '../../../storage/repo.ts';
 import type { PuzzleStep } from '../../../strategy/puzzle.ts';
+import { decisionOf } from '../../../training/decisions.ts';
 import { difficultyOf, type PuzzleAttempt, type PuzzleMode } from '../../../training/puzzles.ts';
 import { now } from '../../clock.ts';
 import { Icon } from '../../components/Icon.tsx';
@@ -27,6 +28,8 @@ interface Props {
   single?: boolean;
   /** Pas d'indice pendant une série. */
   hints?: boolean;
+  /** Faux si le joueur a déjà vu la correction : la décision ne dit plus rien de ses points faibles. */
+  counted?: boolean;
   takeFocus?: boolean;
   onAnswer?: (verdict: Verdict) => void;
   /** Bouton qui suit le puzzle, et son action. Absent : le puzzle est seul. */
@@ -37,7 +40,18 @@ interface Props {
 
 /** Un puzzle : la table, la décision, la correction, puis la suite du coup. */
 export function Player(props: Props) {
-  const { first, mode, version, id, single, hints = true, takeFocus, next, after } = props;
+  const {
+    first,
+    mode,
+    version,
+    id,
+    single,
+    hints = true,
+    counted = true,
+    takeFocus,
+    next,
+    after,
+  } = props;
   const [step, setStep] = useState(first);
   const [path, setPath] = useState<number[]>([]);
   const [picked, setPicked] = useState<number>();
@@ -87,6 +101,11 @@ export function Player(props: Props) {
     attempt.current = kept;
     const failed = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
     savePuzzle(kept).then(setSaved, failed);
+    // Un indice lu ou un puzzle refait ne se comparent pas aux autres décisions.
+    if (counted && !kept.hint)
+      saveDecisions([
+        { ...decisionOf(step, ask, i), id: `${id}:${kept.choices.length}`, at: now() },
+      ]).catch(failed);
     props.onAnswer?.(verdict);
     if (single) return;
     const { current } = puzzleService();

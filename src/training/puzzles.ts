@@ -16,7 +16,14 @@ import type { Tally } from './stats.ts';
 export type Choice = Side | 'melange';
 export const CHOICES: readonly Choice[] = ['melange', ...SIDES];
 
-export const PUZZLE_MODES = ['classique', 'serie', 'jour', 'concept', 'erreurs'] as const;
+export const PUZZLE_MODES = [
+  'classique',
+  'serie',
+  'jour',
+  'concept',
+  'faiblesses',
+  'erreurs',
+] as const;
 export type PuzzleMode = (typeof PUZZLE_MODES)[number];
 
 /** Une cote par côté : ce sont deux savoirs différents. */

@@ -52,7 +52,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  min-height: calc(var(--controle) - 6px);
+  min-height: var(--segment);
   padding: 0.125rem 0.75rem;
   border: 0;
   border-radius: var(--r-controle);

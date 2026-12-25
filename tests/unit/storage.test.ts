@@ -13,6 +13,7 @@ import {
 import { closeDb, DB_NAME, DEFAULT_SETTINGS, type QuestionSizes } from '../../src/storage/db.ts';
 import {
   addPuzzleRun,
+  allDecisions,
   addRush,
   allLessonProgress,
   allPuzzleRuns,
@@ -31,6 +32,7 @@ import {
   recordAttempt,
   saveChartScore,
   saveHand,
+  saveDecisions,
   savePuzzle,
   saveSettings,
   searchItems,
@@ -38,6 +40,7 @@ import {
 } from '../../src/storage/repo.ts';
 import { NO_FILTERS } from '../../src/training/bank.ts';
 import { generateQuestion } from '../../src/training/generators.ts';
+import type { Decision } from '../../src/training/decisions.ts';
 import { START_RATINGS, type PuzzleAttempt } from '../../src/training/puzzles.ts';
 
 const DAY = 86_400_000;
@@ -228,6 +231,51 @@ describe('puzzles', () => {
     expect(() => withData({ cotesPuzzles: { preflop: { value: 'x' } } })).toThrow(
       'Les cotes des puzzles sont invalides.',
     );
+  });
+});
+
+describe('décisions', () => {
+  const decision = (patch: Partial<Decision> = {}): Decision => ({
+    id: 'p1:1',
+    at: DAY,
+    source: 'puzzle',
+    concept: 'bluff',
+    position: 'duel-BTN',
+    street: 'river',
+    verdict: 'mistake',
+    error: 'passif',
+    loss: 125.5,
+    ...patch,
+  });
+  it('un export puis un import les redonnent, de la plus ancienne à la plus récente', async () => {
+    const list = [
+      decision(),
+      decision({ id: 'p1:2', at: 3 * DAY, verdict: 'best', error: null, loss: 0 }),
+      decision({ id: 'm1:1', at: 2 * DAY, source: 'main', error: 'taille' }),
+    ];
+    await saveDecisions(list);
+    const text = JSON.stringify(await exportAll(new Date(0)));
+    await eraseAll();
+    expect(await allDecisions()).toEqual([]);
+    await importAll(text);
+    expect(await allDecisions()).toEqual([list[0], list[2], list[1]]);
+  });
+  it('lit un export plus ancien, et refuse une décision invalide', async () => {
+    const old = JSON.parse(JSON.stringify(await exportAll(new Date(0)))) as Backup;
+    delete old.data.decisions;
+    expect(() => parseBackup(JSON.stringify(old))).not.toThrow();
+    const read = (d: object) =>
+      parseBackup(JSON.stringify({ ...old, data: { ...old.data, decisions: [d] } }));
+    expect(() => read(decision())).not.toThrow();
+    for (const bad of [
+      { concept: 'inconnu' },
+      { street: 'ante' },
+      { verdict: 'best' },
+      { error: null },
+      { loss: -1 },
+      { source: 'heuristique' },
+    ])
+      expect(() => read({ ...decision(), ...bad })).toThrow('decisions');
   });
 });
 

@@ -33,6 +33,7 @@ import { href, navigate } from '../router.ts';
 import '../styles/action.css';
 import '../styles/puzzles.css';
 import { Player } from './puzzles/Player.tsx';
+import { Weak } from './puzzles/Weak.tsx';
 import { Report } from './puzzles/Report.tsx';
 import { Series } from './puzzles/Series.tsx';
 import { signed } from './puzzles/words.ts';
@@ -47,6 +48,7 @@ const TABS = [
   { path: 'serie', label: t('Série') },
   { path: 'jour', label: t('Du jour') },
   { path: 'theme', label: t('Par thème') },
+  { path: 'faiblesses', label: t('Mes faiblesses') },
   { path: 'bilan', label: t('Bilan') },
 ];
 const DEFAULTS: PuzzleSettings = { choice: 'melange', minutes: 3 };
@@ -90,6 +92,8 @@ export function Puzzles({ location }: ScreenProps) {
             key={x.path}
             href={href(x.path ? `/puzzles/${x.path}` : '/puzzles')}
             aria-current={tab === x.path ? 'page' : undefined}
+            // Six onglets dépassent d'un téléphone : celui qui est ouvert reste visible.
+            ref={tab === x.path ? showTab : undefined}
           >
             {x.label}
           </a>
@@ -119,6 +123,8 @@ export function Puzzles({ location }: ScreenProps) {
                 ) : (
                   <Themes choice={choice} />
                 );
+              case 'faiblesses':
+                return <Weak key={choice} choice={choice} version={version} />;
               case 'erreurs':
                 return <Mistakes key={choice} choice={choice} version={version} />;
               case 'bilan':
@@ -139,6 +145,9 @@ export function Puzzles({ location }: ScreenProps) {
   );
 }
 
+const showTab = (e: HTMLElement | null) =>
+  e?.scrollIntoView({ block: 'nearest', inline: 'center' });
+
 const today = () => dayNumber(now(), new Date().getTimezoneOffset());
 
 /** Attend le module de calcul, puis donne la version des puzzles. */
@@ -157,7 +166,7 @@ function Service({ children }: { children: (version: string) => React.ReactNode 
   return data ? children(data) : <Preparing />;
 }
 
-const Preparing = () => (
+export const Preparing = () => (
   <p className="chargement" role="status">
     {t('Préparation du premier puzzle…')}
   </p>
@@ -319,7 +328,13 @@ function Daily({ choice, version }: { choice: Choice; version: string }) {
           ? t('Déjà joué. Vous pouvez le refaire ; demain, un autre puzzle.')
           : t('Le même puzzle toute la journée. Hors cote.')}
       </p>
-      <Player id={id} first={puzzle.data} mode="jour" version={version} />
+      <Player
+        id={id}
+        first={puzzle.data}
+        mode="jour"
+        version={version}
+        counted={known.data && !before}
+      />
     </>
   );
 }
@@ -342,6 +357,7 @@ function Single({ puzzle, version }: { puzzle: PuzzleRef; version: string }) {
       id={id}
       first={data}
       mode="erreurs"
+      counted={false}
       version={version}
       next={{ label: t('Retour au bilan'), run: () => navigate('/puzzles/bilan') }}
     />
@@ -382,6 +398,7 @@ function Mistakes({ choice, version }: { choice: Choice; version: string }) {
         id={id}
         first={step.data}
         mode="erreurs"
+        counted={false}
         version={version}
         takeFocus={at > 0}
         next={{

@@ -1,6 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { HandRecord } from '../domain/record.ts';
 import type { Filters } from '../training/bank.ts';
+import type { Decision } from '../training/decisions.ts';
 import type { Choice, PuzzleAttempt, PuzzleRun } from '../training/puzzles.ts';
 import type { ReviewCard } from '../training/srs.ts';
 import type { Attempt } from '../training/stats.ts';
@@ -109,6 +110,7 @@ export interface Schema extends DBSchema {
   rushes: { key: number; value: RushRun; indexes: { at: number } };
   puzzles: { key: string; value: PuzzleAttempt; indexes: { at: number } };
   puzzleRuns: { key: string; value: PuzzleRun; indexes: { at: number } };
+  decisions: { key: string; value: Decision; indexes: { at: number } };
 }
 
 /** Confort d'interface, hors export : main en cours, réglages de table, type de puzzles choisi. */
@@ -119,7 +121,7 @@ export interface PuzzleSettings {
 }
 
 export const DB_NAME = 'holdem-solo';
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;
 export const STORES = [
   'kv',
   'lessons',
@@ -133,6 +135,7 @@ export const STORES = [
   'rushes',
   'puzzles',
   'puzzleRuns',
+  'decisions',
 ] as const;
 
 let connection: Promise<IDBPDatabase<Schema>> | null = null;
@@ -161,6 +164,8 @@ export function db(): Promise<IDBPDatabase<Schema>> {
       if (oldVersion < 4)
         for (const name of ['puzzles', 'puzzleRuns'] as const)
           d.createObjectStore(name, { keyPath: 'id' }).createIndex('at', 'at');
+      if (oldVersion < 5)
+        d.createObjectStore('decisions', { keyPath: 'id' }).createIndex('at', 'at');
     },
     // Un autre onglet passe à une version plus récente : on libère la base au lieu de le bloquer.
     blocking: (_current, _blocked, event) => {

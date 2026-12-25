@@ -12,6 +12,7 @@
 .puzzle-onglets a {
   display: grid;
   place-items: center;
+  min-width: 2.75rem;
   min-height: var(--controle);
   padding: 0 var(--e3);
   border-bottom: 2px solid transparent;
@@ -46,6 +47,30 @@
   min-height: 2rem;
   padding-block: 0;
   font-size: var(--t-petit);
+}
+@media (pointer: coarse), (max-width: 60rem) {
+  .puzzle .etiquettes .bouton {
+    min-height: var(--controle);
+  }
+}
+/* Tablette : la table laisse la place aux choix, posés côte à côte sous elle. */
+@media (min-width: 40.01rem) and (max-width: 75rem) {
+  .puzzle .choix {
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  }
+}
+/* À l'horizontale, la table dit déjà la position, le pot et les tapis. */
+@media (min-width: 40.01rem) and (max-width: 75rem) and (max-height: 56rem) {
+  .page:has(.puzzle) {
+    gap: var(--e4);
+  }
+  .puzzle .table {
+    min-height: 21rem;
+    max-height: max(21rem, 100dvh - 25rem);
+  }
+  .puzzle-situation {
+    display: none;
+  }
 }
 .puzzle-indice {
   scroll-margin-block: 10rem;
@@ -193,5 +218,14 @@
 @media (max-width: 40rem) {
   .puzzle .table {
     margin-top: var(--e4);
+  }
+}
+@media (max-width: 40rem) {
+  .progression :is(th, td) {
+    padding-inline: var(--e1);
+    font-size: var(--t-petit);
+  }
+  .progression td {
+    white-space: normal;
   }
 }

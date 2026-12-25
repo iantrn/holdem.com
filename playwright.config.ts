@@ -15,6 +15,14 @@ const others = process.env.NAVIGATEURS
       testMatch: /(table|solveur|smoke|puzzles)\.spec\.ts/,
     }))
   : [];
+/** Formats tactiles. Même moteur que Safari avec `NAVIGATEURS`, mais pas la même machine qu'un iPad. */
+const touch = ['iPad Pro 11', 'iPad Pro 11 landscape', 'iPad Mini landscape', 'Pixel 7'].map(
+  (device) => ({
+    name: `${device} chromium`,
+    use: { ...devices[device], browserName: 'chromium' as const },
+    testMatch: /ipad\.spec\.ts/,
+  }),
+);
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -26,9 +34,14 @@ export default defineConfig({
     {
       name: 'bureau',
       use: { ...devices['Desktop Chrome'] },
-      testIgnore: /mobile\.spec\.ts/,
+      testIgnore: /(mobile|ipad)\.spec\.ts/,
     },
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /(mobile|puzzles)\.spec\.ts/ },
+    {
+      name: 'mobile',
+      use: { ...devices['Pixel 7'] },
+      testMatch: /(mobile|puzzles|faiblesses)\.spec\.ts/,
+    },
+    ...touch,
     ...others,
   ],
   // Les tests portent sur la version construite : lancer `npm run build` avant (fait par verify).

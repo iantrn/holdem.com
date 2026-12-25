@@ -1,7 +1,9 @@
 import { CONCEPTS } from '../domain/scenario.ts';
+import { STREETS } from '../domain/hand.ts';
 import { RECORD_ID, validateRecord } from '../domain/record.ts';
 import { parseRange } from '../strategy/ranges.ts';
 import { QUESTION_KINDS } from '../training/question.ts';
+import { ERROR_KINDS, SOURCES } from '../training/decisions.ts';
 import { CHOICES, PUZZLE_MODES } from '../training/puzzles.ts';
 import { MODES } from '../training/stats.ts';
 import { SCENES } from '../strategy/puzzle.ts';
@@ -13,13 +15,14 @@ export const BACKUP_FORMAT = 'holdem-solo';
 export const BACKUP_VERSION = 1;
 
 /** Parties ajoutées après la première version : absentes des anciens fichiers. */
-const LATER = ['solutions', 'puzzles', 'puzzleRuns'] as const;
+const LATER = ['solutions', 'puzzles', 'puzzleRuns', 'decisions'] as const;
 type Later = (typeof LATER)[number];
 type Data = {
   [S in Exclude<(typeof STORES)[number], 'kv' | Later>]: Schema[S]['value'][];
 } & {
   puzzles?: Schema['puzzles']['value'][];
   puzzleRuns?: Schema['puzzleRuns']['value'][];
+  decisions?: Schema['decisions']['value'][];
   cotesPuzzles?: unknown;
   /** Questions posées au solveur, sans leurs résultats. Absentes des anciens fichiers. */
   solutions?: Schema['solutions']['value'][];
@@ -59,6 +62,7 @@ export async function exportAll(now: Date): Promise<Backup> {
     rushes,
     puzzles,
     puzzleRuns,
+    decisions,
     cotesPuzzles,
   ] = await Promise.all([
     tx.objectStore('kv').get('settings'),
@@ -75,6 +79,7 @@ export async function exportAll(now: Date): Promise<Backup> {
     tx.objectStore('rushes').getAll(),
     tx.objectStore('puzzles').getAll(),
     tx.objectStore('puzzleRuns').getAll(),
+    tx.objectStore('decisions').getAll(),
     tx.objectStore('kv').get('cotes-puzzles'),
   ]);
   await tx.done;
@@ -98,6 +103,7 @@ export async function exportAll(now: Date): Promise<Backup> {
       rushes: rushes.map(withoutId),
       puzzles,
       puzzleRuns,
+      decisions,
       cotesPuzzles,
     },
   };
@@ -200,7 +206,7 @@ const CHECKS: Record<
     oneOf(MODES)(r.mode) &&
     listOf(r.concepts, oneOf(CONCEPTS)) &&
     between(r.difficulty, 1, 5) &&
-    orNull(oneOf(['preflop', 'flop', 'turn', 'river']))(r.street) &&
+    orNull(oneOf(STREETS))(r.street) &&
     orNull(oneOf(['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB']))(r.position) &&
     orNull((x) => between(x, 0, 1e7))(r.stack) &&
     verdict(r.verdict) &&
@@ -235,6 +241,17 @@ const CHECKS: Record<
     oneOf(CHOICES)(r.choice) &&
     between(r.correct, 0, 1e6) &&
     between(r.answered, 0, 1e6),
+  decisions: (r) =>
+    text(r.id) &&
+    time(r.at) &&
+    oneOf(SOURCES)(r.source) &&
+    oneOf(CONCEPTS)(r.concept) &&
+    text(r.position, 20) &&
+    oneOf(STREETS)(r.street) &&
+    verdict(r.verdict) &&
+    // Une erreur a un sens, une bonne réponse n'en a pas.
+    (r.verdict === 'mistake' ? oneOf(ERROR_KINDS)(r.error) : r.error === null) &&
+    between(r.loss, 0, 1e7),
 };
 
 /** Valide tout le fichier avant d'écrire quoi que ce soit. */

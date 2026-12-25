@@ -14,6 +14,7 @@ import { enough, RateBar, rateText } from '../../components/Rate.tsx';
 import { useData } from '../../hooks.ts';
 import { num, plural, t } from '../../i18n.ts';
 import { href } from '../../router.ts';
+import { Progress } from './Progress.tsx';
 import { CHOICE_LABELS, PuzzleList, ratingText } from '../Puzzles.tsx';
 
 export function Report({ choice, version }: { choice: Choice; version: string }) {
@@ -68,6 +69,7 @@ export function Report({ choice, version }: { choice: Choice; version: string })
           <p>{t('Les puzzles que vous ratez viendront ici. Un puzzle réussi ensuite en sort.')}</p>
         )}
       </section>
+      <Progress choice={choice} />
       <section>
         <h2>{t('Réussite par thème')}</h2>
         <ul className="liste">

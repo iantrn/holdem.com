@@ -76,7 +76,7 @@
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  min-height: 2.25rem;
+  min-height: var(--ligne);
   padding: 0 0.625rem;
   border-radius: var(--r-controle);
   color: var(--encre-douce);
@@ -340,7 +340,7 @@ label > :is(input, select, textarea) {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  min-height: 2rem;
+  min-height: min(var(--ligne), var(--segment));
   font-weight: 400;
   cursor: pointer;
 }
@@ -1007,5 +1007,11 @@ figcaption {
   }
   .bandeau dd {
     font-size: var(--t-grand);
+  }
+}
+@media (pointer: coarse) {
+  .marque,
+  .retour {
+    min-height: var(--ligne);
   }
 }

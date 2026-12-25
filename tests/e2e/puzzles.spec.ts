@@ -81,7 +81,8 @@ test('au clavier : répondre, relire le coup, demander un indice, passer au suiv
 }) => {
   await open(page);
   // Après le flop, il y a toujours un coup à relire ; une ouverture en premier de parole n'en a pas.
-  await page.getByRole('button', { name: 'Postflop', exact: true }).click();
+  // Le premier puzzle peut déjà être postflop : attendre celui qui le remplace, sinon il efface la relecture.
+  await choose(page, 'Postflop');
   await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(/^(Flop|Turn|Rivière)/, {
     timeout: 20_000,
   });
