@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 18:16 UTC.** Audit 10 fois, version 6 : « Tenir face à une deuxième mise », 500 puzzles neufs, 1 500 notes sur 1 500 inchangées
+**25/12 18:24 UTC.** Clone neuf : installation, construction, budgets et modules WebAssembly identiques ; tables publiées identiques à leurs sources. Audit 10 fois : 3 scénarios de turn, 1 334 puzzles, aucune note changée
 
-**Prochaine action** : suivre qualif6
+**Prochaine action** : suivre qualif6.sh
 <!-- fin -->
 
 ### Suite prévue
