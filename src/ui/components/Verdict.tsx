@@ -15,7 +15,7 @@ export function VerdictMark({
   label = VERDICT_LABELS[verdict],
 }: {
   verdict: Verdict;
-  label?: string;
+  label?: string | undefined;
 }) {
   return (
     <span className={`verdict verdict-${verdict}`}>

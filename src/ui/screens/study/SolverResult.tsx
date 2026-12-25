@@ -381,9 +381,9 @@ function Combinations({
   equity,
 }: SpotProps & {
   decision: Decision;
-  cell?: number;
+  cell?: number | undefined;
   labels: string[];
-  equity?: Float32Array;
+  equity?: Float32Array | undefined;
 }) {
   const { player, strategy, gains } = decision;
   if (cell === undefined)
@@ -441,7 +441,7 @@ function LockEditor({
   decision,
   cell,
   labels,
-}: SpotProps & { decision: Decision; cell?: number; labels: string[] }) {
+}: SpotProps & { decision: Decision; cell?: number | undefined; labels: string[] }) {
   const { player, strategy } = decision;
   const [draft, setDraft] = useState(strategy);
   const [scope, setScope] = useState<'range' | 'case'>('range');

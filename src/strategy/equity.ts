@@ -21,10 +21,10 @@ export interface EquityRequest {
   players: Combos[];
   board: readonly Card[];
   /** Tirages si l'énumération complète est trop longue. */
-  samples?: number;
-  seed?: string;
+  samples?: number | undefined;
+  seed?: string | undefined;
   /** Force une méthode. Par défaut : exacte si son coût reste sous EXACT_LIMIT. */
-  method?: 'exact' | 'sampled';
+  method?: 'exact' | 'sampled' | undefined;
 }
 
 /** Comparaisons au-delà desquelles on échantillonne. Voir `npm run bench`. */

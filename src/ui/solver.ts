@@ -100,11 +100,11 @@ export interface Study {
   problem: Problem;
   mode: Mode;
   status: 'calcul' | 'pret' | 'erreur';
-  solution?: Solution;
+  solution?: Solution | undefined;
   progress?: Progress;
   seconds: number;
   /** Gains à l'équilibre, avant d'imposer une décision. */
-  before?: StreetSolution;
+  before?: StreetSolution | undefined;
   error?: string;
 }
 const LIMIT = 2000;

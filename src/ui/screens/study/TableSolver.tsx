@@ -517,7 +517,15 @@ function Strategy({ reply, answer, state }: { reply: Reply; answer: Answer; stat
   );
 }
 
-function Hands({ answer, labels, cell }: { answer: Answer; labels: string[]; cell?: number }) {
+function Hands({
+  answer,
+  labels,
+  cell,
+}: {
+  answer: Answer;
+  labels: string[];
+  cell?: number | undefined;
+}) {
   if (cell === undefined) return <p>{t('Touchez une case pour lire chaque combinaison.')}</p>;
   // Avant le flop, les gains de la solution servent à noter les mains, pas à cet écran.
   const gains = answer.method === 'duel-preflop' ? null : answer.gains;

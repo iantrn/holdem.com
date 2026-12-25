@@ -43,7 +43,7 @@ interface PreflopTableNode {
   /** Fréquence de chaque action, par type de main. */
   play: Float32Array[];
   /** Gain de chaque action depuis cette décision. `NaN` : non chiffré. */
-  gains?: Float32Array[];
+  gains?: Float32Array[] | undefined;
 }
 
 const LEVELS = 40;

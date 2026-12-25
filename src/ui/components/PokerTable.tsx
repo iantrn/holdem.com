@@ -15,7 +15,7 @@ import { Cards, PlayingCard } from './Card.tsx';
 interface Props {
   state: HandState;
   hero: number;
-  names?: readonly string[];
+  names?: readonly string[] | undefined;
   /** Positions affichées, quand la table a plus de six places. */
   positions?: readonly string[];
   /** Places dont les cartes sont montrées, en plus du héros. */
@@ -149,10 +149,10 @@ export function ActionLog({
 }: {
   state: HandState;
   hero: number;
-  names?: readonly string[];
+  names?: readonly string[] | undefined;
   /** Index de l'action mise en avant. */
-  current?: number;
-  onSelect?: (index: number) => void;
+  current?: number | undefined;
+  onSelect?: ((index: number) => void) | undefined;
 }) {
   const seats = state.stacks.length;
   const streets = (['preflop', 'flop', 'turn', 'river'] as Street[]).filter(

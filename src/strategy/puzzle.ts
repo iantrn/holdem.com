@@ -83,7 +83,7 @@ export interface PuzzleOption extends PuzzleMove {
   /** Perte par rapport à la meilleure action, en part de `scale`. */
   loss: number;
   /** Absent : ce calcul ne sait pas noter l'action. Elle n'est pas proposée, seule la correction la montre. */
-  verdict?: Verdict;
+  verdict?: Verdict | undefined;
   /** Action jouée si la main continue : celle-ci, ou la solution après une erreur. */
   next: number;
 }
@@ -367,7 +367,7 @@ function readAsk(
   absent: number,
   rivalSeat: number,
 ): PuzzleAsk {
-  const part = (x: number | undefined) => (x === undefined ? undefined : x / 1000);
+  const part = (x: number) => x / 1000;
   const percent = (range: readonly number[]) => range.map((x) => x / 100);
   const seat = s.toAct;
   const out: PuzzleAsk = {

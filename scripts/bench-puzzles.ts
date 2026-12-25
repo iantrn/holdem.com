@@ -226,7 +226,7 @@ const executablePath = {
   firefox: process.env.FIREFOX,
   webkit: process.env.WEBKIT,
 }[name];
-const browser = await playwright[name].launch({ executablePath });
+const browser = await playwright[name].launch(executablePath ? { executablePath } : {});
 let passed = true;
 try {
   console.log(`${name} ${browser.version()}, ${cpus()[0].model}, ${cpus().length} cœurs\n`);

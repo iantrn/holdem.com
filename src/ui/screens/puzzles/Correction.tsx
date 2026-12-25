@@ -27,10 +27,10 @@ interface Props {
   step: PuzzleStep;
   picked: number;
   /** Suite du coup, une fois calculée. */
-  follow?: PuzzleStep;
+  follow?: PuzzleStep | undefined;
   waiting: boolean;
   onContinue: () => void;
-  next?: { label: string; run: () => void };
+  next?: { label: string; run: () => void } | undefined;
   children?: ReactNode;
 }
 

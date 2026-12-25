@@ -111,7 +111,7 @@ const executablePath = {
   firefox: process.env.FIREFOX,
   webkit: process.env.WEBKIT,
 }[name];
-const browser = await playwright[name].launch({ executablePath });
+const browser = await playwright[name].launch(executablePath ? { executablePath } : {});
 let failed = false;
 try {
   console.log(

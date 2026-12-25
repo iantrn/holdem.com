@@ -20,7 +20,13 @@ export function Pip({ suit, className }: { suit: number; className?: string }) {
 
 export type CardSize = 's' | 'm' | 'l';
 
-export function PlayingCard({ card, size = 'm' }: { card: Card | null; size?: CardSize }) {
+export function PlayingCard({
+  card,
+  size = 'm',
+}: {
+  card: Card | null;
+  size?: CardSize | undefined;
+}) {
   if (card === null)
     return (
       <span className={`carte carte-${size} carte-dos`} role="img" aria-label={t('carte cachée')} />
@@ -44,7 +50,7 @@ export function Cards({
   size,
 }: {
   cards: readonly (Card | null)[] | string;
-  size?: CardSize;
+  size?: CardSize | undefined;
 }) {
   const list = typeof cards === 'string' ? parseCards(cards) : cards;
   return (

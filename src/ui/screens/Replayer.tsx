@@ -25,7 +25,7 @@ import { href, navigate } from '../router.ts';
 interface Props {
   record: HandRecord;
   initialStep: number;
-  comments?: Record<number, string>;
+  comments?: Record<number, string> | undefined;
   path: string;
 }
 
@@ -197,8 +197,8 @@ function Summary({
   go,
   labelOf,
 }: {
-  review?: Review;
-  error?: string;
+  review?: Review | undefined;
+  error?: string | undefined;
   step: number;
   go: (n: number) => void;
   labelOf: (d: DecisionReview) => string;

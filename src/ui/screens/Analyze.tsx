@@ -143,7 +143,7 @@ function View({
   record: HandRecord;
   step: number;
   variant: boolean;
-  comments?: Record<number, string>;
+  comments?: Record<number, string> | undefined;
   path: string;
 }) {
   if (variant)

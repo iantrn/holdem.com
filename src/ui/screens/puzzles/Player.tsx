@@ -29,11 +29,11 @@ interface Props {
   /** Pas d'indice pendant une série. */
   hints?: boolean;
   /** Faux si le joueur a déjà vu la correction : la décision ne dit plus rien de ses points faibles. */
-  counted?: boolean;
+  counted?: boolean | undefined;
   takeFocus?: boolean;
   onAnswer?: (verdict: Verdict) => void;
   /** Bouton qui suit le puzzle, et son action. Absent : le puzzle est seul. */
-  next?: { label: string; run: () => void };
+  next?: { label: string; run: () => void } | undefined;
   /** Contenu sous la correction. */
   after?: (attempt: PuzzleAttempt | undefined) => ReactNode;
 }

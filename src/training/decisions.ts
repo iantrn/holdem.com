@@ -35,7 +35,7 @@ export interface Decision {
 }
 
 /** Une action et sa note, d'où qu'elle vienne. */
-export type Graded = Pick<PuzzleMove, 'type' | 'to'> & { verdict?: Verdict };
+export type Graded = Pick<PuzzleMove, 'type' | 'to'> & { verdict?: Verdict | undefined };
 
 const FORCE = { fold: 0, check: 1, call: 1, bet: 2, raise: 2 } as const;
 const force = (o: Graded): number => FORCE[o.type];

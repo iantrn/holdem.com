@@ -7,7 +7,7 @@ import type { Reply } from '../workers/study.ts';
 interface Waiting {
   resolve: (r: Reply) => void;
   reject: (e: Error) => void;
-  onReplay?: (r: Replay) => void;
+  onReplay?: ((r: Replay) => void) | undefined;
 }
 let worker: Worker | undefined;
 let next = 1;
@@ -55,7 +55,7 @@ export function studySituation(
     ...options
   }: {
     signal?: AbortSignal;
-    onReplay?: (r: Replay) => void;
+    onReplay?: ((r: Replay) => void) | undefined;
     budget?: number;
   } & AskOptions = {},
 ): Promise<Reply> {

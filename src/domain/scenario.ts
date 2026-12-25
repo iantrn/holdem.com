@@ -55,7 +55,7 @@ export interface Scenario {
   /** Actions jusqu'à la décision, en notation compacte. */
   line: string;
   /** Range adverse supposée, quand l'explication s'appuie sur une équité. */
-  villain?: { seat: number; range: string; why: string };
+  villain?: { seat: number; range: string; why: string } | undefined;
   /** Hypothèses propres à ce spot. */
   assumptions: string[];
   objective: string;

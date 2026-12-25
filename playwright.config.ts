@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;
+/** Exécutable du navigateur, si Playwright n'a pas le sien. */
+const at = (path?: string) => (path ? { executablePath: path } : {});
 /**
  * `npm run e2e:navigateurs` : le solveur de table dans Firefox et WebKit. À part, car `verify` doit passer sur
  * une machine qui n'a que Chromium. `FIREFOX` et `WEBKIT` : exécutables, si Playwright n'a pas les siens.
@@ -12,14 +14,14 @@ const others = process.env.NAVIGATEURS
     ]
       .map(({ name, device, path }) => ({
         name,
-        use: { ...devices[device], launchOptions: { executablePath: path } },
+        use: { ...devices[device], launchOptions: at(path) },
         testMatch: /(table|solveur|smoke|puzzles)\.spec\.ts/,
       }))
       // Les formats d'Apple, dans le moteur de Safari.
       .concat(
         ['iPad Pro 11', 'iPad Pro 11 landscape', 'iPhone 15'].map((device) => ({
           name: `${device} webkit`,
-          use: { ...devices[device], launchOptions: { executablePath: process.env.WEBKIT } },
+          use: { ...devices[device], launchOptions: at(process.env.WEBKIT) },
           testMatch: /(ipad|puzzles|faiblesses|duel)\.spec\.ts/,
         })),
       )

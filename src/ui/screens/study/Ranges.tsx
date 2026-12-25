@@ -107,7 +107,7 @@ function Editor({
   initial,
   saved,
 }: {
-  initial?: { name: string; range: string; notes?: string };
+  initial?: { name: string; range: string; notes?: string } | undefined;
   saved?: SavedRange;
 }) {
   const [name, setName] = useState(initial?.name ?? '');

@@ -14,7 +14,7 @@ export type PuzzleRequest =
       scene: number;
       seed: number;
       path: readonly number[];
-      whole?: boolean;
+      whole?: boolean | undefined;
     };
 
 export type PuzzleReply =

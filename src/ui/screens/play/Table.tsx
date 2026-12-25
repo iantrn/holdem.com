@@ -80,7 +80,7 @@ export function Table({
 }: {
   game: Game;
   onChange: (g: Game) => void;
-  onNext?: () => void;
+  onNext?: (() => void) | undefined;
   onQuit: () => void;
 }) {
   const { setup, hero, bots, mode, seed } = game;

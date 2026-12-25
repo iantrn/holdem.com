@@ -37,9 +37,9 @@ export interface Problem {
   /** Calcul en 32 bits avec les réglages exacts de DCFR : plus précis, deux fois plus de mémoire. */
   wide?: boolean;
   /** Part du tapis à partir de laquelle une mise devient un tapis. */
-  allInFrom?: number;
+  allInFrom?: number | undefined;
   /** Coup de tournoi : les gains se comptent en part des prix, ramenée à l'échelle du pot. */
-  duel?: Duel;
+  duel?: Duel | undefined;
 }
 export type Sizing = [StreetSizes, StreetSizes, StreetSizes];
 export interface Lock {
@@ -120,7 +120,7 @@ export interface Spot {
   put: [number, number];
   /** Probabilité que chaque main arrive ici. */
   reach: [Float32Array, Float32Array];
-  decision?: Decision;
+  decision?: Decision | undefined;
 }
 
 export function decodeSpot(data: Float32Array, hands: [number, number]): Spot {

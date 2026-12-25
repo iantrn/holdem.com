@@ -43,7 +43,7 @@ export interface SolverRequest {
   id: number;
   name: SolverCall;
   args: number[];
-  input?: Float32Array;
+  input?: Float32Array | undefined;
 }
 export type SolverResponse =
   { id: number; value: number; output: Float32Array<ArrayBuffer> } | { id: number; error: string };

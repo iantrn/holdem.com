@@ -87,7 +87,7 @@ export interface SavedSolution extends Item {
   mode: { type: 'seconde' } | { type: 'complet'; target: number };
   seconds: number;
   /** Résultat. Absent après un import : la question se recalcule à l'ouverture. */
-  street?: StreetSolution;
+  street?: StreetSolution | undefined;
 }
 export interface RushRun {
   id?: number;

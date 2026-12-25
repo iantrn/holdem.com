@@ -12,14 +12,14 @@ export interface RangeLayer {
 interface Props {
   layers: RangeLayer[];
   /** Rend la grille modifiable : la case prend l'état voulu. */
-  onPaint?: (cell: number, on: boolean) => void;
+  onPaint?: ((cell: number, on: boolean) => void) | undefined;
   /** Avec plusieurs pinceaux : vrai si la case porte déjà celui qui est choisi. */
-  isOn?: (cell: number) => boolean;
+  isOn?: ((cell: number) => boolean) | undefined;
   /** Case mise en avant et sélection en lecture. */
-  selected?: number;
-  onSelect?: (cell: number) => void;
+  selected?: number | undefined;
+  onSelect?: ((cell: number) => void) | undefined;
   /** Texte d'une case, quand les couches ne se lisent pas telles quelles. */
-  describeCell?: (cell: number) => string | null;
+  describeCell?: ((cell: number) => string | null) | undefined;
   label: string;
 }
 

@@ -116,7 +116,7 @@ export interface DuelOption {
   /** Perte face à la meilleure action, en centièmes de grosse blinde. `null` : non chiffrée. */
   loss: number | null;
   /** Absent : trop près d'un seuil pour être sûr, ou non chiffrée. */
-  verdict?: Verdict;
+  verdict?: Verdict | undefined;
 }
 export interface DuelNote {
   /** Rang de la décision parmi les actions de la main. */

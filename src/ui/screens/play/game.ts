@@ -17,9 +17,9 @@ export interface Game {
   mode: 'guide' | 'defi';
   fast: boolean;
   /** Contre le solveur : actions du bot jouées par heuristique. */
-  ruled?: number[];
+  ruled?: number[] | undefined;
   /** Notes de la main finie. Recalculées, elles viseraient un bot un peu différent. */
-  notes?: DuelNote[];
+  notes?: DuelNote[] | undefined;
   /** Vrai si cette donne a déjà compté : une donne connue ne dit plus rien du niveau. */
   counted?: boolean;
   from?: { title: string; path: string };
