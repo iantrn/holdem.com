@@ -24,7 +24,14 @@ const SOLVES: usize = 3;
 const RARE_LINE: f32 = 0.02;
 /// Une action moins jouée que cela, toutes mains confondues, disparaît parfois d'un calcul plus long : la
 /// question qui la suit n'a alors plus de réponse sûre. Seuil tiré de `puzzles auditer --flops`.
-pub const RARE_MOVE: f32 = 0.12;
+const RARE_MOVE: f32 = 0.12;
+/// Le même seuil quand plusieurs tailles de mise s'offrent. Le calcul passe longtemps de l'une à l'autre
+/// sans y perdre : une taille jouée 24 % du temps n'en gardait que 3.
+const RARE_SIZE: f32 = 0.3;
+/// Part minimale d'une action pour que la ligne qui la contient soit posée.
+pub fn rare(moves: impl Iterator<Item = Move>) -> f32 {
+    if moves.filter(|m| matches!(m, Move::Bet(_))).count() > 1 { RARE_SIZE } else { RARE_MOVE }
+}
 /// Une situation atteinte moins souvent dans sa rue n'est pas posée, même comme suite : le calcul s'y
 /// attarde trop peu. Seuil tiré de `puzzles auditer --flops`.
 pub const RARE_SPOT: f32 = 0.01;
@@ -57,8 +64,8 @@ struct Place {
     reach: [Vec<f32>; 2],
     /// Part des coups de la rue qui arrivent ici.
     odds: f32,
-    /// Part de l'action la moins jouée depuis le flop, là où elle a été choisie.
-    least: f32,
+    /// Vrai si chaque action depuis le flop se joue assez souvent pour rester dans un calcul plus long.
+    firm: bool,
 }
 
 struct View {
@@ -235,11 +242,11 @@ impl Stage {
 impl Place {
     fn start(stage: Rc<Stage>) -> Place {
         let reach = stage.game.weights.clone();
-        Place { stage, path: vec![], id: 0, reach, odds: 1.0, least: 1.0 }
+        Place { stage, path: vec![], id: 0, reach, odds: 1.0, firm: true }
     }
     /// Vrai si le calcul connaît assez bien cette situation pour y poser une question.
     fn known(&self) -> bool {
-        self.odds >= RARE_SPOT && self.least >= RARE_MOVE
+        self.odds >= RARE_SPOT && self.firm
     }
     /// Le premier à parler n'a que « parole » devant le relanceur : l'arbre saute son tour.
     fn forced(&self) -> bool {
@@ -275,7 +282,7 @@ impl Place {
         next.path.push(a);
         let share = self.shares(view)[a];
         next.odds *= share;
-        next.least = next.least.min(share);
+        next.firm &= share >= rare(view.moves.iter().copied());
         next.id = moves[a].1;
         next.reach[view.player].iter_mut().zip(&view.play[a * n..]).for_each(|(r, s)| *r *= s);
         next
@@ -328,7 +335,7 @@ impl Place {
             leader,
             None,
         )
-        .map(|s| Place { least: self.least, ..Place::start(Rc::new(s)) })
+        .map(|s| Place { firm: self.firm, ..Place::start(Rc::new(s)) })
     }
     fn last_raiser(&self) -> Option<usize> {
         let tree = &self.stage.game.tree;
@@ -518,10 +525,11 @@ impl Hand {
                 // Une rue de plus demande qu'il reste de quoi miser.
                 let all = |m: &Move| matches!(m, Move::Bet(x) if *x >= place.stage.stack);
                 let more = street + 1 < steps.len();
+                let floor = rare(view.moves.iter().copied());
                 let open = |a: usize| {
                     let m = &view.moves[a];
                     let good = fits(symbol, m, facing) && !(more && all(m));
-                    if good && shares[a] >= RARE_MOVE { shares[a] } else { 0.0 }
+                    if good && shares[a] >= floor { shares[a] } else { 0.0 }
                 };
                 let total: f32 = (0..shares.len()).map(open).sum();
                 odds *= total;

@@ -181,11 +181,12 @@ describe('puzzles tirés du module', () => {
     expect([...wrong]).toEqual([]);
   });
   it('ne pose pas une question sur une mise qu’un calcul plus long abandonne', () => {
-    // Deux mises vues par `puzzles auditer --flops 2` : 8 et 10 % des coups, puis 0,02 et 0,03 % dans un
-    // calcul dix fois plus long. Face à elles, le « meilleur coup » coûtait alors jusqu'à 36 % du pot.
+    // Trois mises vues par `puzzles auditer --flops 2` : 8, 10 et 12 % des coups, puis 0,03 % au plus dans
+    // un calcul dix fois plus long. Face à elles, le « meilleur coup » coûtait alors jusqu'à 36 % du pot.
     const gone = [
       { stack: 10_000, ranks: '1,2,2', bet: 413 },
       { stack: 3000, ranks: '5,7,8', bet: 428 },
+      { stack: 3000, ranks: '1,7,8', bet: 428 },
     ];
     const asked: string[] = [];
     let flops = 0;

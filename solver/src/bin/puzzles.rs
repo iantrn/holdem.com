@@ -7,7 +7,7 @@ use solver::native::Solver;
 use solver::puzzle::check::{Json, act, check};
 use solver::puzzle::flop::{Head, Spot, Table, decisions, write_flop, write_head};
 use solver::puzzle::grade::{BEST, FINE, Grade, SPREAD, grade, sure};
-use solver::puzzle::post::{RARE_MOVE, RARE_SPOT};
+use solver::puzzle::post::{RARE_SPOT, rare};
 use solver::puzzle::pre::{self, Action, Book, Node};
 use solver::puzzle::scene::LINES;
 use solver::puzzle::session::{COUNT as SCENES, Session, name};
@@ -1034,7 +1034,7 @@ fn compare(old: &Table, new: &Table, sum: &mut Shift) -> String {
     for path in decisions(&game.tree) {
         let (mut id, mut reach, mut odds) = (0, game.weights.clone(), 1.0);
         let (mut later, mut then) = (game.weights.clone(), 1.0);
-        let mut least = 1f32;
+        let mut firm = true;
         let mut said = String::new();
         for (k, a) in path.iter().enumerate() {
             let Kind::Action { player, moves, .. } = &game.tree.nodes[id].kind else { break };
@@ -1044,7 +1044,7 @@ fn compare(old: &Table, new: &Table, sum: &mut Shift) -> String {
             reach[*player].iter_mut().zip(&play[a * n..]).for_each(|(r, s)| *r *= s);
             let share = reach[*player].iter().sum::<f32>() / before.max(1e-9);
             odds *= share;
-            least = least.min(share);
+            firm &= share >= rare(moves.iter().map(|m| m.0));
             let play = new.spot(0, &game, &path[..k]).unwrap().play;
             let before: f32 = later[*player].iter().sum();
             later[*player].iter_mut().zip(&play[a * n..]).for_each(|(r, s)| *r *= s);
@@ -1053,7 +1053,7 @@ fn compare(old: &Table, new: &Table, sum: &mut Shift) -> String {
             id = moves[*a].1;
         }
         // Aucune question n'est posée au bout d'une ligne aussi rare.
-        if odds < RARE_SPOT || least < RARE_MOVE {
+        if odds < RARE_SPOT || !firm {
             continue;
         }
         let Kind::Action { player, moves, .. } = &game.tree.nodes[id].kind else { continue };
