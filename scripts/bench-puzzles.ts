@@ -84,7 +84,8 @@ interface Shot {
   ms: number;
   /** Plus longue image pendant l'attente. */
   frame: number;
-  puzzle: string;
+  /** `null` : l'écran dit que cette graine ne donne pas de puzzle. */
+  puzzle: string | null;
 }
 /** Fait `action`, puis attend un autre puzzle que celui affiché. */
 const next = (page: playwright.Page, action: string) =>
@@ -101,6 +102,7 @@ const next = (page: playwright.Page, action: string) =>
       last = now;
       const puzzle = shown();
       if (puzzle && puzzle !== before) resolve({ ms: now - start, frame, puzzle });
+      else if (!puzzle && document.body.innerText.includes('ne peut plus être rejoué')) resolve({ ms: now - start, frame, puzzle: null });
       else if (now - start > 60000) reject(new Error('Aucun puzzle en une minute.'));
       else requestAnimationFrame(look);
     };
@@ -182,10 +184,12 @@ async function gate(browser: playwright.Browser, base: string): Promise<boolean>
   // Un puzzle précis, comme depuis le bilan : aucune réserve ne l'attend.
   const review = async (scenes: readonly string[], times: number): Promise<number[]> => {
     const list: number[] = [];
-    for (let i = 0; i < times; i++) {
+    for (let i = 0; list.length < times; i++) {
       await pause(200);
       const where = `#/puzzles/revoir/${scenes[i % scenes.length]}/${i}`;
-      list.push((await next(page, `location.hash = '${where}'`)).ms);
+      const shot = await next(page, `location.hash = '${where}'`);
+      if (shot.puzzle) list.push(shot.ms);
+      else console.log(`${where} : graine sans puzzle, une autre la remplace`);
     }
     return list;
   };
