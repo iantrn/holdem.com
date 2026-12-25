@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 19:19 UTC.** Qualification version 6 en cours : audit 10 fois, 8 scénarios sur 8 ; lots de 500 graines, 304 en natif, 12 en WebAssembly
+**25/12 19:29 UTC.** À la demande de l’utilisateur : qualification version 6 suspendue pendant « Semi-bluff » (lots gardés dans solver/target/puzzles/qualif), écran de résultat d’abord
 
-**Prochaine action** : suivre qualif6.sh, puis D1 final et rapports
+**Prochaine action** : PROMPT_ECRAN.md ; ensuite reprendre qualif6.sh, D1 final et rapports
 <!-- fin -->
 
 ### Suite prévue
