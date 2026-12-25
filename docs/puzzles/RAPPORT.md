@@ -40,7 +40,7 @@ Les 20 scénarios sont actifs. 10 000 graines chacun, en natif, sur les tables �
 | Squeeze | Préflop | 10 000 | 0,00 % | aucune |
 | Face à une sur-relance | Préflop | 10 000 | 0,00 % | aucune |
 | Face à un 4-bet | Préflop | 10 000 | 0,00 % | aucune |
-| Tapis ou fold | Préflop | 10 000 | 0,00 % | aucune |
+| Jouer un tapis court | Préflop | 10 000 | 0,00 % | aucune |
 | Pression des places payées | Préflop | 10 000 | 0,00 % | aucune |
 | Continuer au flop | Flop | 10 000 | 49,50 % | aucune erreur ne coûte assez |
 | Défendre au flop | Flop | 10 000 | 1,33 % | ligne trop rare |

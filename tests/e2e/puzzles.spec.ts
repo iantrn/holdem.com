@@ -249,8 +249,10 @@ test('table pleine sur un téléphone étroit : rien ne se recouvre, à toutes l
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 360, height: 740 });
   let full = 0;
-  for (let seed = 1; seed <= 24; seed++) {
-    const scene = ['ouverture', 'defense-blinde', 'squeeze', 'icm'][seed % 4];
+  for (let seed = 1; seed <= 36; seed++) {
+    const scene = ['ouverture', 'defense-blinde', 'squeeze', 'icm', 'cbet', 'defense-cbet'][
+      seed % 6
+    ];
     await page.goto(`/#/puzzles/revoir/${scene}/${seed}`);
     await expect(puzzle(page)).toHaveAttribute('data-puzzle', `${scene}:${seed}`);
     await expect(choices(page).first()).toBeVisible();
@@ -261,6 +263,8 @@ test('table pleine sur un téléphone étroit : rien ne se recouvre, à toutes l
           .filter((x) => x.box.width);
       const list = [
         'h2',
+        '.etiquettes > *',
+        '.place-cartes',
         '.place-plaque',
         '.place-mise',
         '.place-heros .carte',
@@ -279,15 +283,21 @@ test('table pleine sur un téléphone étroit : rien ne se recouvre, à toutes l
             .filter(
               (b) =>
                 cut(a.box, b.box) &&
-                !(
-                  a.text.startsWith('.place-heros .carte') &&
-                  b.text.startsWith('.place-heros .carte')
-                ),
+                // Les cartes d'un joueur touchent exprès sa plaque, et les deux du héros se suivent.
+                !(/^\.place-(cartes|heros)/.test(a.text) && b.text.startsWith('.place-heros')) &&
+                !(a.text.startsWith('.place-cartes') && b.text.startsWith('.place-plaque')),
             )
             .map((b) => `${a.text} × ${b.text}`),
         ),
       };
     });
+    // Les cartes du joueur se lisent en entier sans défiler, au-dessus des choix.
+    const hidden = await page.evaluate(() => {
+      const top = document.querySelector('.choix')!.getBoundingClientRect().top;
+      const me = document.querySelector('.place-heros .carte')!.getBoundingClientRect();
+      return Math.round(me.bottom - top);
+    });
+    expect(hidden, `${scene} ${seed} : cartes du joueur sous les choix`).toBeLessThanOrEqual(0);
     if (seats >= 8) full++;
     expect(hits, `${scene} ${seed}, ${seats} places`).toEqual([]);
   }

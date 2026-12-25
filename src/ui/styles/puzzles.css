@@ -136,7 +136,7 @@
 }
 @media (max-width: 40rem) {
   .page:has(.puzzle-cotes) {
-    gap: var(--e3);
+    gap: var(--e2);
   }
   .page:has(.puzzle-cotes) h1 {
     font-size: var(--t-grand);
@@ -181,7 +181,7 @@
     inset: auto 0 calc(3.5rem + env(safe-area-inset-bottom));
     z-index: 3;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: var(--e2) var(--e4);
+    padding: var(--e1) var(--e2) var(--e2);
     background: var(--fond);
     border-top: 1px solid var(--trait);
   }
@@ -196,6 +196,7 @@
     height: 100%;
     justify-content: center;
     text-align: center;
+    padding-inline: var(--e1);
     font-size: 0.9375rem;
     line-height: 1.25;
   }
@@ -220,6 +221,10 @@
 @media (max-width: 40rem) {
   .puzzle .table {
     margin-top: var(--e4);
+  }
+  /* Ici rien ne dépasse : à 360 × 740, les cartes du joueur restent au-dessus des choix. */
+  .puzzle .table:is([data-seats='2'], [data-seats='6']) {
+    margin-top: 0;
   }
 }
 @media (max-width: 40rem) {

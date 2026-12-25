@@ -27,7 +27,7 @@ export const SCENE_TEXTS: Record<SceneId, { name: string; idea: string }> = {
     idea: 'Le pot est déjà gros par rapport aux tapis. Quelques combinaisons en plus ou en moins dans la range adverse changent la réponse.',
   },
   'push-fold': {
-    name: 'Tapis ou fold',
+    name: 'Jouer un tapis court',
     idea: 'Avec un tapis court, une relance engage presque tout. La question devient : combien de fois tout le monde se couche, et que vaut ma main sinon ?',
   },
   icm: {
