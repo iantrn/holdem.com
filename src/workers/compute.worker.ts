@@ -1,15 +1,20 @@
 import { handlers } from './handlers.ts';
-import type { Request, Response } from './protocol.ts';
+import type { JobName, Request, Response, Result } from './protocol.ts';
 
 declare const self: DedicatedWorkerGlobalScope;
 
-self.addEventListener('message', (event: MessageEvent<Request>) => {
-  const { id, name, input } = event.data;
+const run = <K extends JobName>({ id, name, input }: Request<K>): Result<K> => ({
+  id,
+  name,
+  output: handlers[name](input),
+});
+
+self.addEventListener('message', ({ data }: MessageEvent<Request>) => {
   let response: Response;
   try {
-    response = { id, output: (handlers[name] as (x: unknown) => unknown)(input) };
+    response = run(data);
   } catch (e) {
-    response = { id, error: e instanceof Error ? e.message : String(e) };
+    response = { id: data.id, error: e instanceof Error ? e.message : String(e) };
   }
   self.postMessage(response);
 });

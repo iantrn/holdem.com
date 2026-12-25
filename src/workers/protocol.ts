@@ -9,9 +9,9 @@ export interface EquityJob {
   /** Une main précise ou une range par joueur. */
   hands: string[];
   board: string;
-  samples?: number;
-  seed?: string;
-  method?: 'exact' | 'sampled';
+  samples?: number | undefined;
+  seed?: string | undefined;
+  method?: 'exact' | 'sampled' | undefined;
 }
 
 export type Position = Pick<HandRecord, 'setup' | 'actions'>;
@@ -30,9 +30,11 @@ export interface Jobs {
 export type JobName = keyof Jobs;
 export type Handlers = { [K in JobName]: (input: Jobs[K]['input']) => Jobs[K]['output'] };
 
-export interface Request {
-  id: number;
-  name: JobName;
-  input: unknown;
-}
-export type Response = { id: number; output: unknown } | { id: number; error: string };
+/** Un message par travail : son nom décide du type de son entrée, puis de sa sortie. */
+export type Request<K extends JobName = JobName> = {
+  [P in K]: { id: number; name: P; input: Jobs[P]['input'] };
+}[K];
+export type Result<K extends JobName = JobName> = {
+  [P in K]: { id: number; name: P; output: Jobs[P]['output'] };
+}[K];
+export type Response = Result | { id: number; error: string };

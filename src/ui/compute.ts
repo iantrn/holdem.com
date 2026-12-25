@@ -32,6 +32,7 @@ export function compute<K extends JobName>(
   return new Promise((resolve, reject) => {
     const id = nextId++;
     pending.set(id, { resolve, reject });
-    getWorker().postMessage({ id, name, input } satisfies Request);
+    const request: Request<K> = { id, name, input };
+    getWorker().postMessage(request);
   });
 }
