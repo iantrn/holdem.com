@@ -4,9 +4,26 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 
 ## En cours
 
-Objectif 1, étape 3, dernière passe : contrôles de 10 000 puzzles par scénario et nouvelles résolutions dix fois plus longues, sur les tables à 50 flops. Puis rapport et dernière validation.
+<!-- suivi -->
+**25/12 12:08 UTC.** Version 4 des puzzles poussée, suite complète au vert (277 tests de bout en bout). Audit sur des mains neuves en cours.
 
-Reprendre, dans `solver/` : `cargo run --release --bin puzzles -- controler --graines 10000 --scenario cbet` (et les autres scénarios après le flop), puis `-- auditer --graines 300 --fois 10`, puis `-- auditer --avant --id duel-8t,spin-15,spin-25,mtt-10t,sng-10t,cash-100`.
+**Prochaine action** : lire l'audit, puis préparer le contrôle de 10 000 graines avec empreintes et doublons.
+<!-- fin -->
+
+### Suite prévue
+
+1. Finir la nuit : audit de la version 4 sur des mains neuves (500 graines par scénario de turn et de rivière, dix fois plus d'itérations), puis cinq flops jamais contrôlés, puis 10 000 puzzles par scénario d'après flop.
+2. Ensuite seulement, la phase finale décrite dans [PROMPT_FINAL.md](PROMPT_FINAL.md), phases A à F.
+
+Reprendre, dans `solver/` :
+
+```bash
+cargo run --release --bin puzzles -- auditer --graines 500 --depuis 5000000 --fois 10
+```
+
+```bash
+cargo run --release --bin puzzles -- controler --graines 10000 --scenario cbet
+```
 
 ## Fait
 
@@ -27,3 +44,9 @@ Reprendre, dans `solver/` : `cargo run --release --bin puzzles -- controler --gr
 | 50 flops par situation au lieu de 25 | 125 flops de plus, écart de 0,40 % du pot au pire, 5,3 Mo de tables de puzzles | `puzzles flops`, `puzzles assembler`, `npm run puzzles:pack` |
 | 100 000 mains simulées contre le solveur, 486 344 décisions du bot | Aucun écart : jetons, coups permis, fréquences | `npx tsx scripts/duel-simulation.ts` |
 | Onglets des puzzles qui se chevauchaient sur téléphone | Corrigé, test ajouté | `npx playwright test ipad --trace off` |
+| Avant le flop, notes relues dans une stratégie apprise dix fois plus longtemps : cash 100 bb, tapis ou fold à 8 et 10 bb, Spin 15 et 25 bb | 1 662 mains, 0 meilleur coup devenu erreur, 1 note changée | `puzzles auditer --avant --id …` |
+| Turn et rivière, 2 303 puzzles de la version 2 résolus de nouveau, dix fois plus d'itérations | 3 meilleurs coups devenus erreurs ; 8 fausses erreurs, d'où la version 3 (erreur à partir de 6 % du pot) | `puzzles auditer --graines 300` |
+| Cinq flops jamais vus, résolus de nouveau en 1 000 itérations | Une mise à 12 % tombée à 0,01 %, d'où la version 4 (30 % quand plusieurs tailles s'offrent) | `puzzles auditer --flops 1 --rang 50` |
+| 10 000 graines pour chacun des 20 scénarios, version 2 | 0 faute ; à refaire après le flop en version 4 | `puzzles controler` |
+| Natif contre WebAssembly, 20 scénarios, 100 graines, version 2 | Identiques | `npm run puzzles:compare` |
+| WebKit (ordinateur, iPad portrait et paysage, iPhone 15) et Firefox, version 2 | 128 tests sur 128 | `npm run e2e:navigateurs` |

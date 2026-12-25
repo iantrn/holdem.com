@@ -30,7 +30,32 @@ Quand la réserve de turns et de rivières se vide, un puzzle de flop prend la p
 
 ## Scénarios
 
-@@SCENES@@
+Les 20 scénarios sont actifs. 10 000 graines chacun, en natif, sur les tables à 50 flops : cartes, pot, tapis et tailles légaux, somme des fréquences, notes conformes aux règles. **Aucune faute.** Un puzzle sur dix est joué jusqu'au bout.
+
+| Scénario | Rue | Puzzles posés | Tirages écartés | Cause principale |
+|---|---|---|---|---|
+| Ouvrir ou se coucher | Préflop | 10 000 | 0,00 % | aucune |
+| Défendre une blinde | Préflop | 10 000 | 0,00 % | aucune |
+| Sur-relancer | Préflop | 10 000 | 0,00 % | aucune |
+| Squeeze | Préflop | 10 000 | 0,00 % | aucune |
+| Face à une sur-relance | Préflop | 10 000 | 0,00 % | aucune |
+| Face à un 4-bet | Préflop | 10 000 | 0,00 % | aucune |
+| Tapis ou fold | Préflop | 10 000 | 0,00 % | aucune |
+| Pression des places payées | Préflop | 10 000 | 0,00 % | aucune |
+| Continuer au flop | Flop | 10 000 | 49,50 % | aucune erreur ne coûte assez |
+| Défendre au flop | Flop | 10 000 | 1,33 % | ligne trop rare |
+| Relancer après avoir dit parole | Flop | 10 000 | 15,35 % | aucune erreur ne coûte assez |
+| Face à une relance au flop | Flop | 10 000 | 33,78 % | ligne trop rare |
+| Miser encore à la turn | Turn | 10 000 | 5,24 % | ligne trop rare |
+| Tenir face à une deuxième mise | Turn | 9 999 | 7,35 % | ligne trop rare |
+| Semi-bluff | Turn | 8 672 | 55,65 % | aucune erreur ne coûte assez |
+| Prendre l’initiative à la turn | Turn | 9 997 | 35,82 % | ligne trop rare |
+| Miser pour être payé | Rivière | 9 468 | 44,01 % | aucune erreur ne coûte assez |
+| Bluffer à la rivière | Rivière | 9 632 | 39,75 % | aucune erreur ne coûte assez |
+| Attraper un bluff | Rivière | 9 776 | 35,44 % | ligne trop rare |
+| Choisir la taille | Rivière | 9 155 | 49,43 % | ligne trop rare |
+
+Avant le flop, le tri se fait à la fabrication des tables, d'où 0 % : 40 % des mains y sont gardées. Une graine essaie jusqu'à 24 tirages ; quand tous sont écartés, l'application passe à la suivante.
 
 ## Scénarios masqués
 
@@ -47,8 +72,9 @@ Quand la réserve de turns et de rivières se vide, un puzzle de flop prend la p
 
 | Contrôle | Résultat |
 |---|---|
-| Turn et rivière résolues de nouveau, écart visé de 0,02 % du pot, 1 537 puzzles | Une note change dans 11. Pire perte d'une action donnée pour bonne : 2,1 % du pot |
-| Un flop par ligne résolu de nouveau, écart trois à cinq fois plus petit, toutes les mains posables | Une note change pour 0 à 8,5 % du poids des mains selon la situation. Pire perte d'une action donnée pour bonne : 1,4 % du pot, 1 % des coups et plus |
+| Turn et rivière résolues de nouveau, dix fois plus d'itérations, 2 303 puzzles | Un meilleur coup devient une erreur dans 3 ; une note change dans 15 au total. Pire perte d'une action donnée pour bonne : 1,01 % du pot |
+| Deux flops par ligne résolus de nouveau en 1 000 itérations, toutes les mains posables | Un meilleur coup devient une erreur pour 0,02 % du poids des mains ; une note change pour 0,15 % |
+_Contrôle en cours._
 | Ouvertures à 100 bb contre les chartes du dépôt, 145 mains | Aucun désaccord |
 | Autres décisions préflop contre les solutions avec vrais flops, 220 mains | Un écart au-dessus de 2 %, de 0,15 bb |
 

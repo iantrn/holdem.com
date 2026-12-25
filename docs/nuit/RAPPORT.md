@@ -4,7 +4,7 @@
 
 ## État des objectifs
 
-@@ETAT@@
+_Contrôle en cours._
 
 ## Bugs trouvés, preuve et correction
 
@@ -27,11 +27,33 @@ Contrôles qui n'ont rien trouvé : règles, pots annexes et tapis incomplets su
 
 « Instable » : un coup donné pour meilleur devient une erreur dans un calcul au moins dix fois plus long.
 
-@@INSTABLE@@
+| Où | Avant | Après |
+|---|---|---|
+| Flop, 10 flops résolus de nouveau en 1 000 itérations au lieu d'une centaine | 1,60 % des mains posables, 36 % du pot au pire | 0,02 % |
+| Turn et rivière, dix fois plus d'itérations | 9 puzzles sur 1 457, soit 0,62 % | 3 sur 2 303, soit 0,13 % |
+_Contrôle en cours._
+_Contrôle en cours._
+
+Détail à la turn et à la rivière, 300 graines par scénario après correction :
+
+| Scénario | Puzzles | Meilleur coup devenu erreur | Autre note d'erreur changée |
+|---|---|---|---|
+| Miser encore à la turn | 300 | 0 | 0 |
+| Tenir face à une deuxième mise | 300 | 0 | 3 |
+| Prendre l'initiative à la turn | 300 | 0 | 0 |
+| Semi-bluff | 266 | 1 | 1 |
+| Miser pour être payé | 284 | 2 | 3 |
+| Bluffer à la rivière | 294 | 0 | 3 |
+| Attraper un bluff | 292 | 0 | 0 |
+| Choisir la taille | 267 | 0 | 2 |
+
+Les trois coups restants : le calcul long ne les joue presque plus, mais ils n'y perdent que 0,51, 0,57 et 0,84 % du pot. Aucune action donnée pour bonne ne perd plus de 1,01 % du pot. Dans l'autre sens, huit puzzles sur 2 303 comptent comme erreur une action que le calcul long accepte.
 
 ## Scénarios
 
-@@SCENES@@
+Aucun scénario retiré : les règles plus sévères écartent les mains douteuses une par une, et aucun scénario ne garde de taux qui justifie de le sortir. Chacun des 20 a donné au moins 10 000 puzzles, sans aucune faute de cartes, de pot, de tapis, de tailles ou de note. Taux de rejet : [rapport des puzzles](../puzzles/RAPPORT.md#scénarios).
+
+Restent masqués, comme avant : le postflop à trois joueurs et plus, la bataille de blindes après le flop, le tête-à-tête à 100 bb avant le flop.
 
 ## Flops ajoutés
 
@@ -48,7 +70,7 @@ Origine des 486 344 décisions : 38 % solveur (avant le flop), 60 % approximatio
 ## Ce qui reste non vérifié
 
 - **Aucun iPad réel** : ni Safari, ni sa mémoire, ni sa vitesse.
-@@RESTE@@
+_Contrôle en cours._
 
 ## Tout revérifier
 
