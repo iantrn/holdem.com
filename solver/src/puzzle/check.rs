@@ -2,7 +2,7 @@
 //! par les règles de `table`, sans rien reprendre du générateur. En natif seulement.
 
 use crate::deal::TYPES;
-use crate::puzzle::grade::{Grade, SAFE_GOOD, SAFE_RAISE, SPREAD};
+use crate::puzzle::grade::{Grade, SAFE_GOOD, SAFE_PLAYED, SAFE_RAISE, SPREAD};
 use crate::puzzle::pre::HIDDEN;
 use crate::table::{Act, Hand, Phase, Setup};
 use std::collections::HashMap;
@@ -226,6 +226,11 @@ pub fn check(j: &Json, first: bool) -> Result<(), String> {
             let loss = o.int("loss")?;
             let (low, high) = ((SAFE_GOOD * 1e4) as i64, (SAFE_RAISE * 1e4) as i64);
             must!(loss <= low + 1 || loss >= high - 1, "relance qui perd {loss}, trop peu sûre");
+        }
+        // Après le flop, une bonne réponse se joue plus souvent que toutes les autres réunies.
+        if after && o.int("grade")? < Grade::Wrong as i64 {
+            let floor = (SAFE_PLAYED * 1e3) as i64;
+            must!(o.int("play")? >= floor, "bonne réponse jouée {} fois sur mille", o.int("play")?);
         }
         if o.int("grade")? == Grade::Best as i64 {
             must!(o.int("loss")? <= 50, "meilleur coup qui perd {}", o.int("loss")?);

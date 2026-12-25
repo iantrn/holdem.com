@@ -249,7 +249,9 @@ test('table pleine sur un téléphone étroit : rien ne se recouvre, à toutes l
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 360, height: 740 });
   let full = 0;
-  for (let seed = 1; seed <= 36; seed++) {
+  for (let hand = 1; hand <= 36; hand++) {
+    // En version 6, la graine 28 du c-bet ne donne aucune main assez nette. La 40 prend sa place.
+    const seed = hand === 28 ? 40 : hand;
     const scene = ['ouverture', 'defense-blinde', 'squeeze', 'icm', 'cbet', 'defense-cbet'][
       seed % 6
     ];

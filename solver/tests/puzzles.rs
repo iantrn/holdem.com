@@ -186,6 +186,10 @@ fn grades_follow_the_published_thresholds() {
         (0.0, 0.05),
         (0.002, 0.2),
         (0.012, 0.9),
+        // Bonnes réponses qu'un calcul dix fois plus long abandonne : elles y perdent 4,2, 0,6 et 2,6 % du pot.
+        (0.0045, 0.37),
+        (0.008, 0.42),
+        (0.0, 0.49),
         // Pertes vues dans `puzzles auditer`, sur des actions presque jamais jouées : 0,1 %, 0,03 % et 0,3 %
         // du pot dans un calcul dix fois plus long. Les donner pour des erreurs était faux.
         (0.0521, 0.006),

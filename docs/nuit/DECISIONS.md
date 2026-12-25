@@ -28,3 +28,9 @@ Choix faits sans l'utilisateur. Règle suivie : l'option la plus sûre.
 - **À la rivière, la note vaut contre ce bot**, avec les marges des puzzles d'avant la version 6 : 6 % pour une erreur, 1 % et 25 % du temps pour une bonne action. Un même coup a plusieurs équilibres, et refaire le calcul en change la perte de 2,8 % du pot au pire sur 50 mains. La note doit donc tenir aussi dans le calcul que le bot a joué, sinon elle ne se dit pas. Elle sert à classer les mains coûteuses, pas à déclarer un point faible.
 - **Une donne rejouée ne compte plus** : ses cartes sont connues.
 - **Pas de flops précalculés pour ce mode.** Avec les ranges larges du tête-à-tête, un flop coûte 2,9 s par itération : les six heures de calcul vont aux flops des puzzles.
+
+## Phase finale : entretien du code
+
+- **Quatre découpages, aucun changement de résultat** : l'étude du solveur de table par rôle (`src/workers/study/`), les messages des workers en unions discriminées, le programme `puzzles` par commande (`solver/src/bin/puzzles/`), `exactOptionalPropertyTypes` activé. Preuve : 677 décisions de table tirées au hasard et sept commandes de `puzzles` donnent les mêmes sorties avant et après, à l'octet près hors temps de calcul.
+- **`noUncheckedIndexedAccess` n'est pas activé.** L'option signale 1 276 accès dans 120 fichiers. Ceux des règles, des leçons, de l'entraînement, du stockage et de l'interface ont été relus : aucun vrai défaut. Les corriger demanderait des centaines de `!` qui n'ajoutent aucun contrôle, dans du code de calcul déjà couvert par les tests.
+- **Le budget de poids n'a pas bougé.** Le découpage de l'étude ajoutait 0,4 Ko et dépassait les 320 Ko. Compensé par un bloc répété mis en commun dans `flops.ts`, les clés de développement des icônes retirées à la construction, et cinq petites pièces d'interface réunies en un fichier. Total : 319,4 Ko, premier chargement 86,3 Ko.

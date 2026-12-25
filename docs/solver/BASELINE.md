@@ -128,6 +128,8 @@ Turn de 700 ms, mono-thread, dans Node : 33 % du temps dans le passage des regre
 | Puzzle postflop, réponse en 2 s | 100 ms | 8,9 / 20 ms | 11 / 20 ms | 11 / 21 ms | 40 / 56 ms |
 | Changer de type 100 fois sans pause | 100 ms | 17 / **156 ms** | 14 / 32 ms | 19 / 43 ms | 41 / 59 ms |
 | Postflop enchaîné sans réfléchir | 100 ms | 34 / **143 ms** | 9,2 / 17 ms | 13 / 31 ms | 22 / 61 ms |
+| Revoir un puzzle lu dans une table | 100 ms | non mesuré | - | - | - |
+| Revoir un puzzle de turn | aucune | non mesuré | - | - | - |
 | Une image pendant les calculs | 50 ms | 17 / 17 ms | 17 / 17 ms | 17 / 18 ms | 16 / 17 ms |
 | Premier puzzle, rien en cache | aucune | 417 / 598 ms | 454 / 495 ms | 536 / 624 ms | 659 / 730 ms |
 | Premier puzzle, visite suivante | aucune | 376 / 492 ms | 426 / 429 ms | 472 / 482 ms | 501 / 525 ms |

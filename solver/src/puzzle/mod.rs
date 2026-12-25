@@ -16,4 +16,4 @@ pub mod text;
 pub mod three;
 
 /// Même graine, même version : même puzzle. À augmenter dès qu'un réglage ou une table change.
-pub const VERSION: u32 = 5;
+pub const VERSION: u32 = 6;

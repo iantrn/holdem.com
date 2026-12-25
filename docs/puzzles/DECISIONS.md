@@ -69,7 +69,7 @@ Une ligne par choix resté ouvert dans la demande. Les mesures sont dans [RAPPOR
 - Un puzzle vaut sa pire décision. L'indice divise le résultat par deux. Seul le mode Classique change la cote.
 - **Puzzle du jour** : graine tirée de la date locale, un par type. Pas de serveur, donc pas de comparaison avec d'autres joueurs.
 - Le nom du scénario reste caché jusqu'à la réponse, même dans l'indice : « Bluffer à la rivière » donnerait la solution.
-- Base locale en version 4. Les anciens exports restent lisibles.
+- Base locale en version 5. Les anciens exports restent lisibles.
 
 ## Calcul dans le navigateur
 

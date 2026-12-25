@@ -127,6 +127,16 @@ describe('fausses erreurs trouvées par l’audit', () => {
         expect(loss <= 0.0101 || loss >= 0.0999, `relance qui perd ${loss}`).toBe(true);
     },
   );
+
+  // Un calcul dix fois plus long abandonne souvent la moins jouée de deux actions presque égales : elle
+  // passait alors de « meilleur coup » à « erreur ».
+  it('après le flop, une bonne réponse se joue plus souvent que toutes les autres réunies', () => {
+    for (const [scene, { id }] of SCENES.entries())
+      for (const p of draw(scene, familyOf(id) === 'calcul' ? 2 : 100))
+        if (p.states.at(-1)!.street !== 'preflop')
+          for (const o of p.ask!.options.filter((x) => x.verdict !== 'mistake'))
+            expect(o.play, `${id}:${p.seed}`).toBeGreaterThanOrEqual(0.5);
+  });
 });
 
 describe('puzzles tirés du module', () => {

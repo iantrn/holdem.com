@@ -28,10 +28,10 @@ pub fn grade(loss: f32, play: f32) -> Grade {
 }
 
 /// Vrai si la note tient malgré l'imprécision du calcul : ou l'action coûte nettement, ou elle ne coûte
-/// presque rien et se joue souvent. Une perte presque nulle ne suffit pas : un calcul plus long abandonne
-/// parfois une action rarement jouée. À l'inverse, la suite d'une action presque jamais jouée est mal
-/// calculée, et sa perte surestimée de 5 % du pot et plus. Toute autre action fait écarter la main. Marges
-/// calibrées par `puzzles auditer`.
+/// presque rien et se joue plus souvent que toutes les autres réunies. Entre deux actions presque égales,
+/// un calcul plus long finit souvent par abandonner la moins jouée : une main partagée est donc écartée. À
+/// l'inverse, la suite d'une action presque jamais jouée est mal calculée, et sa perte surestimée de 5 % du
+/// pot et plus. Marges calibrées par `puzzles auditer`.
 ///
 /// `raise` : une relance avec des cartes à venir. Sa suite est la moins jouée, donc la plus mal calculée.
 pub fn sure(loss: f32, play: f32, raise: bool) -> bool {
@@ -41,7 +41,7 @@ pub fn sure(loss: f32, play: f32, raise: bool) -> bool {
 pub const SAFE_WRONG: f32 = 0.06;
 pub const SAFE_RAISE: f32 = 0.1;
 pub const SAFE_GOOD: f32 = 0.01;
-pub const SAFE_PLAYED: f32 = 0.25;
+pub const SAFE_PLAYED: f32 = 0.5;
 
 /// Pourquoi un tirage n'a pas donné de puzzle.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

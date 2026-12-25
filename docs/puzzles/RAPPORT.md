@@ -10,6 +10,28 @@
 - **Aussi** : indice, erreurs à rejouer, bilan, historique du coup, clavier, hors ligne, export et import.
 - **Aucune banque** : le navigateur fabrique chaque puzzle à partir d'une graine.
 
+## Comment un puzzle est fabriqué
+
+Un puzzle est un scénario, une graine et un numéro de version. Rien d'autre n'est gardé : la même graine redonne le même texte sur tous les appareils.
+
+1. **Tirage** (`solver/src/puzzle/scene.rs`) : la graine choisit la table, la ligne préflop, les cartes et les mises. Tout ce qui se joue avant la question suit les fréquences calculées, pour que la main du joueur soit une main qui arrive vraiment là.
+2. **Solution** : avant le flop et au flop, elle se lit dans une table. À la turn et à la rivière, elle se calcule dans le navigateur, en un nombre d'itérations fixé d'avance, jamais selon l'horloge : 60 à 160 à la turn, 200 à 2 000 à la rivière.
+3. **Tri** (`grade.rs`, `post.rs`) : un calcul à plus de 0,5 % du pot de l'équilibre, une ligne trop rare, une main sans enjeu ou une note qui pourrait changer font tout recommencer, 24 fois au plus.
+4. **Contrôle** : l'application relit le texte avec son propre moteur de règles, écrit à part en TypeScript, et refuse toute action illégale.
+
+Le générateur est en Rust. Il sert en natif pour les tables et les contrôles, et en WebAssembly dans trois workers : lecture des tables, calculs longs, main en cours. La main en cours passe toujours devant.
+
+## Ce qui l'a rendu rapide
+
+| Changement | Effet mesuré |
+|---|---|
+| Équité d'une seule main dans la correction, au lieu de toute la range | un puzzle de flop : 56 à 93 ms, puis 3 à 7 (WebAssembly, Node) |
+| Tampons réutilisés d'une itération à l'autre | turn : 258 ms au lieu de 463 en natif ; 582 au lieu de 645 dans Chromium |
+| Réserve de 6 puzzles préflop, 8 flops et 6 calculs longs, remplie pendant que le joueur réfléchit | les 100 ms tiennent même en enchaînant sans réfléchir |
+| « Revoir » et « Mes erreurs » lisent par un worker libre, erreur suivante préparée d'avance | jusqu'à 3,3 s d'attente en moins |
+
+Essayé puis retiré, faute de gain : autres exposants de DCFR, CFR+ prédictif. Détail : [BASELINE](../solver/BASELINE.md#ce-qui-a-été-essayé).
+
 ## Temps, avant et après optimisation
 
 Médiane / 99e centile sur 100 puzzles, dans le site construit.
@@ -20,6 +42,8 @@ Médiane / 99e centile sur 100 puzzles, dans le site construit.
 | Puzzle postflop, depuis la réserve | 100 ms | 8,9 / 20 ms | 11 / 20 ms | 11 / 21 ms | 40 / 56 ms |
 | Changer de type 100 fois sans pause | 100 ms | 17 / 156 ms | 14 / 32 ms | 19 / 43 ms | 41 / 59 ms |
 | Postflop enchaîné sans réfléchir | 100 ms | 34 / 143 ms | 9,2 / 17 ms | 13 / 31 ms | 22 / 61 ms |
+| Revoir un puzzle lu dans une table | 100 ms | non mesuré | - | - | - |
+| Revoir un puzzle de turn | aucune | non mesuré | - | - | - |
 | Rivière, au plus d'itérations | 1 s | non mesuré | 71 / 117 ms | 80 / 90 ms | 67 / 74 ms |
 | Une image pendant les calculs | 50 ms | 17 / 17 ms | 17 / 17 ms | 17 / 18 ms | 16 / 17 ms |
 | Premier lancement, rien en cache | aucune | 417 / 598 ms | 454 / 495 ms | 536 / 624 ms | 659 / 730 ms |
