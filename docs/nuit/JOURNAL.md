@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 12:36 UTC.** Audit de la version 4 : « taille » (334 puzzles, 0 meilleur coup devenu erreur) et « semi-bluff » (394, 1) finis, la suite tourne. Kuhn et le jeu à trois tailles sont résolus par le calcul des puzzles. Rivières à trois joueurs : écart mesuré à 0,2 % du pot quand chaque main joue pour elle-même, table en calcul.
+**25/12 13:01 UTC.** Rivière à trois joueurs livrée en entraînement non classé (fb9327f, verify vert) ; sa table de 120 rivières se calcule encore (62 %). Audit v4 : 5 scénarios lus sur 8, 0 à 3 meilleurs coups devenus erreurs, 0,89 % du pot de perte au pire.
 
-**Prochaine action** : brancher les rivières à trois dans l'application, en entraînement non classé, puis 10 000 graines par scénario et comparaison WebAssembly.
+**Prochaine action** : relire les règles testées (B3) et écrire la matrice de conformité (C) ; ensuite puzzles:pack de la vraie table, lots de 10 000 et comparaison WebAssembly.
 <!-- fin -->
 
 ### Suite prévue
