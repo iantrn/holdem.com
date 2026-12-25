@@ -22,6 +22,7 @@ Chaque correction a un test qui échouait avant.
 | Sur téléphone, les six onglets des puzzles se chevauchaient | Capture d'écran | Les onglets défilent |
 | La relecture chiffrait une main que le calcul n'avait jamais travaillée (33 % partout) | Capture d'écran | « La solution n'amène jamais cette main ici », sans note |
 | À 360 × 740, avec trois ou quatre choix, les boutons cachaient le bas des cartes du joueur | Capture du parcours, puis « table pleine sur un téléphone étroit » | Table remontée quand rien ne dépasse au-dessus, boutons moins hauts. Le test couvre maintenant le flop et les cartes |
+| « Revoir un puzzle » et « Mes erreurs » attendaient la fin du calcul de la suite du puzzle précédent : jusqu'à 3,3 s | Échec isolé d'un test sous WebKit, reproduit puis mesuré ; « un puzzle à revoir n'attend pas la suite du puzzle précédent » | Lecture par un worker libre, erreur suivante préparée d'avance. Puzzle lu dans une table : 34 ms au pire dans Chromium |
 | Un puzzle à 15 bb où la bonne réponse est « suivre » portait le titre « Tapis ou fold » | Capture du parcours | Thème renommé « Jouer un tapis court » |
 | `puzzles controler --help` lançait une heure de contrôle au lieu de l'aide, et une option mal écrite était ignorée | Vu en l'utilisant | Option inconnue refusée |
 | À la rivière, contre le solveur, une action sans perte mais presque jamais jouée était donnée pour bonne | Relecture du code, cas ajouté à `tests/unit/duel.test.ts` | Mêmes marges que les puzzles |

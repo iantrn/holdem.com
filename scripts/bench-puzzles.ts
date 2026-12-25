@@ -179,6 +179,19 @@ async function gate(browser: playwright.Browser, base: string): Promise<boolean>
   for (let i = 0; i < count; i++) drain.push((await play(page)).ms);
   must('Postflop enchaîné sans réfléchir', drain, 100);
 
+  // Un puzzle précis, comme depuis le bilan : aucune réserve ne l'attend.
+  const review = async (scenes: readonly string[], times: number): Promise<number[]> => {
+    const list: number[] = [];
+    for (let i = 0; i < times; i++) {
+      await pause(200);
+      const where = `#/puzzles/revoir/${scenes[i % scenes.length]}/${i}`;
+      list.push((await next(page, `location.hash = '${where}'`)).ms);
+    }
+    return list;
+  };
+  must('Revoir un puzzle lu dans une table', await review(['ouverture', 'cbet', 'trois'], 60), 100);
+  row('Revoir un puzzle de turn', await review(['barrel', 'defense-barrel', 'probe'], 30));
+
   // Images pendant que les workers remplissent la réserve.
   const smooth = await page.evaluate<number[]>(`new Promise((resolve) => {
     const out = [];

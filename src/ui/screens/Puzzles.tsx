@@ -342,7 +342,7 @@ function Daily({ choice, version }: { choice: Choice; version: string }) {
 function Single({ puzzle, version }: { puzzle: PuzzleRef; version: string }) {
   const [id] = useState(newId);
   const { data, error } = useAsync(`${puzzle.scene}:${puzzle.seed}`, () =>
-    puzzleService().current.open(puzzle),
+    puzzleService().open(puzzle),
   );
   if (error) return <Failure>{error}</Failure>;
   if (data === undefined) return <Preparing />;
@@ -372,9 +372,14 @@ function Mistakes({ choice, version }: { choice: Choice; version: string }) {
   const [at, setAt] = useState(0);
   const [id, setId] = useState(newId);
   const missed = list.data?.[at];
-  const step = useAsync(missed ? `${missed.scene}:${missed.seed}` : null, () =>
-    puzzleService().current.open(missed!),
-  );
+  const step = useAsync(missed ? `${missed.scene}:${missed.seed}` : null, () => {
+    const { open } = puzzleService();
+    const opened = open(missed!);
+    // La suivante se prépare pendant que le joueur réfléchit.
+    const after = list.data?.[at + 1];
+    if (after) open(after).catch(() => undefined);
+    return opened;
+  });
   if (list.error ?? step.error) return <Failure>{list.error ?? step.error}</Failure>;
   if (list.data && !missed)
     return (

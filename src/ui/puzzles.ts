@@ -82,6 +82,12 @@ export function openLane(flops: boolean): Lane {
   };
 }
 
+/** Un puzzle précis, table comprise. `null` si la graine n'en donne pas. */
+const draw = async (lane: Lane, { scene, seed }: PuzzleRef): Promise<PuzzleStep | null> => {
+  const d = await lane.ask(sceneRank(scene), seed, [], true);
+  return 'step' in d ? d.step : null;
+};
+
 /** Familles de puzzles prêts : lus dans une table avant le flop, au flop, ou résolus au moment. */
 type Family = 'preflop' | 'flop' | 'calcul';
 /** Au moins trois de chaque côté. Lire une table coûte peu : la réserve de flops tient quand on enchaîne sans réfléchir. */
@@ -340,12 +346,10 @@ export class Current {
     else this.onIdle();
   }
 
-  /** Un puzzle précis, table comprise. `null` si la graine n'en donne pas. */
   async open(ref: PuzzleRef): Promise<PuzzleStep | null> {
     this.busy++;
     try {
-      const d = await this.lane.ask(sceneRank(ref.scene), ref.seed, [], true);
-      return 'step' in d ? d.step : null;
+      return await draw(this.lane, ref);
     } finally {
       this.busy--;
       this.pump();
@@ -359,42 +363,54 @@ interface Service {
   version: Promise<string>;
   /** Premier puzzle valable d'un jour : le même sur tous les appareils, pour une même version. */
   daily: (day: number, choice: Choice) => Promise<PuzzleStep>;
+  /** Un puzzle à revoir. L'appeler d'avance le prépare. */
+  open: (ref: PuzzleRef) => Promise<PuzzleStep | null>;
 }
 let service: Service | undefined;
+
+/** Les trois workers et ce qui les partage. */
+export function connect(
+  lanes: { quick: Lane; slow: Lane; table: Lane },
+  random: () => number,
+): Service {
+  const current = new Current(lanes.table, () => reserve.fill());
+  const reserve = new Reserve(lanes, () => current.idle, random);
+  const known = new Map<string, Promise<PuzzleStep | null>>();
+  /** Un seul calcul par clé. Un échec ne reste pas en mémoire. */
+  const once = <T extends PuzzleStep | null>(key: string, make: () => Promise<T>): Promise<T> => {
+    const made = (known.get(key) as Promise<T> | undefined) ?? make();
+    known.set(key, made);
+    made.catch(() => known.delete(key));
+    return made;
+  };
+  const daily = (day: number, choice: Choice): Promise<PuzzleStep> =>
+    once(`${day}-${choice}`, async () => {
+      for (const ref of dailySeeds(day, choice)) {
+        const step = await draw(lanes.slow, ref);
+        if (step) return step;
+      }
+      throw new Error('Aucun puzzle.');
+    });
+  const open = (ref: PuzzleRef): Promise<PuzzleStep | null> =>
+    once(`${ref.scene}:${ref.seed}`, () => {
+      // Le worker de la main en cours peut être pris des secondes par la suite du puzzle précédent.
+      if (familyOf(ref.scene) !== 'calcul') return draw(lanes.quick, ref);
+      return current.idle ? current.open(ref) : draw(lanes.slow, ref);
+    });
+  return { reserve, current, version: lanes.quick.ready, daily, open };
+}
 
 /** Ouvre le service une fois par page. L'appeler d'avance remplit déjà la réserve. */
 export function puzzleService(): Service {
   if (service) return service;
-  const lanes = { quick: openLane(true), slow: openLane(true) };
-  const table = openLane(true);
-  const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
-  const current = new Current(table, () => reserve.fill());
-  const reserve = new Reserve(lanes, () => current.idle, random);
-  const days = new Map<string, Promise<PuzzleStep>>();
-  const daily = (day: number, choice: Choice): Promise<PuzzleStep> => {
-    const key = `${day}-${choice}`;
-    const found = days.get(key);
-    if (found) return found;
-    const search = async () => {
-      for (const { scene, seed } of dailySeeds(day, choice)) {
-        const drawn = await lanes.slow.ask(sceneRank(scene), seed, [], true);
-        if ('step' in drawn) return drawn.step;
-      }
-      throw new Error('Aucun puzzle.');
-    };
-    const made = search();
-    days.set(key, made);
-    // Un échec ne reste pas en mémoire.
-    made.catch(() => days.delete(key));
-    return made;
-  };
-  const made = { reserve, current, version: lanes.quick.ready, daily };
+  const lanes = { quick: openLane(true), slow: openLane(true), table: openLane(true) };
+  const made = connect(lanes, () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
   service = made;
   // En cas d'échec, l'écran suivant repart de zéro.
-  for (const lane of [lanes.quick, lanes.slow, table])
+  for (const lane of Object.values(lanes))
     lane.ready.catch(() => {
       if (service === made) service = undefined;
-      [lanes.quick, lanes.slow, table].forEach((l) => l.close());
+      Object.values(lanes).forEach((l) => l.close());
     });
   return made;
 }

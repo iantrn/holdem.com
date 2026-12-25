@@ -28,7 +28,15 @@ import {
   worst,
   type PuzzleAttempt,
 } from '../../src/training/puzzles.ts';
-import { Current, familyOf, Reserve, TARGET, type Drawn, type Lane } from '../../src/ui/puzzles.ts';
+import {
+  connect,
+  Current,
+  familyOf,
+  Reserve,
+  TARGET,
+  type Drawn,
+  type Lane,
+} from '../../src/ui/puzzles.ts';
 import { MISSING_TABLE, loadPuzzles, type PuzzleModule } from '../../src/workers/puzzle-module.ts';
 import { gunzipSync } from 'node:zlib';
 
@@ -506,6 +514,33 @@ describe('réserve de puzzles prêts', () => {
     };
     const reserve = new Reserve({ quick: lane, slow: lane }, () => true, counter());
     await expect(reserve.take('preflop')).rejects.toThrow('panne');
+  });
+
+  it('un puzzle à revoir n’attend pas la suite du puzzle précédent', async () => {
+    const free = () => fakeLane((s, g) => ({ step: stepOf(s, g) }));
+    const [quick, slow, table] = [free(), free(), free()];
+    // La main en cours calcule une suite qui ne finit jamais.
+    table.lane.ask = () => new Promise(() => undefined);
+    const service = connect({ quick: quick.lane, slow: slow.lane, table: table.lane }, counter());
+    service.current.begin(sample);
+    expect(service.current.idle).toBe(false);
+    for (const scene of ['ouverture', 'cbet', 'trois', 'barrel', 'value'] as const)
+      expect(await service.open({ scene, seed: 7 })).toMatchObject({ scene, seed: 7 });
+  });
+
+  it('un puzzle préparé d’avance ne se calcule qu’une fois, et un échec s’oublie', async () => {
+    let down = true;
+    const lane = fakeLane((s, g) => {
+      if (down && g === 7) throw new Error('coupure');
+      return { step: stepOf(s, g) };
+    });
+    const { open } = connect({ quick: lane.lane, slow: lane.lane, table: lane.lane }, counter());
+    const ref = { scene: 'cbet', seed: 7 } as const;
+    await expect(open(ref)).rejects.toThrow('coupure');
+    down = false;
+    const [a, b] = await Promise.all([open(ref), open(ref)]);
+    expect(a).toBe(b);
+    expect(lane.asked.filter((q) => q.seed === 7)).toHaveLength(2);
   });
 
   it('prépare les suites de la main, la réponse du joueur d’abord', async () => {
