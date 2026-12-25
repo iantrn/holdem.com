@@ -124,16 +124,16 @@ Turn de 700 ms, mono-thread, dans Node : 33 % du temps dans le passage des regre
 
 | Mesure | Limite au p99 | Chromium 159, avant | Chromium 159 | Firefox 159 | WebKit 26.6 |
 |---|---|---|---|---|---|
-| Puzzle préflop, réponse en 2 s | 100 ms | 9,8 / 19 ms | 11 / 18 ms | 10 / 19 ms | 32 / 51 ms |
-| Puzzle postflop, réponse en 2 s | 100 ms | 8,9 / 20 ms | 11 / 20 ms | 11 / 21 ms | 40 / 56 ms |
-| Changer de type 100 fois sans pause | 100 ms | 17 / **156 ms** | 14 / 32 ms | 19 / 43 ms | 41 / 59 ms |
-| Postflop enchaîné sans réfléchir | 100 ms | 34 / **143 ms** | 9,2 / 17 ms | 13 / 31 ms | 22 / 61 ms |
-| Revoir un puzzle lu dans une table | 100 ms | non mesuré | - | - | - |
-| Revoir un puzzle de turn | aucune | non mesuré | - | - | - |
+| Puzzle préflop, réponse en 2 s | 100 ms | 9,8 / 19 ms | 11 / 18 ms | 8,0 / 19 ms | 26 / 43 ms |
+| Puzzle postflop, réponse en 2 s | 100 ms | 8,9 / 20 ms | 10 / 18 ms | 10 / 22 ms | 32 / 48 ms |
+| Changer de type 100 fois sans pause | 100 ms | 17 / **156 ms** | 13 / 31 ms | 13 / 23 ms | 33 / 53 ms |
+| Postflop enchaîné sans réfléchir | 100 ms | 34 / **143 ms** | 9,2 / 17 ms | 11 / 28 ms | 19 / 33 ms |
+| Revoir un puzzle lu dans une table | 100 ms | non mesuré | 16 / 31 ms | 14 / 62 ms | 23 / 42 ms |
+| Revoir un puzzle de turn | aucune | non mesuré | 545 / 4763 ms | 571 / 5356 ms | 473 / 4544 ms |
 | Une image pendant les calculs | 50 ms | 17 / 17 ms | 17 / 17 ms | 17 / 18 ms | 16 / 17 ms |
-| Premier puzzle, rien en cache | aucune | 417 / 598 ms | 454 / 495 ms | 536 / 624 ms | 659 / 730 ms |
-| Premier puzzle, visite suivante | aucune | 376 / 492 ms | 426 / 429 ms | 472 / 482 ms | 501 / 525 ms |
-| Mémoire de la page, solveur compris | 512 Mo | 222 Mo | 249 Mo | non mesurée | non mesurée |
+| Premier puzzle, rien en cache | aucune | 417 / 598 ms | 388 / 492 ms | 443 / 556 ms | 547 / 733 ms |
+| Premier puzzle, visite suivante | aucune | 376 / 492 ms | 365 / 371 ms | 433 / 453 ms | 447 / 508 ms |
+| Mémoire de la page, solveur compris | 512 Mo | 222 Mo | 237 Mo | non mesurée | non mesurée |
 
 « Avant » : tables finales et réserve agrandie, mais équité du flop pas encore optimisée. Sans réseau réel : les fichiers viennent de la machine même.
 
@@ -143,16 +143,17 @@ Turn de 700 ms, mono-thread, dans Node : 33 % du temps dans le passage des regre
 
 | Calcul | Chromium, avant | Chromium | Firefox, avant | Firefox | WebKit, avant | WebKit |
 |---|---|---|---|---|---|---|
-| Évaluateur, 1 million de mains | 27 / 31 ms | 28 / 31 ms | 28 / 38 ms | 28 / 43 ms | 28 / 29 ms | 28 / 29 ms |
-| Abattage range contre range, 1 000 fois | 5,5 / 7,1 ms | 5,5 / 6,9 ms | 9 / 11 ms | 6 / 7 ms | 6 / 9 ms | 5 / 8 ms |
-| Rivière, 100 itérations | 3,9 / 4,3 ms | 3,8 / 4,4 ms | 4 / 5 ms | 4 / 6 ms | 4 / 5 ms | 4 / 5 ms |
-| Rivière, 2 000 itérations, le plus permis | non mesuré | 71 / 117 ms | non mesuré | 80 / 90 ms | non mesuré | 67 / 74 ms |
-| Turn, 60 itérations | 645 / 936 ms | 582 / 755 ms | 678 / 787 ms | 662 / 741 ms | 639 / 743 ms | 546 / 630 ms |
-| Table préflop, lecture | non mesuré | 29 / 48 ms | non mesuré | 47 / 114 ms | non mesuré | 41 / 399 ms |
-| Tables de flops, lecture de chacune | non mesuré | 13 à 28 / 38 ms au plus | non mesuré | 17 à 35 / 62 ms au plus | non mesuré | 14 à 35 / 66 ms au plus |
-| Mémoire du module, tables comprises | 9,2 Mo sans les tables | 16 Mo | 9,2 Mo sans les tables | 16 Mo | 9,2 Mo sans les tables | 16 Mo |
+| Évaluateur, 1 million de mains | 27 / 31 ms | 23 / 26 ms | 28 / 38 ms | 28 / 41 ms | 28 / 29 ms | 23 / 25 ms |
+| Abattage range contre range, 1 000 fois | 5,5 / 7,1 ms | 4,5 / 5,6 ms | 9 / 11 ms | 6,0 / 7,0 ms | 6 / 9 ms | 4,0 / 7,0 ms |
+| Rivière, 100 itérations | 3,9 / 4,3 ms | 3,0 / 3,5 ms | 4 / 5 ms | 4,0 / 5,0 ms | 4 / 5 ms | 4,0 / 4,0 ms |
+| Rivière, 2 000 itérations, le plus permis | non mesuré | 56 / 68 ms | non mesuré | 100 / 133 ms | non mesuré | 68 / 99 ms |
+| Turn, 60 itérations | 645 / 936 ms | 462 / 636 ms | 678 / 787 ms | 601 / 801 ms | 639 / 743 ms | 494 / 695 ms |
+| Table préflop, lecture | non mesuré | 22 / 38 ms | non mesuré | 36 / 147 ms | non mesuré | 40 / 132 ms |
+| Table de la rivière à trois joueurs, lecture | non mesuré | 26 / 45 ms | non mesuré | 34 / 54 ms | non mesuré | 32 / 39 ms |
+| Tables de flops, lecture de chacune | non mesuré | 17 à 44 / 59 ms au plus | non mesuré | 24 à 55 / 86 ms au plus | non mesuré | 24 à 62 / 76 ms au plus |
+| Mémoire du module, tables comprises | 9,2 Mo sans les tables | 27 Mo | 9,2 Mo sans les tables | 27 Mo | 9,2 Mo sans les tables | 27 Mo |
 
-La rivière se résout donc en 0,12 s au pire, pour une limite d'une seconde.
+La rivière se résout donc en 0,14 s au pire, pour une limite d'une seconde.
 
 ## Ce qui a été essayé
 
