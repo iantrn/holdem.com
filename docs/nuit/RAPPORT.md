@@ -37,25 +37,26 @@ Contrôles qui n'ont rien trouvé : règles, pots annexes et tapis incomplets su
 
 | Où | Avant | Après |
 |---|---|---|
-| Flop, 10 flops résolus de nouveau en 1 000 itérations au lieu d'une centaine | 1,60 % des mains posables, 36 % du pot au pire | 0,02 % |
-| Turn et rivière, dix fois plus d'itérations | 9 puzzles sur 1 457, soit 0,62 % | 3 sur 2 303, soit 0,13 % |
+| Flop, 10 flops résolus de nouveau en 1 000 itérations au lieu d'une centaine | 1,60 % des mains posables, 36 % du pot au pire | 0 sur ces flops et dix autres, 2 474 mains posables |
+| Turn et rivière, dix fois plus d'itérations | 9 puzzles sur 1 457, soit 0,62 % | 0 sur 3 250, graines jamais vues |
 _Contrôle en cours._
-_Contrôle en cours._
 
-Détail à la turn et à la rivière, 300 graines par scénario après correction :
+Détail à la turn et à la rivière, version 6, 500 graines par scénario à partir de 7 000 000 :
 
-| Scénario | Puzzles | Meilleur coup devenu erreur | Autre note d'erreur changée |
-|---|---|---|---|
-| Miser encore à la turn | 300 | 0 | 0 |
-| Tenir face à une deuxième mise | 300 | 0 | 3 |
-| Prendre l'initiative à la turn | 300 | 0 | 0 |
-| Semi-bluff | 266 | 1 | 1 |
-| Miser pour être payé | 284 | 2 | 3 |
-| Bluffer à la rivière | 294 | 0 | 3 |
-| Attraper un bluff | 292 | 0 | 0 |
-| Choisir la taille | 267 | 0 | 2 |
+| Scénario | Puzzles | Notes | Notes changées | Perte déplacée, médiane / 99e centile / pire |
+|---|---|---|---|---|
+| Miser encore à la turn | 500 | 1 000 | 0 | 0,00 / 2,9 / 5,3 % du pot |
+| Tenir face à une deuxième mise | 500 | 1 500 | 0 | 0,21 / 4,7 / 9,4 % |
+| Prendre l'initiative à la turn | 497 | 994 | 0 | 0,00 / 3,3 / 6,3 % |
+| Semi-bluff | 334 | 834 | 0 | 0,16 / 4,1 / 4,7 % |
+| Miser pour être payé | 287 | 876 | 0 | 0,08 / 4,0 / 9,2 % |
+| Bluffer à la rivière | 332 | 973 | 0 | 0,07 / 4,2 / 12,0 % |
+| Attraper un bluff | 459 | 1 148 | 0 | 0,06 / 3,7 / 11,1 % |
+| Choisir la taille | 341 | 1 055 | 0 | 0,11 / 4,3 / 11,5 % |
 
-Les trois coups restants : le calcul long ne les joue presque plus, mais ils n'y perdent que 0,51, 0,57 et 0,84 % du pot. Aucune action donnée pour bonne ne perd plus de 1,01 % du pot. Dans l'autre sens, huit puzzles sur 2 303 comptent comme erreur une action que le calcul long accepte.
+« Perte déplacée » : de combien la perte affichée d'une action change dans le calcul long. Les grands écarts touchent des actions qui restent des erreurs, dont le coût exact est donc moins sûr que la note.
+
+Le chemin jusque-là, même contrôle à chaque version : 9 puzzles instables sur 1 457 en version 1, 3 sur 2 303 en version 2, 7 sur 3 455 en version 4, aucun sur 3 250 en version 6.
 
 ## Scénarios
 

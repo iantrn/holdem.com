@@ -100,8 +100,8 @@ Avant le flop, le tri se fait à la fabrication des tables, d'où 0 % : 40 % des
 
 | Contrôle | Résultat |
 |---|---|
-| Turn et rivière résolues de nouveau, dix fois plus d'itérations, 2 303 puzzles | Un meilleur coup devient une erreur dans 3 ; une note change dans 15 au total. Pire perte d'une action donnée pour bonne : 1,01 % du pot |
-| Deux flops par ligne résolus de nouveau en 1 000 itérations, toutes les mains posables | Un meilleur coup devient une erreur pour 0,02 % du poids des mains ; une note change pour 0,15 % |
+| Turn et rivière résolues de nouveau, dix fois plus d'itérations, 3 250 puzzles sur des graines jamais vues | **Aucune des 8 380 notes ne change.** Le montant d'une perte affichée, lui, bouge : 0 à 0,2 % du pot en médiane, 3 à 5 % au 99e centile, 12 % au pire, sur des actions qui restent des erreurs |
+| 20 flops déjà résolus en 1 000 itérations, relus avec les règles actuelles, 2 474 mains posables | Aucune note ne change |
 _Contrôle en cours._
 | Ouvertures à 100 bb contre les chartes du dépôt, 145 mains | Aucun désaccord |
 | Autres décisions préflop contre les solutions avec vrais flops, 220 mains | Un écart au-dessus de 2 %, de 0,15 bb |
