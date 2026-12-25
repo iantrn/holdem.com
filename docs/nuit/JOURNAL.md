@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 13:17 UTC.** Audits puzzles v4 en cours ; rivières à trois joueurs calculées (109 gardées sur 120), audit x10 en cours ; phase E préparée à part (étude découpée, mêmes réponses sur 677 décisions)
+**25/12 13:32 UTC.** Parcours complet du site construit : passe sur ordinateur, téléphone 360 px, iPad portrait et paysage
 
-**Prochaine action** : Lire l’audit des trois joueurs, empaqueter la table, puis comparaison WASM complète
+**Prochaine action** : Relire les captures, lire les audits, empaqueter la table à trois joueurs
 <!-- fin -->
 
 ### Suite prévue
