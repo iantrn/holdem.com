@@ -283,12 +283,15 @@ test('table pleine sur un téléphone étroit : rien ne se recouvre, à toutes l
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 360, height: 740 });
   let full = 0;
-  for (let hand = 1; hand <= 36; hand++) {
+  const scenes = ['ouverture', 'defense-blinde', 'squeeze', 'icm', 'cbet', 'defense-cbet'];
+  const spots = Array.from({ length: 36 }, (_, i): [string, number] => {
     // En version 6, la graine 28 du c-bet ne donne aucune main assez nette. La 40 prend sa place.
-    const seed = hand === 28 ? 40 : hand;
-    const scene = ['ouverture', 'defense-blinde', 'squeeze', 'icm', 'cbet', 'defense-cbet'][
-      seed % 6
-    ];
+    const seed = i + 1 === 28 ? 40 : i + 1;
+    return [scenes[seed % 6], seed];
+  });
+  // Montants longs, « Miser 12,38 bb » : ils faisaient monter la barre des choix sur la plaque du joueur.
+  spots.push(['cbet', 1]);
+  for (const [scene, seed] of spots) {
     await page.goto(`/#/puzzles/revoir/${scene}/${seed}`);
     await expect(puzzle(page)).toHaveAttribute('data-puzzle', `${scene}:${seed}`);
     await expect(choices(page).first()).toBeVisible();
@@ -327,12 +330,14 @@ test('table pleine sur un téléphone étroit : rien ne se recouvre, à toutes l
         ),
       };
     });
-    // Les cartes du joueur se lisent en entier sans défiler, au-dessus des choix.
-    const hidden = await page.evaluate(() => {
+    // Sans défiler, les cartes du joueur se lisent en entier au-dessus des choix ; après le flop, son tapis aussi.
+    const hidden = await page.evaluate((whole) => {
       const top = document.querySelector('.choix')!.getBoundingClientRect().top;
-      const me = document.querySelector('.place-heros .carte')!.getBoundingClientRect();
-      return Math.round(me.bottom - top);
-    });
+      const me = document.querySelector(
+        whole ? '.place-heros .place-plaque' : '.place-heros .carte',
+      )!;
+      return Math.round(me.getBoundingClientRect().bottom - top);
+    }, scene.endsWith('cbet'));
     expect(hidden, `${scene} ${seed} : cartes du joueur sous les choix`).toBeLessThanOrEqual(0);
     if (seats >= 8) full++;
     expect(hits, `${scene} ${seed}, ${seats} places`).toEqual([]);

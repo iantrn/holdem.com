@@ -259,6 +259,10 @@
     font-size: 0.9375rem;
     line-height: 1.25;
   }
+  /* « Miser 12,38 bb » tient sur une ligne : la barre ne monte pas sur la plaque du joueur. */
+  .puzzle .choix:has(li:nth-child(3):last-child) button {
+    font-size: var(--t-petit);
+  }
   .puzzle .commandes svg {
     display: block;
   }
