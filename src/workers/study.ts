@@ -281,6 +281,7 @@ export class Study {
           deadline,
           load,
           last && seen !== undefined,
+          last ? state : null,
         );
         if (last) {
           const answer = stage.answer(acts, state);
@@ -313,10 +314,14 @@ export class Study {
     deadline: number,
     load: <T>(work: Promise<T>) => Promise<T>,
     valued: boolean,
+    /** Décision à lire au bout de ces actions. `null` : la rue est finie, seules ses ranges servent. */
+    wanted: TableState | null,
   ): Promise<Stage> {
     const key = JSON.stringify([table, s.format, s.setup, s.prizes, board, s.acts.slice(0, from)]);
     const known = this.stages.get(key) ?? [];
-    const hit = known.find((x) => (x.valued || !valued) && x.after(acts));
+    // Une table peut suivre la ligne jusqu'à une décision qu'elle n'a pas.
+    const holds = (x: Stage | null) => (wanted ? x?.answer(acts, wanted) : x?.after(acts));
+    const hit = known.find((x) => (x.valued || !valued) && holds(x));
     if (known.length) {
       // Dernière rue servie, dernière à sortir.
       this.stages.delete(key);
@@ -330,11 +335,14 @@ export class Study {
     if (players.length === 2) {
       const [leader, order] = this.roles(s, states, from, players);
       const pair = order.map((i) => ranges.get(i)!) as [Float32Array, Float32Array];
+      const ready =
+        board.length === 3 && !valued
+          ? await this.fromFlops(s, start, order, leader, pair, acts, board, load)
+          : null;
       made =
-        (board.length === 3 &&
-          !valued &&
-          (await this.fromFlops(s, start, order, leader, pair, acts, board, load))) ||
-        (await this.duel(s, start, order, leader, pair, acts, board, deadline));
+        ready && holds(ready)
+          ? ready
+          : await this.duel(s, start, order, leader, pair, acts, board, deadline);
     } else if (players.length === 3)
       made = await this.street(s, from, players, ranges, acts, board, deadline);
     else made = await this.byEquity(s, states, from, acts, ranges, deadline);
@@ -797,8 +805,8 @@ function toCombos(range: Float32Array): Problem['ranges'][0] {
 export function withRealBets(p: Problem, acts: readonly SolverMove[]): Problem {
   const street = p.board.length - 3;
   const put = [0, 0];
-  /** Tailles déjà remplacées, à garder si le même joueur relance encore. */
-  const real = [new Set<number>(), new Set<number>()];
+  /** Tailles déjà remplacées, à garder si le même joueur relance encore : mises, puis relances. */
+  const real = [0, 1].map(() => ({ bets: new Set<number>(), raises: new Set<number>() }));
   const sizes = p.sizes.map((s) => s.map((x) => ({ ...x }))) as [Sizing, Sizing];
   let player = 0;
   let { allInFrom } = p;
@@ -808,18 +816,19 @@ export function withRealBets(p: Problem, acts: readonly SolverMove[]): Problem {
     if (act.type === 'bet' && act.to < p.stack) {
       const size = (act.to - facing) / (p.pot + put[0] + put[1] + call);
       const own = sizes[player as Seat][street];
-      const list = call > 0 || facing > 0 ? own.raises : own.bets;
-      const far = (x: number) => (real[player].has(x) ? Infinity : Math.abs(Math.log(x / size)));
+      const kind = call > 0 || facing > 0 ? 'raises' : 'bets';
+      const list = own[kind];
+      const done = real[player][kind];
+      const far = (x: number) => (done.has(x) ? Infinity : Math.abs(Math.log(x / size)));
       const near = list.reduce((b, x, i) => (far(x) < far(list[b]) ? i : b), 0);
       const free = list.length > 0 && far(list[near]) < Infinity;
-      const next = real[player].has(size)
+      const next = done.has(size)
         ? list
         : free
           ? list.map((x, i) => (i === near ? size : x))
           : [...list, size];
-      real[player].add(size);
-      if (call > 0 || facing > 0) own.raises = next;
-      else own.bets = next;
+      done.add(size);
+      own[kind] = next;
       // Une mise presque à tapis doit rester une mise.
       allInFrom = Math.max(allInFrom ?? 0, Math.min(1, act.to / p.stack + 0.001));
       put[player] = act.to;

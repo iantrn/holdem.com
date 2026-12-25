@@ -20,9 +20,11 @@ mod recount;
 /// Tirages tentés pour une graine, dont au plus `SOLVES` calculs de turn.
 const TRIES: usize = 24;
 const SOLVES: usize = 3;
-/// Une action adverse ou une ligne plus rare que cela n'est pas posée.
-const RARE_MOVE: f32 = 0.03;
+/// Une ligne plus rare que cela n'est pas posée.
 const RARE_LINE: f32 = 0.02;
+/// Une action moins jouée que cela, toutes mains confondues, disparaît parfois d'un calcul plus long : la
+/// question qui la suit n'a alors plus de réponse sûre. Seuil tiré de `puzzles auditer --flops`.
+const RARE_MOVE: f32 = 0.12;
 /// Une situation atteinte moins souvent dans sa rue n'est pas posée, même comme suite : le calcul s'y
 /// attarde trop peu. Seuil tiré de `puzzles auditer --flops`.
 const RARE_SPOT: f32 = 0.01;
@@ -55,6 +57,8 @@ struct Place {
     reach: [Vec<f32>; 2],
     /// Part des coups de la rue qui arrivent ici.
     odds: f32,
+    /// Part de l'action la moins jouée depuis le flop, là où elle a été choisie.
+    least: f32,
 }
 
 struct View {
@@ -231,7 +235,11 @@ impl Stage {
 impl Place {
     fn start(stage: Rc<Stage>) -> Place {
         let reach = stage.game.weights.clone();
-        Place { stage, path: vec![], id: 0, reach, odds: 1.0 }
+        Place { stage, path: vec![], id: 0, reach, odds: 1.0, least: 1.0 }
+    }
+    /// Vrai si le calcul connaît assez bien cette situation pour y poser une question.
+    fn known(&self) -> bool {
+        self.odds >= RARE_SPOT && self.least >= RARE_MOVE
     }
     /// Le premier à parler n'a que « parole » devant le relanceur : l'arbre saute son tour.
     fn forced(&self) -> bool {
@@ -265,7 +273,9 @@ impl Place {
         let n = self.stage.game.hands[view.player].len();
         let mut next = self.clone();
         next.path.push(a);
-        next.odds *= self.shares(view)[a];
+        let share = self.shares(view)[a];
+        next.odds *= share;
+        next.least = next.least.min(share);
         next.id = moves[a].1;
         next.reach[view.player].iter_mut().zip(&view.play[a * n..]).for_each(|(r, s)| *r *= s);
         next
@@ -318,7 +328,7 @@ impl Place {
             leader,
             None,
         )
-        .map(|s| Place::start(Rc::new(s)))
+        .map(|s| Place { least: self.least, ..Place::start(Rc::new(s)) })
     }
     fn last_raiser(&self) -> Option<usize> {
         let tree = &self.stage.game.tree;
@@ -482,7 +492,7 @@ impl Hand {
         let mut odds = 1.0;
         for (street, step) in steps.iter().enumerate() {
             if street > 0 {
-                if place.odds < RARE_SPOT {
+                if !place.known() {
                     return Err(Reject::Unlikely);
                 }
                 let board = &place.stage.game.board;
@@ -510,11 +520,12 @@ impl Hand {
                 let more = street + 1 < steps.len();
                 let open = |a: usize| {
                     let m = &view.moves[a];
-                    if fits(symbol, m, facing) && !(more && all(m)) { shares[a] } else { 0.0 }
+                    let good = fits(symbol, m, facing) && !(more && all(m));
+                    if good && shares[a] >= RARE_MOVE { shares[a] } else { 0.0 }
                 };
                 let total: f32 = (0..shares.len()).map(open).sum();
                 odds *= total;
-                if total < RARE_MOVE || odds < RARE_LINE {
+                if odds < RARE_LINE {
                     return Err(Reject::Unlikely);
                 }
                 let a = pick(&mut rng, (0..shares.len()).map(open)).ok_or(Reject::Unlikely)?;
@@ -522,7 +533,7 @@ impl Hand {
                 place = place.follow(&view, a);
             }
         }
-        if place.odds < RARE_SPOT {
+        if !place.known() {
             return Err(Reject::Unlikely);
         }
         let view = place.stage.view(table, &place.path).ok_or(Reject::Unlikely)?;
@@ -627,8 +638,7 @@ impl Hand {
                         let scale = place.stage.game.pot / place.pot();
                         let firm = (0..view.moves.len())
                             .all(|a| sure(view.loss[a * n + i] * scale, view.play[a * n + i]));
-                        let known = place.odds >= RARE_SPOT;
-                        break if firm && known {
+                        break if firm && place.known() {
                             Outcome::Ask(place)
                         } else {
                             Outcome::Over(End::Stop)
@@ -652,7 +662,7 @@ impl Hand {
                         cards = 5;
                         break Outcome::Over(End::Showdown);
                     }
-                    if place.odds < RARE_SPOT {
+                    if !place.known() {
                         break Outcome::Over(End::Stop);
                     }
                     let keep = self.holes.map(Some);

@@ -100,7 +100,17 @@ fn grades_follow_the_published_thresholds() {
     assert_eq!(grade(0.021, 1.0), Grade::Wrong);
     // Près de la limite entre juste et faux, la main est écartée plutôt que notée au hasard. Entre
     // « meilleur » et « acceptable », les deux notes disent que l'action est bonne.
-    for (loss, play) in [(0.004, 0.1), (0.019, 1.0), (0.025, 0.0), (0.01, 0.06)] {
+    // Une action presque sans perte mais rarement jouée est celle qu'un calcul plus long fait le plus
+    // souvent passer de « meilleur » à « erreur » : elle n'est pas notée non plus.
+    for (loss, play) in [
+        (0.004, 0.1),
+        (0.019, 1.0),
+        (0.025, 0.0),
+        (0.01, 0.06),
+        (0.0, 0.05),
+        (0.002, 0.2),
+        (0.012, 0.9),
+    ] {
         assert!(!sure(loss, play), "{loss} {play}");
     }
     assert!(sure(0.0, 1.0) && sure(0.01, 0.5) && sure(0.05, 0.0));

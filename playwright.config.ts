@@ -9,11 +9,20 @@ const others = process.env.NAVIGATEURS
   ? [
       { name: 'firefox', device: 'Desktop Firefox', path: process.env.FIREFOX },
       { name: 'webkit', device: 'Desktop Safari', path: process.env.WEBKIT },
-    ].map(({ name, device, path }) => ({
-      name,
-      use: { ...devices[device], launchOptions: { executablePath: path } },
-      testMatch: /(table|solveur|smoke|puzzles)\.spec\.ts/,
-    }))
+    ]
+      .map(({ name, device, path }) => ({
+        name,
+        use: { ...devices[device], launchOptions: { executablePath: path } },
+        testMatch: /(table|solveur|smoke|puzzles)\.spec\.ts/,
+      }))
+      // Les formats d'Apple, dans le moteur de Safari.
+      .concat(
+        ['iPad Pro 11', 'iPad Pro 11 landscape', 'iPhone 15'].map((device) => ({
+          name: `${device} webkit`,
+          use: { ...devices[device], launchOptions: { executablePath: process.env.WEBKIT } },
+          testMatch: /(ipad|puzzles|faiblesses|duel)\.spec\.ts/,
+        })),
+      )
   : [];
 /** Formats tactiles. Même moteur que Safari avec `NAVIGATEURS`, mais pas la même machine qu'un iPad. */
 const touch = ['iPad Pro 11', 'iPad Pro 11 landscape', 'iPad Mini landscape', 'Pixel 7'].map(

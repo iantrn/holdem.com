@@ -27,15 +27,16 @@ pub fn grade(loss: f32, play: f32) -> Grade {
     }
 }
 
-/// Vrai si la note tient malgré l'imprécision du calcul. Une action trop près d'un seuil n'est pas notée :
-/// la main est écartée. Marges calibrées par `puzzles auditer`.
+/// Vrai si la note tient malgré l'imprécision du calcul : ou l'action coûte nettement, ou elle ne coûte
+/// presque rien et se joue souvent. Une perte presque nulle ne suffit pas : un calcul plus long abandonne
+/// parfois une action rarement jouée. Toute autre action fait écarter la main. Marges calibrées par
+/// `puzzles auditer`.
 pub fn sure(loss: f32, play: f32) -> bool {
-    loss <= SAFE_BEST || loss >= SAFE_WRONG || (loss <= SAFE_FINE && play >= SAFE_PLAYED)
+    loss >= SAFE_WRONG || (loss <= SAFE_GOOD && play >= SAFE_PLAYED)
 }
-pub const SAFE_BEST: f32 = 0.0035;
 pub const SAFE_WRONG: f32 = 0.03;
-pub const SAFE_FINE: f32 = 0.012;
-pub const SAFE_PLAYED: f32 = 0.15;
+pub const SAFE_GOOD: f32 = 0.01;
+pub const SAFE_PLAYED: f32 = 0.25;
 
 /// Pourquoi un tirage n'a pas donné de puzzle.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

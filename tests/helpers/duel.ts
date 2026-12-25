@@ -77,7 +77,9 @@ export async function simulate(
     const key = JSON.stringify(s);
     const hit = kept.get(key);
     if (hit) return hit;
-    const { answer } = await study.ask(s, { budget });
+    const { answer } = await study.ask(s, { budget }).catch((e: Error) => {
+      throw new Error(`${e.message} Main ${out.hands} : ${key}`);
+    });
     const made = { answer };
     kept.set(key, made);
     return made;

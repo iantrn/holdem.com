@@ -6,7 +6,7 @@ use solver::game::Game;
 use solver::native::Solver;
 use solver::puzzle::check::{Json, act, check};
 use solver::puzzle::flop::{Head, Spot, Table, decisions, write_flop, write_head};
-use solver::puzzle::grade::{BEST, FINE, Grade, SAFE_FINE, SAFE_PLAYED, SPREAD, grade, sure};
+use solver::puzzle::grade::{BEST, FINE, Grade, SPREAD, grade, sure};
 use solver::puzzle::pre::{self, Action, Book, Node};
 use solver::puzzle::scene::LINES;
 use solver::puzzle::session::{COUNT as SCENES, Session, name};
@@ -15,6 +15,7 @@ use solver::ring::{Config, Ring};
 use solver::table::{Act, Hand, Setup};
 use solver::tree::Kind;
 use solver::worth::{Choice, Equity, REALIZED, Worth, after, choices};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
@@ -475,6 +476,9 @@ fn solved(book: &mut Book) {
 const UNKNOWN: i64 = -1_000_000;
 /// Deux erreurs types d'un gain de cette solution, en centièmes : `GAIN_ERROR` de l'application, doublé.
 const DOUBT: f32 = 20.0;
+/// Avant le flop, le doute vient des gains estimés plus que du calcul : marges de l'action acceptable.
+const SAFE_FINE: f32 = 0.012;
+const SAFE_PLAYED: f32 = 0.15;
 
 /// Note d'une action du solveur préflop, 3 si l'imprécision de ses gains la laisse incertaine. Perte et base
 /// en centièmes de grosse blinde.
@@ -940,7 +944,9 @@ fn recount(args: &[String]) {
     std::process::exit((bad > 0) as i32);
 }
 
-/// Même question pour les flops des tables : chaque main qui pourrait être posée est notée deux fois.
+/// Même question pour les flops des tables : chaque main qui pourrait être posée est notée deux fois. Le
+/// premier calcul s'arrête vers cent tours, le second en fait `--tours`. `--suffixe` nomme les fichiers
+/// gardés, relus au lancement suivant.
 fn audit_flops(args: &[String], count: usize) {
     let only = text(args, "--id");
     let list = lines::lines();
@@ -948,7 +954,10 @@ fn audit_flops(args: &[String], count: usize) {
         .flat_map(|k| list.iter().map(move |l| (l, lines::flops(l.id, COUNT)[COUNT - 1 - 3 * k])))
         .filter(|(l, _)| only.as_ref().is_none_or(|x| l.id == x))
         .collect();
+    let suffix = text(args, "--suffixe").unwrap_or("long".into());
+    let rounds = number(args, "--tours", 1000) as u32;
     let next = AtomicUsize::new(0);
+    let total = Mutex::new(Shift::default());
     std::thread::scope(|scope| {
         for _ in 0..number(args, "--fils", 4) {
             scope.spawn(|| {
@@ -960,34 +969,67 @@ fn audit_flops(args: &[String], count: usize) {
                         Table::read(data).unwrap()
                     };
                     let old = table(std::fs::read(part(line.id, flop)).unwrap());
-                    let path = part(line.id, flop).replace(".flop", ".audit");
+                    let path = part(line.id, flop).replace(".flop", &format!(".{suffix}"));
                     let (block, gap, rounds) = match std::fs::read(&path) {
                         Ok(block) => (block, f64::NAN, 0),
-                        Err(_) => solve(&head, flop, TARGET / 3.0, 5 * LIMIT),
+                        Err(_) => solve(&head, flop, 0.0, rounds),
                     };
                     std::fs::write(&path, &block).unwrap();
                     let new = table(block);
+                    let mut sum = Shift::default();
+                    let said = compare(&old, &new, &mut sum);
                     println!(
-                        "{} {flop:?} : écart {:.3} % puis {:.3} % en {rounds} itérations ; {}",
+                        "{} {flop:?} : écart {:.3} % puis {:.3} % en {rounds} itérations ; {}{said}",
                         line.id,
                         old.gaps[0] * 100.0,
                         gap * 100.0,
-                        compare(&old, &new)
+                        sum.text()
                     );
+                    total.lock().unwrap().add(&sum);
                 }
             });
         }
     });
+    println!("Total : {}", total.lock().unwrap().text());
+}
+
+/// Ce que devient une note quand le calcul dure plus longtemps, en part des coups.
+#[derive(Default)]
+struct Shift {
+    all: f32,
+    asked: f32,
+    /// Une note passe de bonne à erreur, ou l'inverse.
+    moved: f32,
+    /// Un meilleur coup devient une erreur.
+    fallen: f32,
+}
+impl Shift {
+    fn add(&mut self, x: &Shift) {
+        self.all += x.all;
+        self.asked += x.asked;
+        self.moved += x.moved;
+        self.fallen += x.fallen;
+    }
+    fn text(&self) -> String {
+        let part = |x: f32, y: f32| 100.0 * x / y.max(1e-9);
+        format!(
+            "{:.1} % de mains posables, dont {:.2} % changent de note d'erreur et {:.2} % ont un meilleur coup devenu erreur",
+            part(self.asked, self.all),
+            part(self.moved, self.asked),
+            part(self.fallen, self.asked)
+        )
+    }
 }
 
 /// Mains qui pourraient être posées d'après `old`, et ce qu'en dit `new`. Une ligne par décision : la part
 /// des coups qui y mènent, le poids des mains dont une note d'erreur change, et la pire perte d'une action
 /// donnée pour bonne.
-fn compare(old: &Table, new: &Table) -> String {
+fn compare(old: &Table, new: &Table, sum: &mut Shift) -> String {
     let game = old.game(0).unwrap();
     let mut out = String::new();
     for path in decisions(&game.tree) {
         let (mut id, mut reach, mut odds) = (0, game.weights.clone(), 1.0);
+        let (mut later, mut then) = (game.weights.clone(), 1.0);
         let mut said = String::new();
         for (k, a) in path.iter().enumerate() {
             let Kind::Action { player, moves, .. } = &game.tree.nodes[id].kind else { break };
@@ -996,6 +1038,10 @@ fn compare(old: &Table, new: &Table) -> String {
             let before: f32 = reach[*player].iter().sum();
             reach[*player].iter_mut().zip(&play[a * n..]).for_each(|(r, s)| *r *= s);
             odds *= reach[*player].iter().sum::<f32>() / before.max(1e-9);
+            let play = new.spot(0, &game, &path[..k]).unwrap().play;
+            let before: f32 = later[*player].iter().sum();
+            later[*player].iter_mut().zip(&play[a * n..]).for_each(|(r, s)| *r *= s);
+            then *= later[*player].iter().sum::<f32>() / before.max(1e-9);
             said += &format!("{:?} ", moves[*a].0);
             id = moves[*a].1;
         }
@@ -1006,6 +1052,7 @@ fn compare(old: &Table, new: &Table) -> String {
         let reach = &reach[*player];
         let n = reach.len();
         let (mut asked, mut weight, mut flips, mut flipped, mut far) = (0, 0.0, 0, 0.0, 0f32);
+        let mut fallen = 0.0;
         let top = reach.iter().fold(0f32, |x, y| x.max(*y));
         for i in (0..n).filter(|i| reach[*i] >= 0.05 * top && top > 0.0) {
             let cells: Vec<usize> = (0..moves.len()).map(|m| m * n + i).collect();
@@ -1017,6 +1064,10 @@ fn compare(old: &Table, new: &Table) -> String {
             }
             (asked, weight) = (asked + 1, weight + reach[i]);
             let wrong = |s: &Spot, k: usize| grade(loss(s, k), s.play[k]) == Grade::Wrong;
+            let best = |s: &Spot, k: usize| grade(loss(s, k), s.play[k]) == Grade::Best;
+            if cells.iter().any(|k| best(&a, *k) && wrong(&b, *k)) {
+                fallen += reach[i];
+            }
             let bad: Vec<_> = cells.iter().filter(|k| wrong(&a, **k) != wrong(&b, **k)).collect();
             if !bad.is_empty() {
                 (flips, flipped) = (flips + 1, flipped + reach[i]);
@@ -1024,9 +1075,17 @@ fn compare(old: &Table, new: &Table) -> String {
                 far = bad.iter().fold(far, |x, k| x.max(lost(k)));
             }
         }
+        let all = reach.iter().sum::<f32>().max(1e-9);
+        sum.add(&Shift {
+            all: odds,
+            asked: odds * weight / all,
+            moved: odds * flipped / all,
+            fallen: odds * fallen / all,
+        });
         out += &format!(
-            "\n  {:6.2} % des coups, {asked} mains, {flips} changent ({:.2} % du poids), pire {far:.2} % du pot : {said}",
+            "\n  {:6.2} % des coups, puis {:.2}, {asked} mains, {flips} changent ({:.2} % du poids), pire {far:.2} % du pot : {said}",
             100.0 * odds,
+            100.0 * then,
             100.0 * flipped / weight.max(1e-9)
         );
     }
@@ -1074,8 +1133,10 @@ fn audit(args: &[String]) {
         let wrong = |x: [f32; 2]| grade(x[1], x[0]) == Grade::Wrong;
         let flips: Vec<_> =
             rows.iter().filter(|r| r.iter().any(|[a, b]| wrong(*a) != wrong(*b))).collect();
+        let best = |x: [f32; 2]| grade(x[1], x[0]) == Grade::Best;
+        let fallen = flips.iter().filter(|r| r.iter().any(|[a, b]| best(*a) && wrong(*b))).count();
         println!(
-            "{} : {} puzzles, une note d'erreur change dans {} ; perte déplacée de {:.3} % du pot (médiane), {:.3} (p90), {:.3} (p99), {:.3} (max)",
+            "{} : {} puzzles, une note d'erreur change dans {}, un meilleur coup devient une erreur dans {fallen} ; perte déplacée de {:.3} % du pot (médiane), {:.3} (p90), {:.3} (p99), {:.3} (max)",
             name(scene),
             rows.len(),
             flips.len(),

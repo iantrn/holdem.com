@@ -19,7 +19,7 @@
     "e2e": "playwright test --trace off",
     "deploy": "tsx scripts/deploy.ts",
     "solver:build": "tsx scripts/build-solver.ts",
-    "e2e:navigateurs": "NAVIGATEURS=1 playwright test --project firefox --project webkit --workers 1",
+    "e2e:navigateurs": "NAVIGATEURS=1 playwright test --project firefox --project '*webkit' --workers 1",
     "bench:table": "tsx scripts/bench-table.ts",
     "tables:pack": "tsx scripts/pack-tables.ts",
     "puzzles:pack": "tsx scripts/pack-puzzles.ts",

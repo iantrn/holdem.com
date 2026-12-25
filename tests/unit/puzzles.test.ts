@@ -7,6 +7,7 @@ import {
   puzzleKey,
   readPuzzle,
   SCENES,
+  sceneRank,
   type PuzzleAsk,
   type PuzzleRef,
   type PuzzleStep,
@@ -179,6 +180,32 @@ describe('puzzles tirés du module', () => {
     expect(seen.model.size).toBeGreaterThan(100);
     expect([...wrong]).toEqual([]);
   });
+  it('ne pose pas une question sur une mise qu’un calcul plus long abandonne', () => {
+    // Deux mises vues par `puzzles auditer --flops 2` : 8 et 10 % des coups, puis 0,02 et 0,03 % dans un
+    // calcul dix fois plus long. Face à elles, le « meilleur coup » coûtait alors jusqu'à 36 % du pot.
+    const gone = [
+      { stack: 10_000, ranks: '1,2,2', bet: 413 },
+      { stack: 3000, ranks: '5,7,8', bet: 428 },
+    ];
+    const asked: string[] = [];
+    let flops = 0;
+    for (const step of draw(sceneRank('defense-cbet'), 1500)) {
+      const last = step.states.at(-1)!;
+      const board = visibleBoard(last)
+        .map((c) => c >> 2)
+        .sort((a, b) => a - b);
+      const spot = gone.find(
+        (x) => x.stack === Math.min(...last.config.stacks) && x.ranks === board.join(),
+      );
+      if (!spot) continue;
+      flops++;
+      const bet = last.log.at(-1)!;
+      if (bet.type === 'bet' && Math.abs(bet.to - spot.bet) <= 2) asked.push(puzzleKey(step));
+    }
+    expect(flops).toBeGreaterThan(20);
+    expect(asked).toEqual([]);
+  });
+
   it('aucune action proposée ne trahit la réponse : chacune est parfois la bonne', () => {
     const of = new Map<string, { offered: number; right: number }>();
     for (const p of preflop()) {

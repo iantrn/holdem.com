@@ -277,6 +277,37 @@ describe('défauts trouvés à la relecture', () => {
     expect(at({ cap: '' }).setup.rake.cap).toBeGreaterThan(1e5);
   });
 
+  it('une relance de plus que n’en connaît le flop précalculé a quand même une réponse', async () => {
+    // Trouvé par `scripts/duel-simulation.ts` : la table suit la ligne jusqu'à une décision qu'elle n'a pas.
+    const s: Situation = {
+      format: 'cash',
+      setup: {
+        button: 0,
+        stacks: [20_000, 20_000],
+        small: 50,
+        big: 100,
+        ante: 0,
+        bigAnte: 0,
+        straddles: [],
+        dead: 0,
+        rake: { rate: 0, cap: 0, noFlopNoDrop: true },
+      },
+      prizes: null,
+      board: [2, 49, 0],
+      acts: [
+        { type: 'bet', to: 200 },
+        { type: 'call' },
+        { type: 'check' },
+        { type: 'bet', to: 300 },
+        { type: 'bet', to: 900 },
+        { type: 'bet', to: 2550 },
+      ],
+    };
+    for (let n = 3; n <= s.acts.length; n++) {
+      const part = { ...s, acts: s.acts.slice(0, n) };
+      check(await study.ask(part, { budget: 150 }), part);
+    }
+  });
   it('un joueur peut relancer deux fois sur la même rue', async () => {
     for (const [line, board] of [
       ['250+c+x+x+x+x+200+600+1400+3000', 'Qs Jh 2h 8d 3c'],

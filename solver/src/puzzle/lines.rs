@@ -1,5 +1,6 @@
 //! Lignes préflop dont les flops sont résolus d'avance. En natif seulement.
 
+use crate::deal::canonical;
 use crate::flops::FLOPS;
 use crate::formats::{Line, configs, ranges};
 use crate::multiway::replay;
@@ -38,13 +39,32 @@ pub fn head(line: &Line, file: &[u8]) -> Head {
     }
 }
 
-/// `count` flops d'une ligne, tirés de la liste représentative : d'autres pour chaque ligne.
+/// Les 1 755 flops à une permutation des couleurs près, pesés par le nombre de flops réels de chacun.
+fn all() -> Vec<([u8; 3], f32)> {
+    let mut found = std::collections::BTreeMap::new();
+    for a in 0..52 {
+        for b in a + 1..52 {
+            for c in b + 1..52 {
+                *found.entry(canonical(&[a, b, c]).0).or_insert(0.0) += 1.0;
+            }
+        }
+    }
+    found.into_iter().collect()
+}
+
+/// `count` flops d'une ligne : d'abord ceux de la liste représentative, dans un ordre propre à la ligne, puis
+/// d'autres tirés selon leur fréquence réelle. En demander plus ne change pas les premiers.
 pub fn flops(line: &str, count: usize) -> Vec<[u8; 3]> {
     let seed = line.bytes().fold(41u64, |s, b| s.wrapping_mul(131).wrapping_add(b as u64));
     let mut rng = Rng::new(seed);
     let mut left: Vec<_> = FLOPS.to_vec();
-    (0..count.min(left.len()))
+    let mut more = all();
+    more.retain(|f| !left.iter().any(|x| canonical(&x.0).0 == f.0));
+    (0..count.min(left.len() + more.len()))
         .map(|_| {
+            if left.is_empty() {
+                left = std::mem::take(&mut more);
+            }
             let mut x = rng.unit() * left.iter().map(|f| f.1).sum::<f32>();
             let i = left.iter().position(|f| {
                 x -= f.1;
@@ -53,4 +73,25 @@ pub fn flops(line: &str, count: usize) -> Vec<[u8; 3]> {
             left.swap_remove(i.unwrap_or(left.len() - 1)).0
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lists_are_nested_and_without_repeats() {
+        let every = all();
+        assert_eq!(every.len(), 1755);
+        assert_eq!(every.iter().map(|f| f.1).sum::<f32>(), 22100.0);
+        for line in lines() {
+            let long = flops(line.id, 120);
+            for count in [25, 39, 60] {
+                assert_eq!(flops(line.id, count), long[..count]);
+            }
+            let shapes: std::collections::BTreeSet<_> =
+                long.iter().map(|f| canonical(f).0).collect();
+            assert_eq!(shapes.len(), 120);
+        }
+    }
 }
