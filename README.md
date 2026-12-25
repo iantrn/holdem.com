@@ -4,6 +4,7 @@ Application web pour apprendre et pratiquer le Texas Hold'em No-Limit, seul, en 
 
 - **Apprendre** : 25 leçons courtes avec quiz et glossaire.
 - **Exercices** : 50 spots commentés, 7 types de questions générées, défi du jour, séances adaptatives de 10 questions avec bilan, Rush, révision des erreurs.
+- **Puzzles** : des mains générées à la demande, avant ou après le flop. Choisir son action, lire la correction chiffrée, progresser avec une cote. Classique, série de 3 ou 5 minutes, puzzle du jour, entraînement par thème.
 - **Jouer** : 1 à 5 bots de styles différents, avec indices ou en mode défi, et un bilan de vos décisions à la fin de chaque main.
 - **Analyser** : saisir ou importer une main, la rejouer rue par rue, lire une revue de chaque décision.
 - **Étudier** : chartes à consulter ou à reconstituer de mémoire, éditeur de ranges, équité, cotes, combinaisons, tapis courts, solveur du préflop à la rivière à deux joueurs, solveur de table de 2 à 9 joueurs avec la fiabilité de chaque réponse.
@@ -57,7 +58,7 @@ Lance lint, types, tests, construction, budget de poids et tests dans le navigat
 npx playwright install chromium
 ```
 
-`npm run verify:quick` fait la même chose sans navigateur. `npm run bench` mesure les performances sur la version construite, `npm run bench:table` celles du solveur de table. `npm run e2e:navigateurs` rejoue les tests du solveur dans Firefox et WebKit, s'ils sont installés (`npx playwright install firefox webkit`).
+`npm run verify:quick` fait la même chose sans navigateur. `npm run bench` mesure les performances sur la version construite, `npm run bench:table` celles du solveur de table, `npm run bench:puzzles` celles des puzzles. `npm run e2e:navigateurs` rejoue les tests du solveur dans Firefox et WebKit, s'ils sont installés (`npx playwright install firefox webkit`).
 
 ## Solveur en ligne de commande
 
@@ -87,6 +88,36 @@ npm run tables:pack
 
 Un calcul interrompu reprend où il en était.
 
+### Tables des puzzles
+
+Le mode « Puzzles » a ses propres tables, dans `public/tables/puzzles/`. [docs/puzzles/RAPPORT.md](docs/puzzles/RAPPORT.md) donne les durées et toutes les commandes de contrôle.
+
+```bash
+cd solver && cargo run --release --bin puzzles -- apprendre
+```
+
+```bash
+cd solver && cargo run --release --bin puzzles -- flops
+```
+
+```bash
+cd solver && cargo run --release --bin puzzles -- preflop
+```
+
+Met à plat les solutions de l'écran « Solveur préflop », que l'étape suivante relit :
+
+```bash
+npx tsx scripts/puzzles-solveur.ts
+```
+
+```bash
+cd solver && cargo run --release --bin puzzles -- assembler
+```
+
+```bash
+npm run puzzles:pack
+```
+
 ## Vos données
 
 Leçons, réponses, mains, ranges et notes restent dans la base locale du navigateur (IndexedDB). Effacer les données de navigation les supprime : l'écran « Paramètres » permet de les exporter et de les réimporter.
@@ -99,4 +130,5 @@ Chaque chiffre est étiqueté exact, estimation, heuristique ou solveur. La revu
 
 - [Produit](docs/product/PRODUCT.md) et [format texte des mains](docs/product/FORMAT-MAINS.md)
 - [Architecture](docs/architecture/ARCHITECTURE.md) et [décisions](docs/architecture/DECISIONS/)
+- Puzzles : [décisions](docs/puzzles/DECISIONS.md) et [rapport](docs/puzzles/RAPPORT.md)
 - [Feuille de route](docs/plan/ROADMAP.md) et [état](docs/plan/STATUS.md)

@@ -17,27 +17,34 @@ pub struct Config {
     pub id: String,
     pub setup: Setup,
     pub prizes: Option<Prizes>,
+    /// Entrer sans relancer hors des blindes. Les tables des puzzles s'en passent : sans jouer le flop, le
+    /// modèle juge ces entrées aussi bonnes qu'une ouverture, même avec deux as.
+    pub limps: bool,
+    /// Une seule mise permise : tapis. La table se joue « tapis ou fold ».
+    pub jams: bool,
 }
 
 /// Fin de coup avant le flop.
-struct Finish {
-    hand: Hand,
+pub(crate) struct Finish {
+    pub(crate) hand: Hand,
     /// Places encore dans le coup, et celle qui parlera la dernière au flop.
-    alive: Vec<u8>,
+    pub(crate) alive: Vec<u8>,
     last: usize,
     /// Rang dans `SPRS` et part du rang suivant ; `None` : le coup se finit sans autre mise.
-    spr: Option<(usize, f32)>,
+    pub(crate) spr: Option<(usize, f32)>,
 }
 
 pub struct Ring {
     pub config: Config,
     pub tree: Tree,
     pub moves: Vec<Vec<Act>>,
-    ends: Vec<Finish>,
+    pub(crate) ends: Vec<Finish>,
+    /// Force de la correction d'équité après le flop : 1, sauf pour voir ce qu'elle change.
+    pub realized: f32,
 }
 
 /// Actions proposées. Montants en centièmes de grosse blinde.
-pub fn options(h: &Hand) -> Vec<Act> {
+pub fn options(h: &Hand, limps: bool, jams: bool) -> Vec<Act> {
     let Some(l) = h.legal() else { return vec![] };
     let me = h.to_act;
     let big = h.setup.big;
@@ -53,10 +60,14 @@ pub fn options(h: &Hand) -> Vec<Act> {
     let invested = h.acted[me] > 0;
     let jammed = h.leader.is_some_and(|x| h.stacks[x] == 0);
     let mut out = vec![if l.check { Act::Check } else { Act::Fold }];
+    if jams && !jammed {
+        out.extend(l.raise.map(|(_, high)| Act::To(high)));
+        return out;
+    }
     let limit = match h.raises {
         // Face à un tapis, l'arbre ne doit pas forcer une grosse main à se coucher.
         _ if jammed => 2 + invested as usize,
-        0 => 1 + blinds.contains(&me) as usize,
+        0 => limps as usize + blinds.contains(&me) as usize,
         1 => 1 + (blinds[1] == me || invested) as usize,
         // Sans avoir encore misé, on se couche ou on relance.
         _ => invested as usize,
@@ -66,13 +77,15 @@ pub fn options(h: &Hand) -> Vec<Act> {
     }
     let Some((low, high)) = l.raise else { return out };
     let jam = Act::To(high);
-    let late = |i: usize| (i + h.setup.players - blinds[0]) % h.setup.players;
+    // Premier à parler après le flop : à deux, c'est la grosse blinde.
+    let first = blinds[(h.setup.players == 2) as usize];
+    let late = |i: usize| (i + h.setup.players - first) % h.setup.players;
     let to = match h.raises {
         0 => {
             let limpers = callers as i64;
             let open = if limpers > 0 {
                 3 * big + limpers * big
-            } else if me == blinds[0] {
+            } else if me == first {
                 3 * big
             } else if deep <= 40 * big {
                 2 * big + big / 10
@@ -107,7 +120,8 @@ pub fn options(h: &Hand) -> Vec<Act> {
 
 impl Ring {
     pub fn new(config: Config) -> Ring {
-        let mut r = Ring { tree: Tree::default(), moves: vec![], ends: vec![], config };
+        let mut r =
+            Ring { tree: Tree::default(), moves: vec![], ends: vec![], config, realized: 1.0 };
         let first = Hand::new(r.config.setup).expect("table valable");
         r.add(first);
         r
@@ -119,7 +133,7 @@ impl Ring {
             self.ends.push(Finish::new(h));
             return self.tree.end();
         }
-        let moves = options(&h);
+        let moves = options(&h, self.config.limps, self.config.jams);
         let id = self.tree.act(h.to_act, moves.len(), TYPES);
         self.moves.push(moves.clone());
         for (a, m) in moves.into_iter().enumerate() {
@@ -248,7 +262,7 @@ impl Finish {
     }
 
     /// Part du pot qu'une main gagne en plus ou en moins de son équité.
-    fn realized(&self, seat: usize, kind: usize) -> f32 {
+    pub(crate) fn realized(&self, seat: usize, kind: usize) -> f32 {
         let Some((i, part)) = self.spr else { return 0.0 };
         let role = (seat == self.last) as usize;
         let at = |i: usize| PERMILLE[i][role][kind] as f32 / 1000.0;
@@ -324,7 +338,7 @@ impl Deal for Dealt<'_> {
         {
             let mean = seats.map(|i| f.realized(i, self.kinds[i] as usize)).sum::<f32>() / k as f32;
             let mine = f.realized(player, self.kinds[player] as usize) - mean;
-            out += mine * (value(1 << j) - value(1 << ((j + 1) % k)));
+            out += self.ring.realized * mine * (value(1 << j) - value(1 << ((j + 1) % k)));
         }
         out
     }
@@ -332,7 +346,7 @@ impl Deal for Dealt<'_> {
 
 impl Ring {
     /// Gain de chaque place, en grosses blindes ou en part des prix, si les places de `mask` gagnent.
-    fn value(&self, f: &Finish, mask: usize) -> [f32; MAX] {
+    pub(crate) fn value(&self, f: &Finish, mask: usize) -> [f32; MAX] {
         let mut forces = [0; MAX];
         f.alive
             .iter()

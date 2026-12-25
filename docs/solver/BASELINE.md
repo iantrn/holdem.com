@@ -113,3 +113,56 @@ Turn de 700 ms, mono-thread, dans Node : 33 % du temps dans le passage des regre
 
 - **Essai écarté** : réunir en une seule passe la lecture des regrets et leur somme. À travail égal, meilleur temps de 17,8 ms par tour contre 17,2 : aucun gain. Ces boucles sont déjà vectorielles.
 - **Essai gardé** : choisir le jeu du flop selon la vitesse mesurée. Avant, un processeur ralenti commençait un jeu trop grand et s'arrêtait à 72 % d'écart. Il finit maintenant à 4,9 %.
+
+# Mesures des puzzles
+
+24 décembre 2026, même machine, site construit et servi en local. Au p99 de cinq mesures, c'est la pire.
+
+## Porte de sortie
+
+`npm run bench:puzzles`, puis `-- --navigateur firefox` et `-- --navigateur webkit`. Le temps va du clic à la première image qui montre le puzzle. 100 puzzles par ligne, 5 pour les démarrages. Médiane, puis p99.
+
+| Mesure | Limite au p99 | Chromium 159, avant | Chromium 159 | Firefox 159 | WebKit 26.6 |
+|---|---|---|---|---|---|
+| Puzzle préflop, réponse en 2 s | 100 ms | 9,8 / 19 ms | 11 / 18 ms | 11 / 23 ms | 31 / 48 ms |
+| Puzzle postflop, réponse en 2 s | 100 ms | 8,9 / 20 ms | 10 / 18 ms | 13 / 28 ms | 41 / 54 ms |
+| Changer de type 100 fois sans pause | 100 ms | 17 / **156 ms** | 14 / 29 ms | 17 / 35 ms | 41 / 66 ms |
+| Postflop enchaîné sans réfléchir | 100 ms | 34 / **143 ms** | 9,4 / 21 ms | 11 / 25 ms | 17 / 55 ms |
+| Une image pendant les calculs | 50 ms | 17 / 17 ms | 17 / 17 ms | 17 / 19 ms | 16 / 17 ms |
+| Premier puzzle, rien en cache | aucune | 417 / 598 ms | 420 / 467 ms | 521 / 592 ms | 629 / 676 ms |
+| Premier puzzle, visite suivante | aucune | 376 / 492 ms | 377 / 394 ms | 419 / 449 ms | 517 / 522 ms |
+| Mémoire de la page, solveur compris | 512 Mo | 222 Mo | 235 Mo | non mesurée | non mesurée |
+
+« Avant » : tables finales et réserve agrandie, mais équité du flop pas encore optimisée. Sans réseau réel : les fichiers viennent de la machine même.
+
+## Calculs de base
+
+`npm run bench:puzzles -- --noyau`. Un seul fil, dans la page. Médiane, puis p99.
+
+| Calcul | Chromium, avant | Chromium | Firefox, avant | Firefox | WebKit, avant | WebKit |
+|---|---|---|---|---|---|---|
+| Évaluateur, 1 million de mains | 27 / 31 ms | 28 / 31 ms | 28 / 38 ms | 28 / 43 ms | 28 / 29 ms | 28 / 29 ms |
+| Abattage range contre range, 1 000 fois | 5,5 / 7,1 ms | 5,5 / 6,9 ms | 9 / 11 ms | 6 / 7 ms | 6 / 9 ms | 5 / 8 ms |
+| Rivière, 100 itérations | 3,9 / 4,3 ms | 3,8 / 4,4 ms | 4 / 5 ms | 4 / 6 ms | 4 / 5 ms | 4 / 5 ms |
+| Rivière, 2 000 itérations, le plus permis | non mesuré | 71 / 117 ms | non mesuré | 80 / 90 ms | non mesuré | 67 / 74 ms |
+| Turn, 60 itérations | 645 / 936 ms | 582 / 755 ms | 678 / 787 ms | 662 / 741 ms | 639 / 743 ms | 546 / 630 ms |
+| Table préflop, lecture | non mesuré | 29 / 48 ms | non mesuré | 47 / 114 ms | non mesuré | 41 / 399 ms |
+| Tables de flops, lecture de chacune | non mesuré | 13 à 28 / 38 ms au plus | non mesuré | 17 à 35 / 62 ms au plus | non mesuré | 14 à 35 / 66 ms au plus |
+| Mémoire du module, tables comprises | 9,2 Mo sans les tables | 16 Mo | 9,2 Mo sans les tables | 16 Mo | 9,2 Mo sans les tables | 16 Mo |
+
+La rivière se résout donc en 0,12 s au pire, pour une limite d'une seconde.
+
+## Ce qui a été essayé
+
+| Changement | Mesure | Avant | Après | Sort |
+|---|---|---|---|---|
+| Équité d'une seule main dans la correction, au lieu de toute la range | un puzzle de flop, WebAssembly dans Node | 56 à 93 ms | 3 à 7 ms | Gardé, même valeur à 2 × 10⁻⁵ près (test) |
+| Tampons réutilisés d'une itération à l'autre | turn, 60 itérations, natif sur un cœur, trois tableaux | 463, 344 et 460 ms | 258, 186 et 265 ms | Gardé, valeurs identiques |
+| idem | rivière, 100 itérations, natif | 3,4 à 3,7 ms | 1,8 à 2,1 ms | Gardé |
+| idem | turn, dans Chromium | 645 ms | 582 ms | Le gain natif ne se retrouve pas dans le navigateur |
+| Réserve de 8 flops et de 6 puzzles longs, au lieu de 3 et 4 | voir la porte de sortie | | | Gardé, ne suffisait pas seul |
+| Autres exposants de DCFR, CFR+ prédictif | écart après un même nombre d'itérations | | aucun gain | Retiré |
+
+Profil avant l'équité d'une main (`valgrind --tool=callgrind`, 21 puzzles de c-bet) : 90 % du temps à classer et comparer les mains des 990 suites possibles.
+
+Déjà en place avant ces mesures : SIMD128, tableaux de f32 contigus, abattage O(n), couleurs équivalentes réunies, une ou deux tailles de mise. Pas de calcul partagé entre fils : GitHub Pages n'envoie pas les en-têtes COOP et COEP. Trois workers indépendants le remplacent.

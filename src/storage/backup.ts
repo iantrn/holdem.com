@@ -2,7 +2,9 @@ import { CONCEPTS } from '../domain/scenario.ts';
 import { RECORD_ID, validateRecord } from '../domain/record.ts';
 import { parseRange } from '../strategy/ranges.ts';
 import { QUESTION_KINDS } from '../training/question.ts';
+import { CHOICES, PUZZLE_MODES } from '../training/puzzles.ts';
 import { MODES } from '../training/stats.ts';
+import { SCENES } from '../strategy/puzzle.ts';
 import { MAX_MS } from './repo.ts';
 import { parseCards } from '../domain/cards.ts';
 import { db, DEFAULT_SETTINGS, notifyChange, STORES, type Schema } from './db.ts';
@@ -10,9 +12,15 @@ import { db, DEFAULT_SETTINGS, notifyChange, STORES, type Schema } from './db.ts
 export const BACKUP_FORMAT = 'holdem-solo';
 export const BACKUP_VERSION = 1;
 
+/** Parties ajoutées après la première version : absentes des anciens fichiers. */
+const LATER = ['solutions', 'puzzles', 'puzzleRuns'] as const;
+type Later = (typeof LATER)[number];
 type Data = {
-  [S in Exclude<(typeof STORES)[number], 'kv' | 'solutions'>]: Schema[S]['value'][];
+  [S in Exclude<(typeof STORES)[number], 'kv' | Later>]: Schema[S]['value'][];
 } & {
+  puzzles?: Schema['puzzles']['value'][];
+  puzzleRuns?: Schema['puzzleRuns']['value'][];
+  cotesPuzzles?: unknown;
   /** Questions posées au solveur, sans leurs résultats. Absentes des anciens fichiers. */
   solutions?: Schema['solutions']['value'][];
   settings: unknown;
@@ -49,6 +57,9 @@ export async function exportAll(now: Date): Promise<Backup> {
     sets,
     solutions,
     rushes,
+    puzzles,
+    puzzleRuns,
+    cotesPuzzles,
   ] = await Promise.all([
     tx.objectStore('kv').get('settings'),
     tx.objectStore('kv').get('rating'),
@@ -62,6 +73,9 @@ export async function exportAll(now: Date): Promise<Backup> {
     tx.objectStore('sets').getAll(),
     tx.objectStore('solutions').getAll(),
     tx.objectStore('rushes').getAll(),
+    tx.objectStore('puzzles').getAll(),
+    tx.objectStore('puzzleRuns').getAll(),
+    tx.objectStore('kv').get('cotes-puzzles'),
   ]);
   await tx.done;
   return {
@@ -82,6 +96,9 @@ export async function exportAll(now: Date): Promise<Backup> {
       // Les résultats pèsent des centaines de Ko chacun et se recalculent à l'ouverture.
       solutions: solutions.map((s) => ({ ...s, street: undefined })),
       rushes: rushes.map(withoutId),
+      puzzles,
+      puzzleRuns,
+      cotesPuzzles,
     },
   };
 }
@@ -150,6 +167,12 @@ function validQuestion(q: unknown): boolean {
     between(maxRaises, 1, 4)
   );
 }
+const validRating = (r: unknown) =>
+  isRow(r) &&
+  between(r.value, 0, 5000) &&
+  between(r.deviation, 1, 1000) &&
+  between(r.count, 0, 1e9) &&
+  time(r.at);
 const solution = (r: Row) =>
   item(r) &&
   text(r.name) &&
@@ -188,6 +211,30 @@ const CHECKS: Record<
   notes: (r) => item(r) && text(r.title) && text(r.body, 100_000),
   sets: (r) => item(r) && text(r.name) && filters(r.filters),
   rushes: (r) => time(r.at) && between(r.correct, 0, 1e6) && between(r.answered, 0, 1e6),
+  puzzles: (r) =>
+    text(r.id) &&
+    time(r.at) &&
+    oneOf(PUZZLE_MODES)(r.mode) &&
+    oneOf(SCENES.map((s) => s.id))(r.scene) &&
+    Number.isInteger(r.seed) &&
+    between(r.seed, 0, 2 ** 32 - 1) &&
+    text(r.version, 40) &&
+    listOf(r.choices, (x) => between(x, 0, 20)) &&
+    listOf(r.verdicts, verdict) &&
+    r.verdicts.length > 0 &&
+    r.verdicts.length === r.choices.length &&
+    between(r.difficulty, 1, 5) &&
+    typeof r.hint === 'boolean' &&
+    between(r.ms, 0, Number.MAX_VALUE) &&
+    [undefined, true, false].includes(r.done as boolean | undefined) &&
+    [r.before, r.after].every((x) => x === undefined || validRating(x)),
+  puzzleRuns: (r) =>
+    text(r.id) &&
+    time(r.at) &&
+    oneOf([3, 5])(r.minutes) &&
+    oneOf(CHOICES)(r.choice) &&
+    between(r.correct, 0, 1e6) &&
+    between(r.answered, 0, 1e6),
 };
 
 /** Valide tout le fichier avant d'écrire quoi que ce soit. */
@@ -205,7 +252,7 @@ export function parseBackup(source: string): Data {
   const d = x.data;
   if (!isRow(d)) throw new BackupError('Le fichier ne contient aucune donnée.');
   for (const [store, ok] of Object.entries(CHECKS)) {
-    const rows = d[store];
+    const rows = d[store] ?? (LATER.includes(store as Later) ? [] : undefined);
     if (!Array.isArray(rows)) throw new BackupError(`La partie « ${store} » manque.`);
     const bad = rows.findIndex((r) => !isRow(r) || !ok(r));
     if (bad >= 0)
@@ -233,16 +280,15 @@ export function parseBackup(source: string): Data {
       ? { ...DEFAULT_SETTINGS, ...s }
       : undefined;
   const r = d.rating;
-  const rating =
-    isRow(r) &&
-    between(r.value, 0, 5000) &&
-    between(r.deviation, 1, 1000) &&
-    between(r.count, 0, 1e9) &&
-    time(r.at)
-      ? r
-      : undefined;
+  const rating = validRating(r) ? r : undefined;
   if (s !== undefined && !settings) throw new BackupError('Les réglages sont invalides.');
   if (r !== undefined && !rating) throw new BackupError('La cote est invalide.');
+  const cotes = d.cotesPuzzles;
+  if (
+    cotes !== undefined &&
+    !(isRow(cotes) && validRating(cotes.preflop) && validRating(cotes.postflop))
+  )
+    throw new BackupError('Les cotes des puzzles sont invalides.');
   const c = d.chartes;
   const chartScore = (x: unknown) =>
     isRow(x) && between(x.overlap, 0, 1) && time(x.at) && between(x.version, 1, 1e6);
@@ -276,6 +322,7 @@ export async function importAll(source: string): Promise<void> {
     if (data.settings) await kv.put(data.settings, 'settings');
     if (data.rating) await kv.put(data.rating, 'rating');
     if (data.chartes) await kv.put(data.chartes, 'chartes');
+    if (data.cotesPuzzles) await kv.put(data.cotesPuzzles, 'cotes-puzzles');
     for (const store of STORES)
       if (store !== 'kv') for (const row of data[store] ?? []) await tx.objectStore(store).put(row);
     await tx.done;

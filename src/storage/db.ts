@@ -1,6 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { HandRecord } from '../domain/record.ts';
 import type { Filters } from '../training/bank.ts';
+import type { Choice, PuzzleAttempt, PuzzleRun } from '../training/puzzles.ts';
 import type { ReviewCard } from '../training/srs.ts';
 import type { Attempt } from '../training/stats.ts';
 import type { StreetSolution } from '../workers/street.ts';
@@ -96,7 +97,7 @@ export interface RushRun {
 export type StoredHand = HandRecord & { updatedAt: number };
 
 export interface Schema extends DBSchema {
-  kv: { key: 'settings' | 'rating' | 'chartes' | InterfaceKey; value: unknown };
+  kv: { key: 'settings' | 'rating' | 'chartes' | 'cotes-puzzles' | InterfaceKey; value: unknown };
   lessons: { key: string; value: LessonProgress; indexes: { updatedAt: number } };
   attempts: { key: number; value: Attempt; indexes: { at: number; questionId: string } };
   reviews: { key: string; value: ReviewCard; indexes: { due: number } };
@@ -106,13 +107,19 @@ export interface Schema extends DBSchema {
   sets: { key: string; value: DrillSet; indexes: { createdAt: number } };
   solutions: { key: string; value: SavedSolution; indexes: { createdAt: number } };
   rushes: { key: number; value: RushRun; indexes: { at: number } };
+  puzzles: { key: string; value: PuzzleAttempt; indexes: { at: number } };
+  puzzleRuns: { key: string; value: PuzzleRun; indexes: { at: number } };
 }
 
-/** Confort d'interface, hors export : main en cours contre les bots, derniers réglages de table. */
-export type InterfaceKey = 'partie' | 'table';
+/** Confort d'interface, hors export : main en cours, réglages de table, type de puzzles choisi. */
+export type InterfaceKey = 'partie' | 'table' | 'puzzles';
+export interface PuzzleSettings {
+  choice: Choice;
+  minutes: 3 | 5;
+}
 
 export const DB_NAME = 'holdem-solo';
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 export const STORES = [
   'kv',
   'lessons',
@@ -124,6 +131,8 @@ export const STORES = [
   'sets',
   'solutions',
   'rushes',
+  'puzzles',
+  'puzzleRuns',
 ] as const;
 
 let connection: Promise<IDBPDatabase<Schema>> | null = null;
@@ -149,6 +158,9 @@ export function db(): Promise<IDBPDatabase<Schema>> {
       if (oldVersion < 2) tx.objectStore('attempts').createIndex('questionId', 'questionId');
       if (oldVersion < 3)
         d.createObjectStore('solutions', { keyPath: 'id' }).createIndex('createdAt', 'createdAt');
+      if (oldVersion < 4)
+        for (const name of ['puzzles', 'puzzleRuns'] as const)
+          d.createObjectStore(name, { keyPath: 'id' }).createIndex('at', 'at');
     },
     // Un autre onglet passe à une version plus récente : on libère la base au lieu de le bloquer.
     blocking: (_current, _blocked, event) => {

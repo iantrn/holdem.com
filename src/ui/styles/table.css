@@ -258,6 +258,19 @@
   white-space: nowrap;
   font-weight: 600;
 }
+/* La mise se range entre la plaque et le bord : vers le centre, elle couvrirait le tableau ou le pot. */
+.place-cote {
+  --bx: 2rem;
+}
+.place-cote .place-mise {
+  top: calc(50% + 3.3rem);
+}
+.place-basse {
+  --bx: 1.25rem;
+}
+.place-basse .place-mise {
+  top: calc(50% - 3.4rem);
+}
 .jeton {
   width: 0.9375rem;
   height: 0.9375rem;
@@ -279,14 +292,20 @@
   top: 1.75rem;
 }
 
-/* Plus de six places : des plaques étroites, sans dos de cartes. « couché » dit déjà qui n'en a plus. */
+/* Plus de six places : des plaques étroites, sans dos de cartes ; seules les cartes montrées restent. « couché » dit déjà qui n'en a plus. */
 .table:is([data-seats='7'], [data-seats='8'], [data-seats='9']) {
   --rx: calc(50% - 2.5rem);
 }
 .table:is([data-seats='7'], [data-seats='8'], [data-seats='9']) .place {
   width: 5rem;
 }
-.table:is([data-seats='7'], [data-seats='8'], [data-seats='9']) .place-cartes {
+.table:is([data-seats='7'], [data-seats='8'], [data-seats='9'])
+  .place:not(.place-montree)
+  .place-cartes {
+  display: none;
+}
+/* Avant le flop, les cinq emplacements vides laissent la place aux mises. */
+.table:is([data-seats='7'], [data-seats='8'], [data-seats='9'])[data-rue='preflop'] .table-tableau {
   display: none;
 }
 .table:is([data-seats='7'], [data-seats='8'], [data-seats='9']) .place-heros .place-mise {
@@ -300,6 +319,10 @@
     padding-inline: var(--e1);
     gap: 2px;
     font-size: 0.6875rem;
+  }
+  .table:is([data-seats='8'], [data-seats='9']) .place-mise {
+    padding-inline: 0.125rem 0.375rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -391,16 +414,29 @@
     width: 5.75rem;
   }
   /* Les places de côté s'écartent du tableau, qui prend presque toute la largeur. */
-  .place-cote {
+  .place-ecartee {
     --ry: 58%;
-    --bx: 2rem;
   }
-  /* La mise se range entre la plaque et le tableau, contre le bord. */
-  .place-cote .place-mise {
-    top: calc(50% + 3.3rem);
+  /* À neuf, la paire du haut dépasse déjà : elle s'écarte juste assez de ses voisines. */
+  .table[data-seats='9'] .place-ecartee:not(.place-cote) {
+    --ry: 50%;
+    --bx: 2.1rem;
   }
-  .place-basse .place-mise {
-    top: calc(50% - 3.4rem);
+  /* À huit et neuf, les mises du bas s'écartent des cartes du héros et des plaques voisines. */
+  .table[data-seats='8'] .place-basse {
+    --bx: 0.25rem;
+  }
+  .table[data-seats='9'] .place-heros .place-nom {
+    gap: 0.1875rem;
+  }
+  .table[data-seats='9'] .place-heros .place-position {
+    font-size: 0.875rem;
+  }
+  .table[data-seats='9'] .place-basse {
+    --bx: 0.75rem;
+  }
+  .table[data-seats='9'] .place-basse .place-mise {
+    top: calc(50% - 5.75rem);
   }
   .place-heros .place-mise {
     left: 50%;
@@ -408,9 +444,6 @@
   }
   .bouton-donneur {
     right: -0.375rem;
-  }
-  .place-basse {
-    --bx: 1.25rem;
   }
   .place-plaque {
     padding-inline: 0.25rem;

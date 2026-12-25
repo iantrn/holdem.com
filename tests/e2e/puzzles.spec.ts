@@ -1,0 +1,313 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const puzzle = (page: Page) => page.locator('[data-puzzle]');
+const choices = (page: Page) => page.locator('.choix button');
+const verdict = (page: Page) => page.locator('#puzzle-verdict');
+
+async function open(page: Page, route = '/puzzles') {
+  await page.goto(`/#${route}`);
+  await expect(choices(page).first()).toBeVisible({ timeout: 20_000 });
+}
+/** Demande un type de puzzles et attend qu'un autre puzzle s'affiche. */
+async function choose(page: Page, side: 'Mélangé' | 'Préflop' | 'Postflop') {
+  const before = await puzzle(page).getAttribute('data-puzzle');
+  await page.getByRole('button', { name: side, exact: true }).click();
+  await expect(puzzle(page)).not.toHaveAttribute('data-puzzle', before!, { timeout: 20_000 });
+}
+/** Répond au hasard des positions, et rend le verdict lu. */
+async function answer(page: Page, i = 0): Promise<string> {
+  await choices(page).nth(i).click();
+  await expect(verdict(page)).toBeFocused();
+  return (await verdict(page).innerText()).trim();
+}
+const noOverflow = async (page: Page) => {
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(wide).toBeLessThanOrEqual(page.viewportSize()!.width);
+};
+
+test('classique : préflop puis postflop, correction chiffrée et cote gardée', async ({ page }) => {
+  await open(page);
+  for (const side of ['Préflop', 'Postflop'] as const) {
+    await choose(page, side);
+    await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(
+      side === 'Préflop' ? /^Préflop/ : /^(Flop|Turn|Rivière)/,
+    );
+    expect(await answer(page)).toMatch(/^(Meilleur coup|Acceptable|Erreur)$/);
+    // Le verdict se lit sans la couleur ; chaque action a sa fréquence, son EV et sa perte.
+    const rows = page.locator('.puzzle-actions tbody tr');
+    expect(await rows.count()).toBeGreaterThanOrEqual(2);
+    await expect(rows.first()).toContainText(/Meilleur coup|Acceptable|Erreur/);
+    await expect(rows.first().locator('td')).toHaveCount(3);
+    await expect(
+      page.getByText(side === 'Préflop' ? 'Approximation.' : 'Solveur.', { exact: true }),
+    ).toBeVisible();
+    await expect(page.locator('.puzzle-gain')).toHaveText(
+      side === 'Préflop' ? /^Cote préflop\s:/ : /^Cote postflop\s:/,
+    );
+    if (side === 'Postflop')
+      await expect(
+        page.getByRole('img', { name: /^Range de .* selon la solution$/ }),
+      ).toBeVisible();
+    await noOverflow(page);
+  }
+  const rating = await page.locator('.puzzle-cote').innerText();
+  await page.reload();
+  await expect(page.locator('.puzzle-cote')).toHaveText(rating, { timeout: 20_000 });
+});
+
+test('la main continue sur la ligne solution après une réponse', async ({ page }) => {
+  // Quatre mises de continuation sur dix ont une suite à jouer : on en cherche une.
+  await open(page, '/puzzles/theme/cbet');
+  for (let i = 0; i < 16; i++) {
+    await answer(page, i % 2);
+    const go = page.getByRole('button', { name: 'Continuer la main' });
+    const next = page.getByRole('button', { name: 'Puzzle suivant' });
+    await expect(page.getByText('Suite du coup en calcul…')).toBeHidden({ timeout: 20_000 });
+    if (await go.isVisible()) {
+      const same = await puzzle(page).getAttribute('data-puzzle');
+      await go.click();
+      await expect(choices(page).first()).toBeVisible();
+      await expect(puzzle(page)).toHaveAttribute('data-puzzle', same!);
+      return;
+    }
+    await next.click();
+    await expect(choices(page).first()).toBeVisible();
+  }
+  throw new Error('Aucune main ne continue en seize puzzles.');
+});
+
+test('au clavier : répondre, relire le coup, demander un indice, passer au suivant', async ({
+  page,
+}) => {
+  await open(page);
+  // Après le flop, il y a toujours un coup à relire ; une ouverture en premier de parole n'en a pas.
+  await page.getByRole('button', { name: 'Postflop', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(/^(Flop|Turn|Rivière)/, {
+    timeout: 20_000,
+  });
+  const first = await puzzle(page).getAttribute('data-puzzle');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('button', { name: 'Suivant', exact: true })).toBeEnabled();
+  await page.keyboard.press('i');
+  await expect(page.locator('.puzzle-indice')).toBeVisible();
+  await page.keyboard.press('1');
+  await expect(verdict(page)).toBeFocused();
+  // Espace continue la main s'il en reste, puis passe au suivant.
+  for (let i = 0; i < 6; i++) {
+    await expect(page.getByText('Suite du coup en calcul…')).toBeHidden({ timeout: 20_000 });
+    await page.keyboard.press('Space');
+    await expect(choices(page).first()).toBeVisible();
+    if ((await puzzle(page).getAttribute('data-puzzle')) !== first) return;
+    await page.keyboard.press('1');
+  }
+  throw new Error('Le puzzle suivant n’arrive pas.');
+});
+
+test('série : trois erreurs l’arrêtent, le score reste', async ({ page }) => {
+  await page.goto('/#/puzzles/serie');
+  await page.getByRole('button', { name: '5 minutes' }).click();
+  await page.getByRole('button', { name: 'Démarrer la série' }).click();
+  await expect(page.getByRole('timer')).toHaveText(/^[45]:\d\d$/, { timeout: 20_000 });
+  let right = 0;
+  let wrong = 0;
+  while (wrong < 3) {
+    await expect(choices(page).first()).toBeVisible({ timeout: 20_000 });
+    if ((await answer(page, (right + wrong) % 2)) === 'Erreur') wrong++;
+    else right++;
+    await expect(page.getByText(`Erreurs : ${wrong} sur 3`)).toBeVisible();
+    await page
+      .getByRole('button', { name: wrong < 3 ? 'Puzzle suivant' : 'Voir le résultat' })
+      .click();
+  }
+  await expect(page.getByRole('heading', { name: 'Trois erreurs' })).toBeVisible();
+  await expect(page.getByText(`${right} sur ${right + wrong}`)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(`${right} sur ${right + wrong}`)).toBeVisible({ timeout: 20_000 });
+});
+
+test('série : changer de type ne permet pas de passer un puzzle', async ({ page }) => {
+  await page.goto('/#/puzzles/serie');
+  await page.getByRole('button', { name: 'Préflop', exact: true }).click();
+  await page.getByRole('button', { name: 'Démarrer la série' }).click();
+  await expect(puzzle(page)).toBeVisible({ timeout: 20_000 });
+  const first = await puzzle(page).getAttribute('data-puzzle');
+  await page.getByRole('button', { name: 'Postflop', exact: true }).click();
+  await expect(page.getByText('Le type choisi s’applique au puzzle suivant.')).toBeVisible();
+  await expect(puzzle(page)).toHaveAttribute('data-puzzle', first!);
+  await answer(page);
+  await page.getByRole('button', { name: 'Puzzle suivant' }).click();
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(/^(Flop|Turn|Rivière)/, {
+    timeout: 20_000,
+  });
+});
+
+test('sans les tables de flops, le préflop se joue et l’écran propose de recharger', async ({
+  page,
+}) => {
+  // Quatre essais espacés avant d'abandonner.
+  test.setTimeout(90_000);
+  await page.route('**/tables/puzzles/*.flops.tab', (r) => r.abort());
+  await page.goto('/#/puzzles');
+  await page.getByRole('button', { name: 'Préflop', exact: true }).click();
+  await expect(choices(page).first()).toBeVisible({ timeout: 20_000 });
+  await answer(page);
+  await page.getByRole('button', { name: 'Postflop', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Recharger la page' })).toBeVisible({
+    timeout: 60_000,
+  });
+});
+
+test('puzzle du jour : le même après rechargement, marqué comme joué', async ({ page }) => {
+  await open(page, '/puzzles/jour');
+  const mine = await puzzle(page).getAttribute('data-puzzle');
+  await answer(page);
+  await page.reload();
+  await expect(puzzle(page)).toHaveAttribute('data-puzzle', mine!, { timeout: 20_000 });
+  await expect(page.getByText('Déjà joué.')).toBeVisible();
+});
+
+test('entraînement par thème : seulement le thème choisi, sans toucher à la cote', async ({
+  page,
+}) => {
+  await open(page);
+  const before = await page.locator('.puzzle-cote').innerText();
+  await page.getByRole('link', { name: 'Par thème' }).click();
+  await page.getByRole('link', { name: /Défendre au flop/ }).click();
+  for (let i = 0; i < 3; i++) {
+    await expect(puzzle(page)).toHaveAttribute('data-puzzle', /^defense-cbet:/, {
+      timeout: 20_000,
+    });
+    await answer(page);
+    await expect(page.getByText('Suite du coup en calcul…')).toBeHidden({ timeout: 20_000 });
+    await page.getByRole('button', { name: 'Puzzle suivant' }).click();
+    await expect(choices(page).first()).toBeVisible();
+  }
+  await page.getByRole('link', { name: 'Classique' }).click();
+  await expect(page.locator('.puzzle-cote')).toHaveText(before, { timeout: 20_000 });
+});
+
+test('une erreur se rejoue depuis le bilan et en sort une fois réussie', async ({ page }) => {
+  await open(page);
+  await choose(page, 'Préflop');
+  let missed = '';
+  for (let i = 0; i < 30 && !missed; i++) {
+    const id = await puzzle(page).getAttribute('data-puzzle');
+    const wrong = (await answer(page, i % 2)) === 'Erreur';
+    await expect(page.getByText('Suite du coup en calcul…')).toBeHidden({ timeout: 20_000 });
+    // Une main qui continue reste à rejouer tant qu'elle n'est pas jouée en entier : on prend une main finie.
+    const more = await page.getByRole('button', { name: 'Continuer la main' }).isVisible();
+    if (wrong && !more) missed = id!;
+    else {
+      await page.getByRole('button', { name: 'Puzzle suivant' }).click();
+      await expect(choices(page).first()).toBeVisible();
+    }
+  }
+  const best = page.locator('.puzzle-actions tbody tr', { hasText: 'Meilleur coup' }).first();
+  // Une action non notée se lit dans la correction sans être proposée : elle ne compte pas dans le rang.
+  const right = await best.evaluate((e) =>
+    [...e.parentElement!.children].filter((row) => !/non notée/i.test(row.textContent)).indexOf(e),
+  );
+  await page.getByRole('link', { name: 'Bilan' }).click();
+  await page.getByRole('link', { name: 'Rejouer 1 erreur' }).click();
+  await expect(puzzle(page)).toHaveAttribute('data-puzzle', missed, { timeout: 20_000 });
+  expect(await answer(page, right)).toBe('Meilleur coup');
+  await page.getByRole('button', { name: 'Terminer' }).click();
+  await page.getByRole('link', { name: 'Bilan' }).click();
+  await expect(page.getByText('Les puzzles que vous ratez viendront ici.')).toBeVisible();
+});
+
+test('changer de type sans arrêt vide la réserve sans bloquer l’écran', async ({ page }) => {
+  await open(page);
+  for (let i = 0; i < 12; i++) await choose(page, i % 2 ? 'Postflop' : 'Préflop');
+});
+
+test('table pleine sur un téléphone étroit : rien ne se recouvre, à toutes les places', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 360, height: 740 });
+  let full = 0;
+  for (let seed = 1; seed <= 24; seed++) {
+    const scene = ['ouverture', 'defense-blinde', 'squeeze', 'icm'][seed % 4];
+    await page.goto(`/#/puzzles/revoir/${scene}/${seed}`);
+    await expect(puzzle(page)).toHaveAttribute('data-puzzle', `${scene}:${seed}`);
+    await expect(choices(page).first()).toBeVisible();
+    const { seats, hits } = await page.evaluate(() => {
+      const boxes = (selector: string) =>
+        [...document.querySelectorAll(`.puzzle ${selector}`)]
+          .map((e) => ({ text: `${selector} ${e.textContent}`, box: e.getBoundingClientRect() }))
+          .filter((x) => x.box.width);
+      const list = [
+        'h2',
+        '.place-plaque',
+        '.place-mise',
+        '.place-heros .carte',
+        '.table-pot',
+      ].flatMap(boxes);
+      const cut = (a: DOMRect, b: DOMRect) =>
+        a.left < b.right - 2 &&
+        b.left < a.right - 2 &&
+        a.top < b.bottom - 2 &&
+        b.top < a.bottom - 2;
+      return {
+        seats: Number(document.querySelector<HTMLElement>('.table')!.dataset.seats),
+        hits: list.flatMap((a, i) =>
+          list
+            .slice(i + 1)
+            .filter(
+              (b) =>
+                cut(a.box, b.box) &&
+                !(
+                  a.text.startsWith('.place-heros .carte') &&
+                  b.text.startsWith('.place-heros .carte')
+                ),
+            )
+            .map((b) => `${a.text} × ${b.text}`),
+        ),
+      };
+    });
+    if (seats >= 8) full++;
+    expect(hits, `${scene} ${seed}, ${seats} places`).toEqual([]);
+  }
+  expect(full).toBeGreaterThan(5);
+});
+
+test.describe('hors ligne', () => {
+  test.use({ serviceWorkers: 'allow' });
+  test('les quatre modes se jouent sans réseau après une première visite', async ({
+    page,
+    context,
+  }) => {
+    await open(page);
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    // Toutes les tables de puzzles sont gardées dès l'ouverture de l'écran.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async () => {
+            const names = (await caches.keys()).filter((k) => k.startsWith('holdem-puzzles-'));
+            const all = await Promise.all(names.map(async (n) => (await caches.open(n)).keys()));
+            return all.flat().length;
+          }),
+        { timeout: 30_000 },
+      )
+      .toBe(7);
+    await context.setOffline(true);
+    await page.reload();
+    await open(page);
+    await choose(page, 'Préflop');
+    await choose(page, 'Postflop');
+    await answer(page);
+    await page.goto('/#/puzzles/jour');
+    await expect(choices(page).first()).toBeVisible({ timeout: 20_000 });
+    await answer(page);
+    await open(page, '/puzzles/theme/ouverture');
+    await expect(puzzle(page)).toHaveAttribute('data-puzzle', /^ouverture:/, { timeout: 20_000 });
+    await page.goto('/#/puzzles/serie');
+    await page.getByRole('button', { name: 'Démarrer la série' }).click();
+    await expect(choices(page).first()).toBeVisible({ timeout: 20_000 });
+    await answer(page);
+  });
+});

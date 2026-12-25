@@ -5,6 +5,7 @@ import {
   House,
   LibraryBig,
   Menu as MenuIcon,
+  Puzzle,
   Rewind,
   Settings,
   Spade,
@@ -54,6 +55,7 @@ const Learn = screen(() => import('./screens/Learn.tsx'), 'Learn');
 const Analyze = screen(() => import('./screens/Analyze.tsx'), 'Analyze');
 const Play = screen(() => import('./screens/Play.tsx'), 'Play');
 const Study = screen(() => import('./screens/Study.tsx'), 'Study');
+const Puzzles = screen(() => import('./screens/Puzzles.tsx'), 'Puzzles');
 const Exercises = screen(() => import('./screens/Exercises.tsx'), 'Exercises');
 
 interface Area {
@@ -68,6 +70,7 @@ const GROUPS: Area[][] = [
     { path: '', label: t('Accueil'), icon: House, screen: Home },
     { path: 'apprendre', label: t('Apprendre'), icon: BookOpen, screen: Learn },
     { path: 'exercices', label: t('Exercices'), icon: Target, screen: Exercises },
+    { path: 'puzzles', label: t('Puzzles'), icon: Puzzle, screen: Puzzles },
     { path: 'jouer', label: t('Jouer'), icon: Spade, screen: Play },
   ],
   [
@@ -82,7 +85,7 @@ const GROUPS: Area[][] = [
 ];
 const AREAS = GROUPS.flat();
 /** Sur téléphone, la barre basse montre ces zones ; les autres sont dans « Plus ». */
-const MOBILE = ['', 'apprendre', 'exercices', 'jouer'];
+const MOBILE = ['', 'apprendre', 'exercices', 'puzzles', 'jouer'];
 
 function Menu() {
   return (

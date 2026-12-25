@@ -100,7 +100,7 @@
   .solveur-noeud .table:not([data-seats='7'], [data-seats='8'], [data-seats='9']) .place {
     width: 5.75rem;
   }
-  .solveur-noeud .table .place-cote {
+  .solveur-noeud .table .place-ecartee {
     --ry: 58%;
     --bx: 2rem;
   }

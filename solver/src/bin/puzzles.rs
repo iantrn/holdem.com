@@ -1,0 +1,1103 @@
+//! Données et contrôles des puzzles. `puzzles` sans argument donne les commandes.
+
+use solver::deal::TYPES;
+use solver::formats::{Line, configs, duels, learned};
+use solver::game::Game;
+use solver::native::Solver;
+use solver::puzzle::check::{Json, act, check};
+use solver::puzzle::flop::{Head, Spot, Table, decisions, write_flop, write_head};
+use solver::puzzle::grade::{BEST, FINE, Grade, SAFE_FINE, SAFE_PLAYED, SPREAD, grade, sure};
+use solver::puzzle::pre::{self, Action, Book, Node};
+use solver::puzzle::scene::LINES;
+use solver::puzzle::session::{COUNT as SCENES, Session, name};
+use solver::puzzle::{bench, lines};
+use solver::ring::{Config, Ring};
+use solver::table::{Act, Hand, Setup};
+use solver::tree::Kind;
+use solver::worth::{Choice, Equity, REALIZED, Worth, after, choices};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Instant;
+
+const HELP: &str = "\
+  puzzles mesurer            temps natif des calculs types, sur un cœur
+  puzzles apprendre          stratégies préflop de chaque table, deux fois, avec un hasard différent
+      --id cash-100          une seule table
+      --fils 4               apprentissages en même temps
+  puzzles flops              après « apprendre » : résout les flops qui manquent dans target/puzzles
+      --id bouton-100        une seule ligne
+      --nombre 25            flops par ligne
+      --fils 4               flops résolus en même temps, un gigaoctet chacun
+  puzzles preflop            après « apprendre » : mesure chaque action avant le flop
+      --id cash-100          une seule table
+  puzzles controler          vérifie des puzzles tirés des tables réunies : règles, notes, taux de rejet
+      --scenario barrel      un seul scénario
+      --graines 10000        graines par scénario, à partir de --depuis 0
+      --mains 10             une main sur dix est jouée jusqu'au bout
+      --empreinte            écrit aussi l'empreinte des textes, à comparer avec le navigateur
+  puzzles auditer            résout de nouveau des puzzles de turn et de rivière, dix fois plus longtemps (--fois 10)
+      --scenario barrel      un seul scénario
+      --graines 100          graines par scénario
+      --flops 2              à la place : résout de nouveau autant de flops par ligne, écart trois fois plus petit
+      --id bouton-100        une seule ligne
+  puzzles recompter          recompte leurs gains main par main, sans les sommes rapides du solveur
+      --graines 200          graines par scénario
+  puzzles assembler          après `npx tsx scripts/puzzles-solveur.ts` : réunit les tables dans
+                             target/puzzles/pret ; `npm run puzzles:pack` les publie";
+
+const WORK: &str = "target/puzzles";
+const OUT: &str = "target/puzzles/pret";
+/// Écart visé, en part du pot, et itérations au plus : le même calcul partout, sans horloge.
+const TARGET: f64 = 0.0035;
+const LIMIT: u32 = 160;
+const COUNT: usize = 25;
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        Some("mesurer") => measure(),
+        Some("flops") => flops(&args),
+        Some("apprendre") => learn(&args),
+        Some("preflop") => preflop(&args),
+        Some("assembler") => assemble(&args),
+        Some("controler") => control(&args),
+        Some("auditer") => audit(&args),
+        Some("recompter") => recount(&args),
+        _ => println!("{HELP}"),
+    }
+}
+
+fn text(args: &[String], name: &str) -> Option<String> {
+    args.get(args.iter().position(|a| a == name)? + 1).cloned()
+}
+fn number(args: &[String], name: &str, default: usize) -> usize {
+    text(args, name).map_or(default, |x| x.parse().unwrap_or_else(|_| panic!("{name}")))
+}
+
+fn measure() {
+    let time = |name: &str, f: &dyn Fn() -> f64| {
+        let at = Instant::now();
+        let x = f();
+        println!("{name} : {:.1} ms, contrôle {x:.6}", at.elapsed().as_secs_f64() * 1e3);
+    };
+    time("évaluateur, 1 M", &|| bench::evaluator(1_000_000));
+    time("abattage, 10 000", &|| bench::showdowns(10_000));
+    for i in 0..3 {
+        time("rivière, 100 itérations", &|| bench::solve(&bench::board(i, 5), 100));
+    }
+    for i in 0..3 {
+        time("turn, 60 itérations", &|| bench::solve(&bench::board(i, 4), 60));
+    }
+}
+
+fn head(line: &Line) -> Head {
+    let path = format!("{WORK}/{}.tab", line.table);
+    lines::head(line, &std::fs::read(&path).unwrap_or_else(|_| panic!("{path} manque : apprendre")))
+}
+fn part(line: &str, flop: &[u8; 3]) -> String {
+    format!("{WORK}/{line}-{}-{}-{}.flop", flop[0], flop[1], flop[2])
+}
+
+/// Un flop par fichier : un calcul interrompu reprend aux flops qui manquent.
+fn flops(args: &[String]) {
+    std::fs::create_dir_all(WORK).unwrap();
+    let only = text(args, "--id");
+    let count = number(args, "--nombre", COUNT);
+    let threads = number(args, "--fils", 4);
+    let list = lines::lines();
+    // Un flop de chaque ligne à tour de rôle : un arrêt laisse des lignes également couvertes.
+    let mut jobs = vec![];
+    for k in 0..count {
+        for line in list.iter().filter(|l| only.as_ref().is_none_or(|x| l.id == x)) {
+            let flop = lines::flops(line.id, count)[k];
+            if !std::path::Path::new(&part(line.id, &flop)).exists() {
+                jobs.push((line, flop));
+            }
+        }
+    }
+    let next = AtomicUsize::new(0);
+    let started = Instant::now();
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            scope.spawn(|| {
+                while let Some((line, flop)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let at = Instant::now();
+                    let (data, gap, rounds) = solve(&head(line), flop, TARGET, LIMIT);
+                    let path = part(line.id, flop);
+                    std::fs::write(format!("{path}.part"), &data).unwrap();
+                    std::fs::rename(format!("{path}.part"), path).unwrap();
+                    println!(
+                        "{} {flop:?} : écart {:.3} % du pot en {rounds} itérations, {:.0} s, {} Ko ; {:.0} s depuis le début",
+                        line.id,
+                        gap * 100.0,
+                        at.elapsed().as_secs_f64(),
+                        data.len() / 1000,
+                        started.elapsed().as_secs_f64()
+                    );
+                }
+            });
+        }
+    });
+}
+
+fn solve(head: &Head, flop: &[u8; 3], target: f64, limit: u32) -> (Vec<u8>, f64, u32) {
+    let game = Game::new(flop, &head.full(), &head.betting()).unwrap();
+    let mut s = Solver::new(game, 1);
+    let (gap, rounds) = s.run(target, limit, |_, _| {});
+    s.best_values();
+    let pot = head.pot;
+    let spots: Vec<Spot> = decisions(&s.game.tree)
+        .iter()
+        .map(|path| {
+            let v = s.look(path, &[]).expect("décision du flop");
+            let n = s.game.hands[v.player].len();
+            // Une main qui n'arrive jamais face à une main adverse compatible n'a pas de gain.
+            let gain = |a: usize, i: usize| {
+                let x = v.gains[a * n + i] / pot;
+                if x.is_finite() { x } else { 0.0 }
+            };
+            let best: Vec<f32> = (0..n)
+                .map(|i| (0..v.moves.len()).map(|a| gain(a, i)).fold(f32::MIN, f32::max))
+                .collect();
+            let loss = (0..v.moves.len() * n).map(|k| best[k % n] - gain(k / n, k % n)).collect();
+            Spot { play: v.strategy, best, loss }
+        })
+        .collect();
+    (write_flop(flop, gap as f32, &spots), gap, rounds)
+}
+
+fn assemble(args: &[String]) {
+    let count = number(args, "--nombre", COUNT);
+    std::fs::create_dir_all(OUT).unwrap();
+    let book = book();
+    let data = book.write();
+    std::fs::write(format!("{OUT}/preflop.bin"), &data).unwrap();
+    println!("préflop : {} décisions, {} Ko", book.nodes.len(), data.len() / 1000);
+    for line in lines::lines() {
+        let mut data = write_head(&head(&line));
+        let mut found = 0;
+        for flop in lines::flops(line.id, count) {
+            if let Ok(block) = std::fs::read(part(line.id, &flop)) {
+                data.extend(block);
+                found += 1;
+            }
+        }
+        if found > 0 {
+            std::fs::write(format!("{OUT}/{}.flops", line.id), &data).unwrap();
+        }
+        println!("{} : {found} flops sur {count}, {} Ko", line.id, data.len() / 1000);
+    }
+}
+
+/// Base des seuils avant le flop : le pot, ou cinq grosses blindes s'il est plus petit. Le pot d'une
+/// ouverture ne vaut qu'une blinde et demie, et 0,5 % de cela passe sous l'erreur des mesures.
+const FLOOR: f32 = 500.0;
+
+/// Pot que le joueur peut gagner : ce qui dépasse son tapis reviendra à celui qui l'a misé.
+fn winnable(hand: &Hand) -> f32 {
+    let me = hand.to_act;
+    let most = hand.put[me] + hand.stacks[me];
+    (hand.put.iter().map(|x| *x.min(&most)).sum::<i64>() + hand.dead) as f32
+}
+fn base(hand: &Hand) -> f32 {
+    winnable(hand).max(FLOOR)
+}
+/// Équité pour suivre sans perdre, commission comprise.
+fn need(hand: &Hand) -> f32 {
+    let call = hand.legal().unwrap().call as f32;
+    let (total, rake) = (winnable(hand) + call, hand.setup.rake);
+    call / (total - (rake.rate as f32 * total).min(rake.cap as f32))
+}
+/// Appel après lequel un flop se jouerait encore : le modèle préflop l'estime trop mal pour le noter.
+fn unsure(hand: &Hand, moves: &[Act]) -> Option<usize> {
+    let left = hand.stacks[hand.to_act] > hand.legal().unwrap().call;
+    let open = hand.leader.is_none_or(|i| hand.stacks[i] > 0);
+    moves.iter().position(|m| *m == Act::Call).filter(|_| left && open)
+}
+/// Retire l'appel que le modèle ne sait pas noter. Se coucher reste une bonne réponse s'il bat aussi cet
+/// appel, à coup sûr ; relancer, s'il le bat d'au moins `CALL`. Sinon la main n'est pas posée.
+fn hide(call: usize, gains: &[f32], scale: f32, notes: &mut [u8]) {
+    let top = (0..notes.len()).max_by(|a, b| gains[*a].total_cmp(&gains[*b])).unwrap();
+    let beaten = notes[call] == Grade::Wrong as u8;
+    let sure = if top == 0 { beaten } else { gains[top] - gains[call] >= CALL * scale };
+    notes[call] = pre::HIDDEN;
+    if !sure || !notes.contains(&(Grade::Best as u8)) {
+        notes.iter_mut().filter(|n| **n != pre::HIDDEN).for_each(|n| *n = 3);
+    }
+}
+
+/// Décisions de toutes les tables mesurées, notées. Une note qui change quand on change le modèle ou
+/// le hasard vaut 3 : la main n'est pas posée.
+fn book() -> Book {
+    let mut book = Book::default();
+    let equity = Equity::load(&format!("{WORK}/equites.bin"), 400_000, 4);
+    for (config, millions) in tables() {
+        let id = config.id.clone();
+        let Ok(raw) = std::fs::read(format!("{WORK}/{id}.mesures")) else {
+            println!("{id} : pas mesurée");
+            continue;
+        };
+        let mut rows = raw.chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap()));
+        let (ring, t) = trained(config, millions, false);
+        let w = Worth::new(&ring, &t, &equity);
+        let setup = ring.config.setup;
+        let short = setup.stacks[0] <= 15 * setup.big;
+        let list = choices(&w, SELDOM, MOST);
+        let first = book.nodes.len();
+        let mut asked = [0; 2];
+        for c in &list {
+            let (at, reach) = w.follow(&c.line).expect("ligne de la table");
+            let mut hand = Hand::new(setup).unwrap();
+            c.line.iter().for_each(|a| hand.act(*a).unwrap());
+            let me = hand.to_act;
+            let moves = &w.ring.moves[at];
+            let (pot, call) = (hand.pot() as f32, hand.legal().unwrap().call as f32);
+            let scale = base(&hand);
+            let hidden = unsure(&hand, moves);
+            let mut actions: Vec<Action> = (0..moves.len())
+                .map(|a| Action {
+                    act: moves[a],
+                    next: after(&w, &c.line, a)
+                        .into_iter()
+                        .filter_map(|(line, p)| {
+                            let k = list.iter().position(|x| x.line == line)?;
+                            Some(((first + k) as u16, p))
+                        })
+                        .collect(),
+                    play: vec![],
+                    loss: vec![],
+                    gain: vec![],
+                })
+                .collect();
+            let mut grades = vec![0; moves.len() * TYPES];
+            for kind in 0..TYPES {
+                let m: Vec<Vec<f32>> =
+                    moves.iter().map(|_| rows.by_ref().take(FIELDS).collect()).collect();
+                for a in 0..moves.len() {
+                    let (loss, note) = judge(&m, a, scale / 100.0);
+                    grades[a * TYPES + kind] = note;
+                    actions[a].play.push(if m[a][0].is_nan() { 0.0 } else { m[a][0] });
+                    actions[a].loss.push(loss);
+                    // Se coucher vaut ce qu'on a déjà mis : les gains se comptent depuis là.
+                    let zero = if moves[0] == Act::Fold { m[0][2] } else { 0.0 };
+                    let gain = m[a][2] - zero;
+                    actions[a].gain.push(if gain.is_nan() { 0.0 } else { gain });
+                }
+                let losses: Vec<f32> = actions.iter().map(|a| a.loss[kind]).collect();
+                let gains: Vec<f32> = actions.iter().map(|a| a.gain[kind]).collect();
+                let mut row: Vec<u8> = (0..moves.len()).map(|a| grades[a * TYPES + kind]).collect();
+                if !ring.config.jams {
+                    doubt(&hand, moves, &losses, &gains, scale / 100.0, &mut row);
+                }
+                if let Some(call) = hidden {
+                    hide(call, &gains, scale / 100.0, &mut row);
+                }
+                let shown = |a: &usize| row[*a] != pre::HIDDEN;
+                let worst =
+                    (0..moves.len()).filter(shown).map(|a| losses[a] * 100.0).fold(0.0, f32::max);
+                asked[1] += (!row.contains(&3) && worst >= SPREAD * scale) as usize;
+                for (a, g) in row.into_iter().enumerate() {
+                    grades[a * TYPES + kind] = g;
+                }
+                asked[0] += 1;
+            }
+            let normal = |r: &[f32; TYPES]| {
+                let top = r.iter().fold(1e-9f32, |a, b| a.max(*b));
+                r.iter().map(|x| x / top).collect::<Vec<f32>>()
+            };
+            let rivals = (0..setup.players)
+                .filter(|i| *i != me && !hand.folded[*i] && reach[*i].iter().any(|x| *x < 1.0))
+                .map(|i| (i as u8, normal(&reach[i])))
+                .collect();
+            let scene = match () {
+                _ if id.starts_with("sng") => 7,
+                _ if short && c.theme < 4 => 6,
+                _ => c.theme,
+            };
+            book.nodes.push(Node {
+                scene,
+                table: book.tables.len() as u8,
+                seat: me as u8,
+                line: c.line.clone(),
+                odds: c.odds,
+                pot,
+                call,
+                need: if hidden.is_none() && moves.contains(&Act::Call) {
+                    need(&hand)
+                } else {
+                    -1.0
+                },
+                spare: pot - winnable(&hand),
+                scale,
+                actions,
+                grades,
+                reach: normal(&reach[me]),
+                rivals,
+            });
+        }
+        assert!(rows.next().is_none(), "{id} : mesures d'une autre version");
+        println!(
+            "{id} : {} décisions, {} mains sur {} assez sûres et disputées",
+            list.len(),
+            asked[1],
+            asked[0]
+        );
+        book.tables.push(pre::Config {
+            id,
+            players: setup.players as u8,
+            button: setup.button as u8,
+            stack: setup.stacks[0] as f32,
+            ante: setup.big_ante as f32,
+            rake: [setup.rake.rate as f32, setup.rake.cap as f32],
+        });
+    }
+    solved(&mut book);
+    book
+}
+
+/// Décisions des solutions préflop à deux joueurs déjà publiées par l'application, résolues avec de vrais
+/// flops. `scripts/puzzles-solveur.ts` les met à plat : montants en centièmes de grosse blinde.
+fn solved(book: &mut Book) {
+    let text = std::fs::read_to_string(format!("{WORK}/solveur.json"))
+        .expect("lancer d'abord `npx tsx scripts/puzzles-solveur.ts`");
+    let Some(Json::List(tables)) = Json::parse(text.trim()) else {
+        panic!("solveur.json illisible")
+    };
+    let int = |j: &Json, key: &str| j.int(key).unwrap();
+    let list = |j: &Json, key: &str| j.get(key).unwrap().numbers();
+    for t in &tables {
+        let Some(Json::Word(id)) = t.get("id") else { panic!("table sans nom") };
+        let (players, stack) = (int(t, "players") as usize, int(t, "stack"));
+        let mut setup = Setup::even(players, stack, 50, 100);
+        setup.button = int(t, "button") as usize;
+        let base_at = book.nodes.len();
+        let mut asked = [0; 2];
+        for n in t.list("nodes").unwrap() {
+            let mut hand = Hand::new(setup).unwrap();
+            let line: Vec<Act> = n
+                .list("line")
+                .unwrap()
+                .iter()
+                .map(|a| act(a.numbers()[0], a.numbers()[1]).unwrap())
+                .collect();
+            line.iter().for_each(|a| hand.act(*a).unwrap());
+            let scale = base(&hand);
+            let normal = |r: Vec<i64>| {
+                let top = *r.iter().max().unwrap() as f32;
+                r.iter().map(|x| *x as f32 / top).collect::<Vec<f32>>()
+            };
+            let raw = n.list("actions").unwrap();
+            let gains: Vec<Vec<i64>> = raw.iter().map(|a| list(a, "gain")).collect();
+            let plays: Vec<Vec<i64>> = raw.iter().map(|a| list(a, "play")).collect();
+            let mut grades = vec![3; raw.len() * TYPES];
+            let mut losses = vec![vec![0.0; TYPES]; raw.len()];
+            for kind in 0..TYPES {
+                let row: Vec<i64> = gains.iter().map(|g| g[kind]).collect();
+                // Une action écartée d'entrée par le solveur n'a pas de gain à montrer.
+                if row.contains(&UNKNOWN) {
+                    continue;
+                }
+                let top = *row.iter().max().unwrap();
+                let notes: Vec<u8> = (0..raw.len())
+                    .map(|a| {
+                        let loss = (top - row[a]) as f32;
+                        losses[a][kind] = loss / 100.0;
+                        precise(loss, plays[a][kind] as f32 / 1000.0, scale)
+                    })
+                    .collect();
+                let sure = !notes.contains(&3);
+                asked[0] += 1;
+                asked[1] +=
+                    (sure && row.iter().any(|x| (top - x) as f32 >= SPREAD * scale)) as usize;
+                notes.into_iter().enumerate().for_each(|(a, g)| grades[a * TYPES + kind] = g);
+            }
+            let moves: Vec<Act> =
+                raw.iter().map(|a| act(int(a, "kind"), int(a, "to")).unwrap()).collect();
+            let actions = raw
+                .iter()
+                .zip(&moves)
+                .enumerate()
+                .map(|(a, (x, m))| Action {
+                    act: *m,
+                    next: x
+                        .list("next")
+                        .unwrap()
+                        .iter()
+                        .map(|p| {
+                            let p = p.numbers();
+                            ((base_at + p[0] as usize) as u16, p[1] as f32 / 1e6)
+                        })
+                        .collect(),
+                    play: plays[a].iter().map(|x| *x as f32 / 1000.0).collect(),
+                    loss: std::mem::take(&mut losses[a]),
+                    gain: gains[a]
+                        .iter()
+                        .map(|x| if *x == UNKNOWN { 0.0 } else { *x as f32 / 100.0 })
+                        .collect(),
+                })
+                .collect();
+            let call = hand.legal().unwrap().call as f32;
+            let theme = int(n, "theme") as u8;
+            book.nodes.push(Node {
+                scene: if stack <= 1500 && theme < 4 { 6 } else { theme },
+                table: book.tables.len() as u8,
+                seat: hand.to_act as u8,
+                line,
+                odds: int(n, "odds") as f32 / 1e6,
+                pot: hand.pot() as f32,
+                call,
+                need: if moves.contains(&Act::Call) { need(&hand) } else { -1.0 },
+                spare: 0.0,
+                scale,
+                actions,
+                grades,
+                reach: normal(list(n, "reach")),
+                rivals: vec![(int(n, "rival") as u8, normal(list(n, "range")))],
+            });
+        }
+        println!(
+            "{id} : {} décisions, {} mains sur {} assez sûres et disputées",
+            book.nodes.len() - base_at,
+            asked[1],
+            asked[0]
+        );
+        book.tables.push(pre::Config {
+            id: id.clone(),
+            players: players as u8,
+            button: setup.button as u8,
+            stack: stack as f32,
+            ante: 0.0,
+            rake: [0.0; 2],
+        });
+    }
+}
+
+/// Gain absent de la solution, dans `solveur.json`.
+const UNKNOWN: i64 = -1_000_000;
+/// Deux erreurs types d'un gain de cette solution, en centièmes : `GAIN_ERROR` de l'application, doublé.
+const DOUBT: f32 = 20.0;
+
+/// Note d'une action du solveur préflop, 3 si l'imprécision de ses gains la laisse incertaine. Perte et base
+/// en centièmes de grosse blinde.
+fn precise(loss: f32, play: f32, scale: f32) -> u8 {
+    if loss <= BEST * scale {
+        Grade::Best as u8
+    } else if loss <= SAFE_FINE * scale && play >= SAFE_PLAYED {
+        Grade::Fine as u8
+    } else if loss >= FINE * scale + DOUBT {
+        Grade::Wrong as u8
+    } else {
+        3
+    }
+}
+
+/// Valeurs par action dans un fichier de mesures.
+const FIELDS: usize = 4 + REALIZED.len();
+
+/// Ce que le modèle peut se tromper en plus du hasard, en part de la base des seuils : autant que la marge
+/// des puzzles d'après flop. Une note qui change à cette distance n'est pas sûre.
+const MODEL: f32 = 0.015;
+
+/// Perte d'une action en grosses blindes, et sa note. `scale` en grosses blindes.
+fn judge(m: &[Vec<f32>], a: usize, scale: f32) -> (f32, u8) {
+    if m[a][2].is_nan() {
+        return (0.0, 3);
+    }
+    let loss = |v: usize| m.iter().map(|x| x[v]).fold(f32::MIN, f32::max) - m[a][v];
+    let main = loss(2);
+    let error = 2.0 * m[a][5] + MODEL * scale;
+    let plays = [m[a][0], m[a][1]];
+    let mut notes = vec![];
+    for v in [2, 3, 4, 6] {
+        if m.iter().any(|x| x[v].is_nan()) {
+            continue;
+        }
+        for d in [-error, error] {
+            notes.extend(plays.map(|p| grade((loss(v) + d) / scale, p)));
+        }
+    }
+    let wrong = notes.iter().filter(|g| **g == Grade::Wrong).count();
+    let sure = wrong == 0 || wrong == notes.len();
+    (main, if sure { grade(main / scale, plays[0]) as u8 } else { 3 })
+}
+
+/// Écart demandé, en part de la base, entre la bonne action et une erreur une fois le pot ouvert : pour se
+/// coucher ou non, puis entre suivre et relancer. Calibrés sur ce que le modèle se trompe face au solveur
+/// préflop à deux joueurs, qui joue de vrais flops (docs/puzzles/DECISIONS.md).
+const STAY: f32 = 0.12;
+const RAISE: f32 = 0.20;
+/// Même écart entre relancer et un appel qui n'est pas proposé.
+const CALL: f32 = 0.05;
+
+/// Retire les notes que le modèle d'après flop ne permet pas d'affirmer.
+fn doubt(hand: &Hand, moves: &[Act], losses: &[f32], gains: &[f32], scale: f32, notes: &mut [u8]) {
+    let all_in = |a: usize| matches!(moves[a], Act::To(x) if x == hand.bets[hand.to_act] + hand.stacks[hand.to_act]);
+    let jammed = hand.leader.is_some_and(|i| hand.stacks[i] == 0);
+    let good: Vec<usize> = (0..moves.len()).filter(|a| notes[*a] < 2).collect();
+    for a in 0..moves.len() {
+        if notes[a] != Grade::Wrong as u8 {
+            continue;
+        }
+        for b in &good {
+            let pair = [moves[a], moves[*b]];
+            let need = if pair.contains(&Act::Fold) || jammed {
+                // Ouvrir ou se coucher : aucun désaccord avec les chartes, la marge ordinaire suffit.
+                if hand.raises == 0 { 0.0 } else { STAY }
+            } else if pair.contains(&Act::Call) && gains[a] > 0.0 && (all_in(a) || all_in(*b)) {
+                // Suivre pour piéger ou faire tapis tout de suite : trop proche pour ce modèle.
+                f32::INFINITY
+            } else {
+                RAISE
+            };
+            if losses[a] - losses[*b] < need * scale {
+                notes[a] = 3;
+            }
+        }
+    }
+}
+
+/// Tables préflop des puzzles, et donnes du second apprentissage, en millions.
+fn tables() -> Vec<(Config, usize)> {
+    const USED: [&str; 11] = [
+        "cash-100", "cash-40", "mtt-50", "mtt-30", "mtt-20", "mtt-15", "mtt-10", "sng-10",
+        "sng-15", "spin-15", "spin-25",
+    ];
+    configs()
+        .into_iter()
+        .filter(|c| USED.contains(&c.0.id.as_str()))
+        .chain(duels())
+        .map(|(c, m)| {
+            // Jusqu'à 10 bb : tapis ou fold. Rien ne se joue après le flop, le modèle n'y a rien à estimer.
+            let jams = c.setup.stacks[0] <= 10 * c.setup.big;
+            let id = if jams { format!("{}t", c.id) } else { c.id };
+            (Config { id, limps: false, jams, ..c }, m)
+        })
+        .collect()
+}
+
+/// Une ligne n'est posée que si elle arrive au moins une fois sur 2 000.
+const SELDOM: f32 = 5e-4;
+/// Décisions gardées par thème et par table.
+const MOST: usize = 10;
+/// Donnes au plus par main.
+const DEALS: usize = 128_000;
+/// Poids sous lequel une main n'est plus dans la range, en part de la plus présente.
+const IN_RANGE: f32 = 0.05;
+
+/// Table telle qu'elle est publiée (`second` à faux), ou rejouée avec un autre hasard et des mains qui
+/// réalisent moins leur équité : ce qui change entre les deux n'est pas une réponse sûre.
+fn trained(config: Config, millions: usize, second: bool) -> (Ring, solver::sampling::Trainer) {
+    let id = config.id.clone();
+    let mut ring = Ring::new(config);
+    let (seed, millions, file) = if second {
+        ring.realized = 0.8;
+        (77, millions / 2, format!("{WORK}/{id}-second.etat"))
+    } else {
+        (2026, millions, format!("{WORK}/{id}.etat"))
+    };
+    let t = learned(&ring, seed, millions, &file);
+    (ring, t)
+}
+
+/// Les deux apprentissages de chaque table, et ses ranges au format des tables de l'application. Une table
+/// dont partent des flops passe d'abord. Reprend au dernier point enregistré.
+fn learn(args: &[String]) {
+    std::fs::create_dir_all(WORK).unwrap();
+    let only = text(args, "--id");
+    let mut jobs: Vec<(Config, usize, bool)> = tables()
+        .into_iter()
+        .filter(|(c, _)| only.as_ref().is_none_or(|x| *x == c.id))
+        .flat_map(|(c, m)| [(c.clone(), m, false), (c, m, true)])
+        .collect();
+    jobs.sort_by_key(|(c, _, second)| *second || LINES.iter().all(|l| l.table != c.id));
+    let next = AtomicUsize::new(0);
+    let started = Instant::now();
+    std::thread::scope(|s| {
+        for _ in 0..number(args, "--fils", 4) {
+            s.spawn(|| {
+                while let Some((c, m, second)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let at = Instant::now();
+                    let (ring, t) = trained(c.clone(), *m, *second);
+                    if !second {
+                        let weight = (m * 1_000_000) as f32 / 2.0;
+                        let header = format!("{{\"id\":\"{}\"}}", c.id);
+                        std::fs::write(
+                            format!("{WORK}/{}.tab", c.id),
+                            ring.write(&t, weight, &header),
+                        )
+                        .unwrap();
+                    }
+                    println!(
+                        "{}{} : {:.0} s ; {:.0} s depuis le début",
+                        c.id,
+                        if *second { ", second" } else { "" },
+                        at.elapsed().as_secs_f64(),
+                        started.elapsed().as_secs_f64()
+                    );
+                }
+            });
+        }
+    });
+}
+
+/// Mesures d'une table : pour chaque décision, chaque main et chaque action, les deux fréquences, les
+/// gains, l'erreur type, puis le gain du second apprentissage.
+fn preflop(args: &[String]) {
+    std::fs::create_dir_all(WORK).unwrap();
+    let only = text(args, "--id");
+    let threads = number(args, "--fils", 4);
+    let equity = Equity::load(&format!("{WORK}/equites.bin"), 400_000, threads);
+    for (config, millions) in tables() {
+        let id = config.id.clone();
+        let out = format!("{WORK}/{id}.mesures");
+        if only.as_ref().is_some_and(|x| *x != id) || std::path::Path::new(&out).exists() {
+            continue;
+        }
+        let at = Instant::now();
+        let (one, two) = std::thread::scope(|s| {
+            let copy = config.clone();
+            let other = s.spawn(|| trained(copy, millions, true));
+            (trained(config, millions, false), other.join().unwrap())
+        });
+        let learning = at.elapsed().as_secs_f64();
+        let main = Worth::new(&one.0, &one.1, &equity);
+        let second = Worth::new(&two.0, &two.1, &equity);
+        let list = choices(&main, SELDOM, MOST);
+        let next = AtomicUsize::new(0);
+        let mut rows: Vec<(usize, Vec<f32>)> = std::thread::scope(|s| {
+            let work = || {
+                let mut done = vec![];
+                loop {
+                    let k = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(c) = list.get(k) else { return done };
+                    let at = Instant::now();
+                    done.push((k, measures(&main, &second, c)));
+                    eprintln!("  {id} {k}/{} : {:.1} s", list.len(), at.elapsed().as_secs_f64());
+                }
+            };
+            let all: Vec<_> = (0..threads).map(|_| s.spawn(work)).collect();
+            all.into_iter().flat_map(|h| h.join().unwrap()).collect()
+        });
+        rows.sort_by_key(|r| r.0);
+        let data: Vec<u8> = rows.iter().flat_map(|r| &r.1).flat_map(|x| x.to_le_bytes()).collect();
+        std::fs::write(&out, data).unwrap();
+        println!(
+            "{id} : {} décisions, {learning:.0} s d'apprentissage, {:.0} s en tout",
+            list.len(),
+            at.elapsed().as_secs_f64()
+        );
+    }
+}
+
+fn measures(main: &Worth, second: &Worth, c: &Choice) -> Vec<f32> {
+    let (id, reach) = main.follow(&c.line).expect("ligne de la table");
+    let (other, others) = second.follow(&c.line).expect("même arbre");
+    let n = main.ring.moves[id].len();
+    let mut hand = Hand::new(main.ring.config.setup).unwrap();
+    c.line.iter().for_each(|a| hand.act(*a).unwrap());
+    let mine = &reach[hand.to_act];
+    let top = mine.iter().fold(1e-9f32, |a, b| a.max(*b));
+    let scale = base(&hand) / 100.0;
+    let hidden = unsure(&hand, &main.ring.moves[id]);
+    // Une place qui ne joue jamais cette ligne au second apprentissage : aucun avis de sa part.
+    let known = others.iter().all(|r| r.iter().sum::<f32>() > 1e-4);
+    let mut out = vec![];
+    for kind in 0..TYPES {
+        // Une main que la place n'aurait plus ne sera jamais posée : sans mesure, elle est écartée.
+        if mine[kind] < IN_RANGE * top {
+            out.extend((0..n * FIELDS).map(|_| f32::NAN));
+            continue;
+        }
+        let plays = [main.strategy(id, kind), second.strategy(other, kind)];
+        let row = |gains: &[[f64; 3]], errors: &[f64]| -> Vec<Vec<f32>> {
+            (0..n)
+                .map(|a| {
+                    let g = gains[a].map(|x| x as f32);
+                    let e = errors[a] as f32;
+                    vec![plays[0][a], plays[1][a], g[0], g[1], g[2], e, f32::NAN]
+                })
+                .collect()
+        };
+        // L'appel masqué ne compte que si se coucher semble juste : il faut alors qu'il soit mauvais.
+        let postable = |m: &[Vec<f32>]| {
+            let top = (0..n).max_by(|a, b| m[*a][2].total_cmp(&m[*b][2])).unwrap();
+            (0..n).all(|a| (hidden == Some(a) && top != 0) || judge(m, a, scale).1 < 3)
+        };
+        let spread = |m: &[Vec<f32>], width: f32| {
+            let best = (0..n).max_by(|a, b| m[*a][2].total_cmp(&m[*b][2])).unwrap();
+            (0..n).any(|a| m[best][2] - m[a][2] + width * m[a][5] >= SPREAD * scale)
+        };
+        let enough = |gains: &[[f64; 3]], errors: &[f64], done: usize| {
+            // Trois erreurs types ici, deux au jugement final.
+            let wide: Vec<f64> = errors.iter().map(|e| 1.5 * e).collect();
+            if postable(&row(gains, &wide)) {
+                return true;
+            }
+            // Même avec toutes les donnes, la note resterait douteuse : la main est perdue d'avance.
+            let left = (done as f64 / DEALS as f64).sqrt();
+            let narrow: Vec<f64> = errors.iter().map(|e| e * left).collect();
+            !spread(&row(gains, errors), 3.0) || (done >= 16_000 && !postable(&row(gains, &narrow)))
+        };
+        let a = main.measure(id, &reach, kind, DEALS, enough);
+        let mut m = row(&a.gains, &a.errors);
+        if known && postable(&m) && spread(&m, 0.0) {
+            let b = second.measure(other, &others, kind, DEALS / 2, enough);
+            for (k, x) in m.iter_mut().enumerate() {
+                x[5] = x[5].max(b.errors[k] as f32);
+                x[6] = b.gains[k][0] as f32;
+            }
+        }
+        out.extend(m.into_iter().flatten());
+    }
+    out
+}
+
+/// Session avec les tables réunies, comme dans l'application.
+fn session() -> Session {
+    let mut s = Session::default();
+    for (i, line) in LINES.iter().enumerate() {
+        if let Ok(data) = std::fs::read(format!("{OUT}/{}.flops", line.id)) {
+            assert!(s.flops(i, data), "{} illisible", line.id);
+        }
+    }
+    if let Ok(data) = std::fs::read(format!("{OUT}/preflop.bin")) {
+        assert!(s.preflop(&data), "préflop illisible");
+    }
+    s
+}
+
+#[derive(Default)]
+struct Tally {
+    made: usize,
+    /// Causes des graines sans puzzle, puis des tirages écartés.
+    lost: [usize; 6],
+    rejects: [usize; 6],
+    steps: usize,
+    ends: [usize; 3],
+    faults: Vec<String>,
+    /// Empreinte de chaque graine.
+    prints: Vec<(u32, u64)>,
+}
+
+fn control(args: &[String]) {
+    let only = text(args, "--scenario");
+    let count = number(args, "--graines", 10_000);
+    let from = number(args, "--depuis", 0);
+    let threads = number(args, "--fils", 4);
+    let whole = number(args, "--mains", 10);
+    let print = args.iter().any(|a| a == "--empreinte");
+    let mut bad = 0;
+    for scene in 0..SCENES {
+        let name = name(scene);
+        if only.as_ref().is_some_and(|x| x != name) {
+            continue;
+        }
+        let at = Instant::now();
+        let next = AtomicUsize::new(from);
+        let parts: Vec<Tally> = std::thread::scope(|s| {
+            let work = || {
+                let mut session = session();
+                let mut t = Tally::default();
+                loop {
+                    let seed = next.fetch_add(1, Ordering::Relaxed);
+                    if seed >= from + count {
+                        return t;
+                    }
+                    try_seed(&mut session, scene, seed as u32, seed.is_multiple_of(whole), &mut t);
+                }
+            };
+            let all: Vec<_> = (0..threads).map(|_| s.spawn(work)).collect();
+            all.into_iter().map(|h| h.join().unwrap()).collect()
+        });
+        let sum = |f: &dyn Fn(&Tally) -> usize| parts.iter().map(f).sum::<usize>();
+        let made = sum(&|t| t.made);
+        let causes = |f: &dyn Fn(&Tally) -> [usize; 6]| {
+            let all: Vec<usize> = (1..6).map(|i| sum(&|t| f(t)[i])).collect();
+            format!(
+                "calcul {}, sans enjeu {}, improbable {}, hors range {}, table {}",
+                all[0], all[1], all[2], all[3], all[4]
+            )
+        };
+        let drawn = made + sum(&|t| t.rejects.iter().sum());
+        println!(
+            "{name} : {made} puzzles sur {count} graines, {:.2} % des tirages écartés ({}) ; graines perdues ({}) ; {} suites, fins {:?} ; {} fautes ; {:.0} s",
+            100.0 * (1.0 - made as f64 / drawn.max(1) as f64),
+            causes(&|t| t.rejects),
+            causes(&|t| t.lost),
+            sum(&|t| t.steps),
+            [0, 1, 2].map(|i| sum(&|t| t.ends[i])),
+            sum(&|t| t.faults.len()),
+            at.elapsed().as_secs_f64()
+        );
+        parts.iter().flat_map(|t| &t.faults).take(5).for_each(|f| println!("  {f}"));
+        bad += sum(&|t| t.faults.len());
+        if print {
+            let mut all: Vec<(u32, u64)> = parts.iter().flat_map(|t| t.prints.clone()).collect();
+            all.sort();
+            let hash = all.iter().fold(FNV, |h, (_, x)| (h ^ x).wrapping_mul(PRIME));
+            println!("  empreinte {hash:016x}");
+        }
+    }
+    std::process::exit((bad > 0) as i32);
+}
+
+const FNV: u64 = 0xcbf2_9ce4_8422_2325;
+const PRIME: u64 = 0x0000_0100_0000_01b3;
+
+/// Ouvre un puzzle, contrôle son texte, et le joue jusqu'au bout si `whole`, avec des actions variées.
+fn try_seed(session: &mut Session, scene: usize, seed: u32, whole: bool, t: &mut Tally) {
+    let mut hash = FNV;
+    let mut note = |text: &str| {
+        text.bytes().for_each(|b| hash = (hash ^ b as u64).wrapping_mul(PRIME));
+    };
+    let opened = session.open(scene, seed);
+    session.rejects.iter().enumerate().for_each(|(i, x)| t.rejects[i] += *x as usize);
+    let mut said = match opened {
+        Ok(text) => text,
+        Err(r) => {
+            t.lost[r as usize] += 1;
+            return;
+        }
+    };
+    t.made += 1;
+    let mut path = vec![];
+    loop {
+        note(&said);
+        let Some(j) = Json::parse(&said) else {
+            t.faults.push(format!("{} {seed} {path:?} : texte illisible", name(scene)));
+            return;
+        };
+        if let Err(e) = check(&j, path.is_empty()) {
+            t.faults.push(format!("{} {seed} {path:?} : {e}", name(scene)));
+            return;
+        }
+        let Some(ask) = j.get("ask") else {
+            let Some(Json::Word(kind)) = j.get("end").and_then(|e| e.get("type")) else { return };
+            t.ends[["fold", "showdown", "stop"].iter().position(|k| k == kind).unwrap()] += 1;
+            break;
+        };
+        if !whole {
+            break;
+        }
+        // Le joueur répond n'importe quoi ; la main suit la solution après une erreur.
+        let options = ask.list("options").unwrap();
+        let a = (seed as usize / 10 + path.len()) % options.len();
+        path.push(options[a].int("next").unwrap() as usize);
+        t.steps += 1;
+        let Some(text) = session.step(&path) else {
+            t.faults.push(format!("{} {seed} {path:?} : pas de suite", name(scene)));
+            return;
+        };
+        said = text;
+    }
+    t.prints.push((seed, hash));
+}
+
+/// Turns et rivières recomptés main par main, sans les sommes rapides du solveur.
+fn recount(args: &[String]) {
+    let only = text(args, "--scenario");
+    let count = number(args, "--graines", 200);
+    let from = number(args, "--depuis", 2_000_000);
+    let mut bad = 0;
+    for scene in 0..SCENES {
+        if only.as_ref().is_some_and(|x| x != name(scene)) {
+            continue;
+        }
+        let next = AtomicUsize::new(from);
+        let rows: Vec<(usize, f32)> = std::thread::scope(|s| {
+            let work = || {
+                let mut session = session();
+                let mut out = vec![];
+                loop {
+                    let seed = next.fetch_add(1, Ordering::Relaxed);
+                    if seed >= from + count {
+                        return out;
+                    }
+                    if session.open(scene, seed as u32).is_err() {
+                        continue;
+                    }
+                    if let Some(row) = session.recount() {
+                        out.push((
+                            seed,
+                            row.iter().map(|[a, b]| (a - b).abs()).fold(0.0, f32::max),
+                        ));
+                    }
+                }
+            };
+            let all: Vec<_> = (0..number(args, "--fils", 4)).map(|_| s.spawn(work)).collect();
+            all.into_iter().flat_map(|h| h.join().unwrap()).collect()
+        });
+        let Some(worst) = rows.iter().max_by(|a, b| a.1.total_cmp(&b.1)) else { continue };
+        println!(
+            "{} : {} puzzles recomptés, écart le plus grand {:.5} % du pot (graine {})",
+            name(scene),
+            rows.len(),
+            worst.1 * 100.0,
+            worst.0
+        );
+        bad += rows.iter().filter(|r| r.1 > 2e-4 || r.1.is_nan()).count();
+    }
+    println!("{bad} écarts au-dessus de 0,02 % du pot");
+    std::process::exit((bad > 0) as i32);
+}
+
+/// Même question pour les flops des tables : chaque main qui pourrait être posée est notée deux fois.
+fn audit_flops(args: &[String], count: usize) {
+    let only = text(args, "--id");
+    let list = lines::lines();
+    let jobs: Vec<_> = (0..count)
+        .flat_map(|k| list.iter().map(move |l| (l, lines::flops(l.id, COUNT)[COUNT - 1 - 3 * k])))
+        .filter(|(l, _)| only.as_ref().is_none_or(|x| l.id == x))
+        .collect();
+    let next = AtomicUsize::new(0);
+    std::thread::scope(|scope| {
+        for _ in 0..number(args, "--fils", 4) {
+            scope.spawn(|| {
+                while let Some((line, flop)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let head = head(line);
+                    let table = |block: Vec<u8>| {
+                        let mut data = write_head(&head);
+                        data.extend(block);
+                        Table::read(data).unwrap()
+                    };
+                    let old = table(std::fs::read(part(line.id, flop)).unwrap());
+                    let path = part(line.id, flop).replace(".flop", ".audit");
+                    let (block, gap, rounds) = match std::fs::read(&path) {
+                        Ok(block) => (block, f64::NAN, 0),
+                        Err(_) => solve(&head, flop, TARGET / 3.0, 5 * LIMIT),
+                    };
+                    std::fs::write(&path, &block).unwrap();
+                    let new = table(block);
+                    println!(
+                        "{} {flop:?} : écart {:.3} % puis {:.3} % en {rounds} itérations ; {}",
+                        line.id,
+                        old.gaps[0] * 100.0,
+                        gap * 100.0,
+                        compare(&old, &new)
+                    );
+                }
+            });
+        }
+    });
+}
+
+/// Mains qui pourraient être posées d'après `old`, et ce qu'en dit `new`. Une ligne par décision : la part
+/// des coups qui y mènent, le poids des mains dont une note d'erreur change, et la pire perte d'une action
+/// donnée pour bonne.
+fn compare(old: &Table, new: &Table) -> String {
+    let game = old.game(0).unwrap();
+    let mut out = String::new();
+    for path in decisions(&game.tree) {
+        let (mut id, mut reach, mut odds) = (0, game.weights.clone(), 1.0);
+        let mut said = String::new();
+        for (k, a) in path.iter().enumerate() {
+            let Kind::Action { player, moves, .. } = &game.tree.nodes[id].kind else { break };
+            let play = old.spot(0, &game, &path[..k]).unwrap().play;
+            let n = reach[*player].len();
+            let before: f32 = reach[*player].iter().sum();
+            reach[*player].iter_mut().zip(&play[a * n..]).for_each(|(r, s)| *r *= s);
+            odds *= reach[*player].iter().sum::<f32>() / before.max(1e-9);
+            said += &format!("{:?} ", moves[*a].0);
+            id = moves[*a].1;
+        }
+        let Kind::Action { player, moves, .. } = &game.tree.nodes[id].kind else { continue };
+        let put = game.tree.nodes[id].put;
+        let scale = game.pot / (game.pot + put[0] + put[1]);
+        let (a, b) = (old.spot(0, &game, &path).unwrap(), new.spot(0, &game, &path).unwrap());
+        let reach = &reach[*player];
+        let n = reach.len();
+        let (mut asked, mut weight, mut flips, mut flipped, mut far) = (0, 0.0, 0, 0.0, 0f32);
+        let top = reach.iter().fold(0f32, |x, y| x.max(*y));
+        for i in (0..n).filter(|i| reach[*i] >= 0.05 * top && top > 0.0) {
+            let cells: Vec<usize> = (0..moves.len()).map(|m| m * n + i).collect();
+            let loss = |s: &Spot, k: usize| s.loss[k] * scale;
+            if !cells.iter().all(|k| sure(loss(&a, *k), a.play[*k]))
+                || !cells.iter().any(|k| loss(&a, *k) >= SPREAD)
+            {
+                continue;
+            }
+            (asked, weight) = (asked + 1, weight + reach[i]);
+            let wrong = |s: &Spot, k: usize| grade(loss(s, k), s.play[k]) == Grade::Wrong;
+            let bad: Vec<_> = cells.iter().filter(|k| wrong(&a, **k) != wrong(&b, **k)).collect();
+            if !bad.is_empty() {
+                (flips, flipped) = (flips + 1, flipped + reach[i]);
+                let lost = |k: &usize| if wrong(&b, *k) { loss(&b, *k) * 100.0 } else { 0.0 };
+                far = bad.iter().fold(far, |x, k| x.max(lost(k)));
+            }
+        }
+        out += &format!(
+            "\n  {:6.2} % des coups, {asked} mains, {flips} changent ({:.2} % du poids), pire {far:.2} % du pot : {said}",
+            100.0 * odds,
+            100.0 * flipped / weight.max(1e-9)
+        );
+    }
+    out
+}
+
+/// Une note tient-elle quand le calcul dure bien plus longtemps ?
+fn audit(args: &[String]) {
+    if let Some(count) = text(args, "--flops") {
+        return audit_flops(args, count.parse().expect("--flops"));
+    }
+    let only = text(args, "--scenario");
+    let count = number(args, "--graines", 100);
+    let threads = number(args, "--fils", 4);
+    let times = number(args, "--fois", 10) as u32;
+    for scene in 0..SCENES {
+        if only.as_ref().is_some_and(|x| x != name(scene)) {
+            continue;
+        }
+        let next = AtomicUsize::new(1_000_000);
+        let rows: Vec<Vec<[[f32; 2]; 2]>> = std::thread::scope(|s| {
+            let work = || {
+                let mut session = session();
+                let mut out = vec![];
+                loop {
+                    let seed = next.fetch_add(1, Ordering::Relaxed);
+                    if seed >= 1_000_000 + count {
+                        return out;
+                    }
+                    if session.open(scene, seed as u32).is_ok() {
+                        out.extend(session.again(times));
+                    }
+                }
+            };
+            let all: Vec<_> = (0..threads).map(|_| s.spawn(work)).collect();
+            all.into_iter().flat_map(|h| h.join().unwrap()).collect()
+        });
+        if rows.is_empty() {
+            continue;
+        }
+        let mut moved: Vec<f32> =
+            rows.iter().flatten().map(|[a, b]| (a[1] - b[1]).abs() * 100.0).collect();
+        moved.sort_by(f32::total_cmp);
+        let q = |x: f64| moved[((moved.len() - 1) as f64 * x) as usize];
+        let wrong = |x: [f32; 2]| grade(x[1], x[0]) == Grade::Wrong;
+        let flips: Vec<_> =
+            rows.iter().filter(|r| r.iter().any(|[a, b]| wrong(*a) != wrong(*b))).collect();
+        println!(
+            "{} : {} puzzles, une note d'erreur change dans {} ; perte déplacée de {:.3} % du pot (médiane), {:.3} (p90), {:.3} (p99), {:.3} (max)",
+            name(scene),
+            rows.len(),
+            flips.len(),
+            q(0.5),
+            q(0.9),
+            q(0.99),
+            q(1.0)
+        );
+        for r in flips.iter().take(12) {
+            println!(
+                "  {}",
+                r.iter()
+                    .map(|[a, b]| format!(
+                        "{:.3}/{:.2} % → {:.3}/{:.2} %",
+                        a[0],
+                        a[1] * 100.0,
+                        b[0],
+                        b[1] * 100.0
+                    ))
+                    .collect::<Vec<_>>()
+                    .join(" ; ")
+            );
+        }
+    }
+}

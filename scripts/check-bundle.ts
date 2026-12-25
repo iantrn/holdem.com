@@ -6,6 +6,8 @@ import { gzipSync } from 'node:zlib';
 const BUDGET_INITIAL_JS = 130_000;
 const BUDGET_TOTAL = 320_000;
 const BUDGET_SOLVER = 80_000;
+/** Module des puzzles, chargé à l'ouverture de leur écran : solveur, préflop et tables de flop. */
+const BUDGET_PUZZLES = 110_000;
 /** Toutes les tables du solveur, chargées à la demande. */
 const BUDGET_TABLES = 100_000_000;
 /** Ce qu'une première visite télécharge : tout le site, sans les tables. */
@@ -18,9 +20,11 @@ const assets = readdirSync('dist/assets').filter((f) => /\.(js|css)$/.test(f));
 
 const initialSize = initial.reduce((s, f) => s + size(f), 0);
 const total = assets.reduce((s, f) => s + size('assets/' + f), 0);
-const solver = readdirSync('dist/assets')
-  .filter((f) => f.endsWith('.wasm'))
-  .reduce((s, f) => s + size('assets/' + f), 0);
+const modules = readdirSync('dist/assets').filter((f) => f.endsWith('.wasm'));
+const weight = (files: string[]) => files.reduce((s, f) => s + size('assets/' + f), 0);
+const puzzles = weight(modules.filter((f) => f.startsWith('puzzle')));
+// Tout module qui n'est pas celui des puzzles compte pour le solveur.
+const solver = weight(modules.filter((f) => !f.startsWith('puzzle')));
 const weigh = (dir: string): number =>
   readdirSync(dir, { withFileTypes: true }).reduce(
     (s, e) => s + (e.isDirectory() ? weigh(join(dir, e.name)) : statSync(join(dir, e.name)).size),
@@ -34,14 +38,17 @@ const ko = (n: number) => `${(n / 1000).toFixed(1)} Ko`;
 console.log(`JavaScript initial (gzip) : ${ko(initialSize)} / ${ko(BUDGET_INITIAL_JS)}`);
 console.log(`JavaScript et CSS, total (gzip) : ${ko(total)} / ${ko(BUDGET_TOTAL)}`);
 console.log(`Module du solveur (gzip) : ${ko(solver)} / ${ko(BUDGET_SOLVER)}`);
+console.log(`Module des puzzles (gzip) : ${ko(puzzles)} / ${ko(BUDGET_PUZZLES)}`);
 console.log(`Tables à la demande : ${mo(tables)} / ${mo(BUDGET_TABLES)}`);
 console.log(`Première visite, tout le site sans les tables : ${mo(first)} / ${mo(BUDGET_FIRST)}`);
 if (
   !solver ||
+  !puzzles ||
   !tables ||
   tables > BUDGET_TABLES ||
   first > BUDGET_FIRST ||
   solver > BUDGET_SOLVER ||
+  puzzles > BUDGET_PUZZLES ||
   !initial.length ||
   initialSize > BUDGET_INITIAL_JS ||
   total > BUDGET_TOTAL

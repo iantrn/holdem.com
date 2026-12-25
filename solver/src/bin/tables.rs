@@ -2,17 +2,16 @@
 
 use solver::cards::{COMBOS, Card, combo_index};
 use solver::deal::{TYPES, canonical, hand_type};
-use solver::flops::FLOPS;
+use solver::formats::{Line, configs, learned, opened, ranges};
 use solver::game::Game;
 use solver::multiway::{combos, replay};
 use solver::native::Solver;
-use solver::prize::{Bounty, Prizes};
 use solver::range::parse_range;
 use solver::realization::SPRS;
-use solver::ring::{Config, LEVELS, Ring};
+use solver::ring::{Config, Ring};
 use solver::sampling::{Node, Rng, Trainer};
-use solver::solve::{Mode, equity, fold};
-use solver::table::{Act, MAX, Phase, Setup, TableRake};
+use solver::solve::{Mode, fold};
+use solver::table::{Act, Phase};
 use solver::tree::{Betting, Move, Rake, Sizes};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
@@ -53,120 +52,158 @@ const TIGHT: [&str; 2] = [
 /// Poids d'une main absente des deux ranges : assez pour la mesurer, trop peu pour peser.
 const TRACE: f32 = 0.02;
 
+/// Flops de la calibration, tirés parmi tous.
+const SAMPLE: usize = 256;
+
 fn calibrate() {
     let started = Instant::now();
     let mut out = String::from(
-        "//! Ce que chaque main réalise de son équité au flop, en millièmes du pot. Écrit par `tables calibrer`.\n//!\n//! Gain mesuré moins équité, sur les flops de `flops`, à deux joueurs, par rapport du tapis au pot, par\n//! place (hors de position, en position) et par type de main.\n\n",
+        "//! Ce que chaque main réalise de son équité au flop, en millièmes du pot. Écrit par `tables calibrer`.\n//!\n//! Gain mesuré moins gain sans aucune mise sur les mêmes cartes, à deux joueurs, par rapport du tapis au\n//! pot, par place (hors de position, en position) et par type de main.\n\n",
     );
     out += &format!("pub const SPRS: [f32; {}] = {SPRS:?};\n#[rustfmt::skip]\n", SPRS.len());
     out += &format!("pub const PERMILLE: [[[i16; {TYPES}]; 2]; {}] = [\n", SPRS.len());
     for spr in SPRS {
-        let names = if spr >= 5.0 { WIDE } else { TIGHT };
-        let ranges = names.map(|n| {
-            parse_range(n).unwrap().into_iter().map(|w| w.max(TRACE)).collect::<Vec<f32>>()
-        });
-        let size = |bet: f32| Sizes { bets: vec![bet], raises: vec![0.6], all_in: false };
-        let street = || [size(0.4), size(0.7), size(0.75)];
-        let b = Betting {
-            pot: 1000.0,
-            stack: 1000.0 * spr,
-            min_bet: 100.0,
-            sizes: [street(), street()],
-            max_raises: 2,
-            all_in_from: 0.67,
-            donk: false,
-            leader: Some(1),
-            rake: Rake::default(),
-        };
-        let mut sum = [[0.0f64; TYPES]; 2];
-        let mut weight = [[0.0f64; TYPES]; 2];
-        for (flop, w) in FLOPS {
-            let mut game = Game::new(flop, &ranges, &b).unwrap();
-            game.keep = Some([8, 3]);
-            let mut s = Solver::new(game, 4);
-            (0..50).for_each(|_| s.iterate());
-            for p in 0..2 {
-                let value = s.by_hand(p, Mode::Average);
-                let g = &s.game;
-                let mut pairs = vec![0.0; value.len()];
-                fold(g, p, &g.weights[1 - p], 1.0, &mut pairs);
-                let share = equity(g, p, flop, &g.weights[1 - p]);
-                for (i, h) in g.hands[p].iter().enumerate() {
-                    let t = hand_type(h[0], h[1]);
-                    sum[p][t] += *w as f64 * (value[i] / pairs[i] / b.pot - share[i]) as f64;
-                    weight[p][t] += *w as f64;
-                }
-            }
-        }
+        let rows = realized(spr);
         out += "    [\n";
-        for p in 0..2 {
-            let row: Vec<String> = (0..TYPES)
-                .map(|t| format!("{}", (1000.0 * sum[p][t] / weight[p][t]).round() as i16))
-                .collect();
+        for (p, row) in rows.iter().enumerate() {
+            let smooth = smoothed(row);
+            let noise = row.iter().map(|x| x[1]).sum::<f64>() / TYPES as f64;
+            eprintln!(
+                "rapport {spr}, place {p} : erreur type moyenne {:.1} millièmes, {:.0} s",
+                1000.0 * noise,
+                started.elapsed().as_secs_f64()
+            );
+            let row: Vec<String> =
+                smooth.iter().map(|x| format!("{}", (1000.0 * x).round() as i16)).collect();
             out += &format!("        [{}],\n", row.join(", "));
         }
         out += "    ],\n";
-        eprintln!("rapport {spr} : {:.0} s", started.elapsed().as_secs_f64());
     }
     out += "];\n";
     std::fs::write("src/realization.rs", out).unwrap();
 }
 
-/// Situations calculées : format, tapis, donnes en millions.
-fn configs() -> Vec<(Config, usize)> {
-    let mut out = vec![];
-    let mut add = |format: &str, players: usize, bb: i64, millions: usize| {
-        let mut s = Setup::even(players, bb * 100, 50, 100);
-        s.button = if players == 3 { 0 } else { players - 3 };
-        let mut prizes = None;
-        // Valeur d'un tapis, puis prime sur chaque tête : autant que le tapis, comme un tournoi qui met
-        // la moitié de l'inscription dans les primes. Gains comptés en grosses blindes.
-        let value = bb as f64;
-        let bounty = |kind| {
-            Some(Prizes {
-                places: vec![value * players as f64],
-                kind,
-                heads: std::array::from_fn(|i| if i < players { value } else { 0.0 }),
-            })
-        };
-        match format {
-            "cash" => s.rake = TableRake { rate: 0.05, cap: 300, no_flop_no_drop: true },
-            "mtt" => s.big_ante = 100,
-            "sng" => {
-                let total = value * players as f64;
-                prizes = Some(Prizes {
-                    places: vec![0.5 * total, 0.3 * total, 0.2 * total],
-                    kind: Bounty::None,
-                    heads: [0.0; MAX],
-                });
-            }
-            "ko" | "pko" => {
-                s.big_ante = 100;
-                prizes =
-                    bounty(if format == "ko" { Bounty::Knockout } else { Bounty::Progressive });
-            }
-            _ => {}
-        }
-        out.push((Config { id: format!("{format}-{bb}"), setup: s, prizes }, millions));
+/// Moyenne et erreur type de chaque type de main, par place, pour un rapport du tapis au pot.
+fn realized(spr: f32) -> [Vec<[f64; 2]>; 2] {
+    let names = if spr >= 5.0 { WIDE } else { TIGHT };
+    let ranges = names
+        .map(|n| parse_range(n).unwrap().into_iter().map(|w| w.max(TRACE)).collect::<Vec<f32>>());
+    let size = |bet: f32| Sizes { bets: vec![bet], raises: vec![0.6], all_in: false };
+    let none = || Sizes { bets: vec![], raises: vec![], all_in: false };
+    let betting = |sizes: [[Sizes; 3]; 2], max_raises| Betting {
+        pot: 1000.0,
+        stack: 1000.0 * spr,
+        min_bet: 100.0,
+        sizes,
+        max_raises,
+        all_in_from: 0.67,
+        donk: false,
+        leader: Some(1),
+        rake: Rake::default(),
     };
-    for (bb, m) in [(100, 20), (200, 12), (40, 35)] {
-        add("cash", 9, bb, m);
-    }
-    for (bb, m) in [(20, 60), (30, 50), (50, 30), (100, 20), (15, 60), (10, 60)] {
-        add("mtt", 9, bb, m);
-    }
-    for (bb, m) in [(10, 50), (15, 50), (25, 50)] {
-        add("sng", 9, bb, m);
-    }
-    for bb in [10, 15, 25] {
-        add("spin", 3, bb, 60);
-    }
-    for (format, bb) in [("pko", 20), ("pko", 40), ("ko", 20)] {
-        add(format, 9, bb, if bb > 30 { 30 } else { 50 });
-    }
-    out
+    let street = || [size(0.4), size(0.7), size(0.75)];
+    let played = betting([street(), street()], 2);
+    let shown = betting([[none(), none(), none()], [none(), none(), none()]], 0);
+    let flops = &all_flops()[..SAMPLE];
+    let next = AtomicUsize::new(0);
+    // Par flop : place, type de main, gain en part du pot multiplié par le poids, poids.
+    type Part = [Vec<[f64; 2]>; 2];
+    let parts: Vec<Part> = std::thread::scope(|s| {
+        let work = || {
+            let mut out: Vec<Part> = vec![];
+            while let Some(flop) = flops.get(next.fetch_add(1, Ordering::Relaxed)) {
+                let shift = Some((flop[0] as f32 * 0.37 + flop[1] as f32 * 0.71).fract());
+                let make = |b: &Betting| {
+                    let mut game = Game::new(flop, &ranges, b).unwrap();
+                    (game.keep, game.shift) = (Some([8, 3]), shift);
+                    Solver::new(game, 1)
+                };
+                let (mut s, mut plain) = (make(&played), make(&shown));
+                (0..50).for_each(|_| s.iterate());
+                out.push([0, 1].map(|p| {
+                    let value = s.by_hand(p, Mode::Average);
+                    let base = plain.by_hand(p, Mode::Average);
+                    let g = &s.game;
+                    let mut pairs = vec![0.0; value.len()];
+                    fold(g, p, &g.weights[1 - p], 1.0, &mut pairs);
+                    let mut sum = vec![[0.0; 2]; TYPES];
+                    for (i, h) in g.hands[p].iter().enumerate() {
+                        let cell = &mut sum[hand_type(h[0], h[1])];
+                        let w = weight(flop);
+                        cell[0] += w * ((value[i] - base[i]) / pairs[i] / 1000.0) as f64;
+                        cell[1] += w;
+                    }
+                    sum
+                }));
+            }
+            out
+        };
+        let list: Vec<_> = (0..4).map(|_| s.spawn(work)).collect();
+        list.into_iter().flat_map(|h| h.join().unwrap()).collect()
+    });
+    [0, 1].map(|p| {
+        (0..TYPES)
+            .map(|t| {
+                let total: f64 = parts.iter().map(|x| x[p][t][1]).sum();
+                let mean = parts.iter().map(|x| x[p][t][0]).sum::<f64>() / total;
+                let square: f64 =
+                    parts.iter().map(|x| (x[p][t][0] - mean * x[p][t][1]).powi(2)).sum();
+                [mean, square.sqrt() / total]
+            })
+            .collect()
+    })
 }
 
+/// Nombre de flops identiques à celui-ci à un échange de couleurs près.
+fn weight(flop: &[Card; 3]) -> f64 {
+    let suits = [0, 1, 2].map(|i| flop[i] & 3);
+    let ranks = [0, 1, 2].map(|i| flop[i] >> 2);
+    let paired = ranks[0] == ranks[1] || ranks[1] == ranks[2];
+    let count = suits.iter().collect::<std::collections::BTreeSet<_>>().len();
+    match (count, paired) {
+        (1, _) => 4.0,
+        (_, _) if ranks[0] == ranks[2] => 4.0,
+        (2, _) => 12.0,
+        (_, true) => 12.0,
+        _ => 24.0,
+    }
+}
+
+/// Rapproche chaque mesure de la tendance des mains voisines, d'autant plus que son erreur type est grande
+/// face à l'écart ordinaire entre une main et la tendance.
+fn smoothed(row: &[[f64; 2]]) -> Vec<f64> {
+    let near = |t: usize, u: usize| -> f64 {
+        let place = |t: usize| {
+            let (a, b) = (t / 13, t % 13);
+            // Genre (paire, assortie, dépareillée), carte haute, carte basse.
+            ((a > b) as u8 + 2 * (a == b) as u8, a.min(b) as f64, a.max(b) as f64)
+        };
+        let ((k, h, l), (m, i, j)) = (place(t), place(u));
+        // Même genre ; une distance de un sur chaque carte divise le poids par deux environ.
+        if k != m { 0.0 } else { (-0.7 * ((h - i).powi(2) + (l - j).powi(2))).exp() }
+    };
+    let trend: Vec<f64> = (0..TYPES)
+        .map(|t| {
+            let (mut a, mut b) = (0.0, 0.0);
+            for u in (0..TYPES).filter(|u| *u != t) {
+                let w = near(t, u) / (row[u][1].powi(2) + 1e-6);
+                (a, b) = (a + w * row[u][0], b + w);
+            }
+            a / b
+        })
+        .collect();
+    // Dispersion vraie autour de la tendance : celle qu'on observe, moins le bruit.
+    let gap = |t: usize| (row[t][0] - trend[t]).powi(2) - row[t][1].powi(2);
+    let own = ((0..TYPES).map(gap).sum::<f64>() / TYPES as f64).max(1e-6);
+    (0..TYPES)
+        .map(|t| {
+            let trust = own / (own + row[t][1].powi(2));
+            trust * row[t][0] + (1.0 - trust) * trend[t]
+        })
+        .collect()
+}
+
+/// Situations calculées : format, tapis, donnes en millions.
 fn trees() {
     for (c, millions) in configs() {
         let id = c.id.clone();
@@ -186,41 +223,8 @@ fn trees() {
     }
 }
 
-/// Paquets d'une résolution : après chacun, le passé pèse un peu moins.
-const BATCHES: usize = 100;
 const OUT: &str = "target/resolutions";
 const WORK: &str = "target/resolutions";
-
-fn bytes(list: &[f32]) -> Vec<u8> {
-    list.iter().flat_map(|x| x.to_le_bytes()).collect()
-}
-fn floats(data: &[u8]) -> impl Iterator<Item = f32> + '_ {
-    data.chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap()))
-}
-
-/// Point de reprise : paquets faits, état du hasard, regrets, moyennes.
-fn save(path: &str, done: usize, t: &Trainer) {
-    let mut out = (done as u64).to_le_bytes().to_vec();
-    out.extend(t.rng.0.to_le_bytes());
-    out.extend(bytes(&t.regret));
-    out.extend(bytes(&t.average));
-    // Un arrêt pendant l'écriture ne doit pas abîmer le point précédent.
-    let part = format!("{path}.part");
-    std::fs::write(&part, out).unwrap();
-    std::fs::rename(part, path).unwrap();
-}
-fn restore(path: &str, t: &mut Trainer) -> Option<usize> {
-    let data = std::fs::read(path).ok()?;
-    let word = |i: usize| u64::from_le_bytes(data[8 * i..8 * i + 8].try_into().unwrap());
-    let cells = t.regret.len();
-    if data.len() != 16 + 8 * cells {
-        return None;
-    }
-    t.rng.0 = word(1);
-    t.regret.iter_mut().zip(floats(&data[16..])).for_each(|(a, b)| *a = b);
-    t.average.iter_mut().zip(floats(&data[16 + 4 * cells..])).for_each(|(a, b)| *a = b);
-    Some(word(0) as usize)
-}
 
 fn text(args: &[String], name: &str) -> Option<String> {
     let i = args.iter().position(|a| a == name)?;
@@ -233,22 +237,7 @@ fn train(config: Config, millions: usize) -> String {
     let started = Instant::now();
     let setup = config.setup;
     let ring = Ring::new(config);
-    let caches = ring.caches();
-    let mut t = ring.trainer(2026);
-    let file = format!("{WORK}/{id}.etat");
-    let mut done = restore(&file, &mut t).unwrap_or(0);
-    let from = done;
-    let mut saved = Instant::now();
-    while done < BATCHES {
-        ring.learn(&mut t, millions * 1_000_000 / BATCHES, &caches);
-        done += 1;
-        let keep = done as f32 / (done + 1) as f32;
-        t.discount(keep, keep);
-        if saved.elapsed().as_secs() > 60 || done == BATCHES {
-            save(&file, done, &t);
-            saved = Instant::now();
-        }
-    }
+    let t = learned(&ring, 2026, millions, &format!("{WORK}/{id}.etat"));
     // Le paquet k garde au final un poids k / (BATCHES + 1).
     let weight = (millions * 1_000_000) as f32 / 2.0;
     let gaps = gaps(&ring, &t);
@@ -267,8 +256,7 @@ fn train(config: Config, millions: usize) -> String {
     );
     std::fs::write(format!("{OUT}/preflop-{id}.tab"), ring.write(&t, weight, &header)).unwrap();
     format!(
-        "{id} : {} paquets en {:.0} s, gains d'une meilleure réponse {}",
-        BATCHES - from,
+        "{id} :  en {:.0} s, gains d'une meilleure réponse {}",
         started.elapsed().as_secs_f64(),
         list.join(" ")
     )
@@ -313,72 +301,15 @@ fn preflop(args: &[String]) {
     });
 }
 
-/// Une ligne préflop dont on résout tous les flops.
-struct Line {
-    id: &'static str,
-    /// Table préflop d'où viennent les ranges.
-    table: &'static str,
-    acts: Vec<Act>,
-}
 fn lines() -> Vec<Line> {
-    // `folds` joueurs se couchent, le suivant ouvre, les autres se couchent jusqu'à la grosse blinde.
-    let line = |id, table, folds: usize, to, rest: &[Act]| {
-        let mut acts = vec![Act::Fold; folds];
-        acts.push(Act::To(to));
-        acts.extend(vec![Act::Fold; 7 - folds]);
-        acts.extend(rest);
-        Line { id, table, acts }
-    };
     // Par ordre d'utilité : le calcul peut s'arrêter à tout moment.
     vec![
-        line("bouton-100", "cash-100", 6, 250, &[Act::Call]),
-        line("bouton-relance-100", "cash-100", 6, 250, &[Act::To(1000), Act::Call]),
-        line("bouton-30", "mtt-30", 6, 210, &[Act::Call]),
-        line("cutoff-100", "cash-100", 5, 250, &[Act::Call]),
-        line("blindes-100", "cash-100", 7, 300, &[Act::Call]),
+        opened("bouton-100", "cash-100", 6, 250, &[Act::Call]),
+        opened("bouton-relance-100", "cash-100", 6, 250, &[Act::To(1000), Act::Call]),
+        opened("bouton-30", "mtt-30", 6, 210, &[Act::Call]),
+        opened("cutoff-100", "cash-100", 5, 250, &[Act::Call]),
+        opened("blindes-100", "cash-100", 7, 300, &[Act::Call]),
     ]
-}
-
-/// Ranges d'une ligne, lues dans un fichier de `Ring::write` : poids par type de main, par place.
-fn ranges(data: &[u8], line: &[Act], players: usize) -> Vec<[f32; TYPES]> {
-    let int = |at: usize| u32::from_le_bytes(data[at..at + 4].try_into().unwrap());
-    let mut at = 8 + int(4) as usize;
-    let count = int(at) as usize;
-    at += 4;
-    // Joueur, puis pour chaque action son genre, son montant et le nœud suivant.
-    let mut nodes = vec![];
-    for _ in 0..count {
-        let (player, n) = (data[at] as usize, data[at + 1] as usize);
-        at += 2;
-        let moves: Vec<(u8, u32, i32)> = (0..n)
-            .map(|a| (data[at + 9 * a], int(at + 9 * a + 1), int(at + 9 * a + 5) as i32))
-            .collect();
-        at += 9 * n;
-        nodes.push((player, moves));
-    }
-    let mut starts = vec![];
-    for (_, moves) in &nodes {
-        starts.push(at);
-        at += moves.len() * TYPES;
-    }
-    let mut out = vec![[1.0; TYPES]; players];
-    let mut id = 0;
-    for m in line {
-        let (player, moves) = &nodes[id];
-        let a = moves
-            .iter()
-            .position(|(kind, to, _)| match m {
-                Act::Fold => *kind == 0,
-                Act::Check => *kind == 1,
-                Act::Call => *kind == 2,
-                Act::To(x) => *kind == 3 && *to as i64 == *x,
-            })
-            .expect("ligne absente de la table préflop");
-        let row = &data[starts[id] + a * TYPES..][..TYPES];
-        out[*player].iter_mut().zip(row).for_each(|(w, x)| *w *= *x as f32 / LEVELS);
-        id = moves[a].2.max(0) as usize;
-    }
-    out
 }
 
 /// Tous les flops à un échange de couleurs près : 1 755.

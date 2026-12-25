@@ -29,6 +29,11 @@ const ROUTES = [
   '/etudier/combinaisons',
   '/etudier/tapis-courts',
   '/bibliotheque/notes/nouvelle',
+  '/puzzles',
+  '/puzzles/serie',
+  '/puzzles/jour',
+  '/puzzles/theme',
+  '/puzzles/bilan',
   '/statistiques',
   '/parametres',
 ];

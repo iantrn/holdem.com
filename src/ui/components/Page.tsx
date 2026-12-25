@@ -61,6 +61,20 @@ export function ErrorNote({ children }: { children: ReactNode }) {
   );
 }
 
+/** Erreur que seul un nouveau chargement de la page peut lever. */
+export function Failure({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <ErrorNote>{children}</ErrorNote>
+      <p>
+        <button type="button" className="bouton" onClick={() => window.location.reload()}>
+          {t('Recharger la page')}
+        </button>
+      </p>
+    </>
+  );
+}
+
 /** Écran entier impossible à lire : la base locale est absente, pleine ou bloquée. */
 export function LoadError({ detail }: { detail: string }) {
   return (

@@ -5,6 +5,12 @@ edition = "2024"
 description = "Solveur postflop à deux joueurs de Holdem Solo"
 publish = false
 
+[features]
+# Un module WebAssembly par usage. En natif, tout est compilé.
+default = ["table"]
+table = []
+puzzle = []
+
 [lib]
 crate-type = ["rlib", "cdylib"]
 
@@ -15,6 +21,10 @@ path = "src/bin/preflop.rs"
 [[bin]]
 name = "solver"
 path = "src/main.rs"
+
+[[bin]]
+name = "puzzles"
+path = "src/bin/puzzles.rs"
 
 [profile.release]
 opt-level = 3

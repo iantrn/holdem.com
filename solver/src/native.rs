@@ -125,6 +125,15 @@ impl Solver {
         })
     }
 
+    /// Garde les gains de chaque action du tronc quand celui qui la joue répond ensuite au mieux.
+    /// Sa propre stratégie a peu appris après une action qu'elle ne joue presque jamais.
+    pub fn best_values(&mut self) {
+        keep_trunk_values(&self.game, &mut self.trunk);
+        for p in 0..2 {
+            self.pass(p, Mode::Best);
+        }
+    }
+
     /// Gain de chaque main à la racine, additionné sur les mains adverses et pondéré par elles.
     pub fn by_hand(&mut self, player: usize, mode: Mode) -> Vec<f32> {
         self.pass(player, mode)

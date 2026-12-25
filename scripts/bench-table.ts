@@ -6,11 +6,11 @@
  *   --fois 40              questions par type de spot
  * Chaque question est nouvelle : aucune réponse ne sort d'un calcul déjà fait.
  */
-import { readdirSync, readFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import * as playwright from '@playwright/test';
 import { preview } from 'vite';
+import { memory, renderers } from './page-memory.ts';
 import { cardToString } from '../src/domain/cards.ts';
 import { rngFrom } from '../src/domain/rng.ts';
 
@@ -84,34 +84,6 @@ const ask = (page: playwright.Page, query: string) =>
     };
     requestAnimationFrame(begin);
   })`);
-
-/** Processus de rendu lancés par ce script. Linux seulement. */
-function renderers(): number[] {
-  const parents = new Map<number, number>();
-  for (const pid of readdirSync('/proc').filter((p) => /^\d+$/.test(p)))
-    try {
-      const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
-      parents.set(Number(pid), Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[1]));
-    } catch {
-      // Un processus qui vient de finir.
-    }
-  const mine = (pid: number): boolean =>
-    pid === process.pid || (parents.has(pid) && mine(parents.get(pid)!));
-  return [...parents.keys()].filter(
-    (pid) => mine(pid) && readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes('--type=renderer'),
-  );
-}
-/** Mémoire propre de ces processus, en Mo. */
-const memory = () =>
-  renderers().reduce(
-    (sum, pid) =>
-      sum +
-      Number(
-        /^Private_Dirty:\s+(\d+)/m.exec(readFileSync(`/proc/${pid}/smaps_rollup`, 'utf8'))![1],
-      ) /
-        1024,
-    0,
-  );
 
 /**
  * Laisse aux processus de rendu un quart du temps : 4 ms de marche, 12 ms d'arrêt. Le réglage de Chromium

@@ -12,7 +12,7 @@ const others = process.env.NAVIGATEURS
     ].map(({ name, device, path }) => ({
       name,
       use: { ...devices[device], launchOptions: { executablePath: path } },
-      testMatch: /(table|solveur|smoke)\.spec\.ts/,
+      testMatch: /(table|solveur|smoke|puzzles)\.spec\.ts/,
     }))
   : [];
 
@@ -28,7 +28,7 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
       testIgnore: /mobile\.spec\.ts/,
     },
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec\.ts/ },
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /(mobile|puzzles)\.spec\.ts/ },
     ...others,
   ],
   // Les tests portent sur la version construite : lancer `npm run build` avant (fait par verify).

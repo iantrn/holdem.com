@@ -11,7 +11,7 @@ src/storage    IndexedDB, export et import
 src/workers    calculs lourds hors du fil d'interface
 src/ui         écrans, composants, routage, traduction
 solver         solveur en Rust, une crate et deux cibles : src/workers/solver.wasm pour l'application, natif pour les tables
-public/tables  tables préflop et flop calculées d'avance, chargées à la demande
+public/tables  tables préflop et flop calculées d'avance, chargées à la demande ; celles des puzzles dans puzzles/
 ```
 
 Les dépendances vont vers le haut de cette liste uniquement. ESLint refuse le reste, ainsi que `Math.random`, `Date.now` et les API du navigateur dans les couches pures : l'aléa et le temps sont passés en paramètre, tout calcul est donc rejouable.
@@ -41,6 +41,18 @@ lecture         src/strategy/preflop-table.ts, flop-table.ts ; règles d'équit�
 
 Une question porte tout le coup : table, prix, cartes, actions. Le worker rejoue le coup dans le moteur Rust, réduit la range de chaque joueur action par action, puis choisit la méthode selon la rue et le nombre de joueurs. Chaque réponse dit sa méthode, son étiquette, son exploitabilité ou « non mesurée », ses simplifications et son écart avec le calcul d'origine. Le calcul s'arrête à 700 ms. Choix et limites : `docs/solver/DECISIONS.md`. Mesures : `docs/solver/BASELINE.md`.
 
+## Puzzles
+
+```
+écran           src/ui/screens/Puzzles.tsx et screens/puzzles/
+réserve         src/ui/puzzles.ts : au moins trois puzzles prêts par type, remplis en priorité basse
+calcul          trois src/workers/puzzle.worker.ts : tables, puzzles longs, main en cours
+générateur      solver/src/puzzle/, compilé dans src/workers/puzzle.wasm, à part du solveur
+notes, cote     src/strategy/puzzle.ts (lecture), src/training/puzzles.ts (cote, série, puzzle du jour)
+```
+
+Une graine et un scénario donnent un puzzle, le même sur tous les appareils pour une version donnée. Le module rend du JSON fait d'entiers ; `src/strategy/puzzle.ts` le relit avec le moteur de règles de l'application, qui refuse toute action illégale. Choix et limites : `docs/puzzles/DECISIONS.md`. Mesures : `docs/puzzles/RAPPORT.md`.
+
 ## Budgets
 
 Appareil cible : téléphone milieu de gamme, émulé par un ralentissement processeur ×4.
@@ -55,9 +67,11 @@ Appareil cible : téléphone milieu de gamme, émulé par un ralentissement proc
 | Équité range contre range au flop | 1 s |
 | Décision d'un bot | 50 ms |
 | Module du solveur (gzip) | 80 Ko |
-| Tables du solveur, ensemble | 100 Mo |
+| Module des puzzles (gzip) | 110 Ko |
+| Tables du solveur et des puzzles, ensemble | 100 Mo |
 | Première visite, sans les tables | 10 Mo |
 | Solveur de table, réponse complète, 99e centile | 1 s |
+| Puzzle suivant affiché, depuis la réserve, 99e centile | 100 ms |
 | Solveur en une seconde, chaque rue, ordinateur à 4 cœurs | 1 s |
 | Solveur à 0,5 % du pot, ordinateur à 4 cœurs : rivière, turn, flop | 2 s, 10 s, 60 s |
 

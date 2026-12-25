@@ -12,27 +12,33 @@ import {
 } from '../../src/storage/backup.ts';
 import { closeDb, DB_NAME, DEFAULT_SETTINGS, type QuestionSizes } from '../../src/storage/db.ts';
 import {
+  addPuzzleRun,
   addRush,
   allLessonProgress,
+  allPuzzleRuns,
   allTags,
   countItems,
   dueReviews,
   getChartScores,
+  getPuzzleRatings,
   getRating,
   getItem,
   getSettings,
   patchItem,
   putItem,
   recentAttempts,
+  recentPuzzles,
   recordAttempt,
   saveChartScore,
   saveHand,
+  savePuzzle,
   saveSettings,
   searchItems,
   updateLesson,
 } from '../../src/storage/repo.ts';
 import { NO_FILTERS } from '../../src/training/bank.ts';
 import { generateQuestion } from '../../src/training/generators.ts';
+import { START_RATINGS, type PuzzleAttempt } from '../../src/training/puzzles.ts';
 
 const DAY = 86_400_000;
 const hand = (i: number): HandRecord => ({
@@ -128,6 +134,100 @@ describe('progression et réglages', () => {
       },
     ]);
     expect(await getSettings()).toEqual({ ...DEFAULT_SETTINGS, theme: 'clair' });
+  });
+});
+
+const puzzle = (over: Partial<PuzzleAttempt> = {}): PuzzleAttempt => ({
+  id: 'p1',
+  at: DAY,
+  mode: 'classique',
+  scene: 'ouverture',
+  seed: 4_000_000_000,
+  version: 'v1',
+  choices: [1],
+  verdicts: ['best'],
+  difficulty: 3,
+  hint: false,
+  ms: 1500,
+  ...over,
+});
+
+describe('puzzles', () => {
+  it('une main à plusieurs décisions ne compte qu’une fois dans la cote', async () => {
+    const first = await savePuzzle(puzzle());
+    expect(first.after!.value).toBeGreaterThan(first.before!.value);
+    const second = await savePuzzle(puzzle({ choices: [1, 0], verdicts: ['best', 'mistake'] }));
+    expect(second.before).toEqual(first.before);
+    expect(second.after!.value).toBeLessThan(second.before!.value);
+    const ratings = await getPuzzleRatings();
+    expect(ratings.preflop).toEqual(second.after);
+    expect(ratings.preflop.count).toBe(1);
+    // L'autre côté n'a pas bougé.
+    expect(ratings.postflop).toEqual(START_RATINGS.postflop);
+    expect(await recentPuzzles(10)).toEqual([second]);
+  });
+
+  it('deux onglets : une main finie plus tard garde ce que l’autre onglet a gagné', async () => {
+    const mine = await savePuzzle(puzzle());
+    const other = await savePuzzle(puzzle({ id: 'p2', scene: 'icm', verdicts: ['best'] }));
+    const end = await savePuzzle(puzzle({ choices: [1, 0], verdicts: ['best', 'mistake'] }));
+    const { preflop } = await getPuzzleRatings();
+    expect(preflop.count).toBe(2);
+    expect(preflop.value).toBeCloseTo(other.after!.value + end.after!.value - mine.after!.value, 6);
+  });
+
+  it('seul le mode classique change la cote', async () => {
+    for (const mode of ['serie', 'jour', 'concept', 'erreurs'] as const)
+      expect((await savePuzzle(puzzle({ id: mode, mode }))).after).toBeUndefined();
+    expect(await getPuzzleRatings()).toEqual(START_RATINGS);
+  });
+
+  it('un export puis un import redonnent puzzles, cotes et séries', async () => {
+    await savePuzzle(puzzle());
+    await savePuzzle(puzzle({ id: 'p2', at: 2 * DAY, scene: 'bluff', verdicts: ['mistake'] }));
+    await addPuzzleRun({
+      id: 's1',
+      at: DAY,
+      minutes: 3,
+      choice: 'melange',
+      correct: 4,
+      answered: 7,
+    });
+    const text = JSON.stringify(await exportAll(new Date(0)));
+    const [ratings, list, runs] = [
+      await getPuzzleRatings(),
+      await recentPuzzles(10),
+      await allPuzzleRuns(),
+    ];
+    await eraseAll();
+    expect(await recentPuzzles(10)).toEqual([]);
+    expect(await getPuzzleRatings()).toEqual(START_RATINGS);
+    await importAll(text);
+    expect(await getPuzzleRatings()).toEqual(ratings);
+    expect(await recentPuzzles(10)).toEqual(list);
+    expect(list.map((a) => a.id)).toEqual(['p2', 'p1']);
+    expect(await allPuzzleRuns()).toEqual(runs);
+  });
+
+  it('lit un export fait avant les puzzles, et refuse un puzzle invalide', async () => {
+    const old = JSON.parse(JSON.stringify(await exportAll(new Date(0)))) as Backup;
+    delete old.data.puzzles;
+    delete old.data.puzzleRuns;
+    delete old.data.cotesPuzzles;
+    expect(() => parseBackup(JSON.stringify(old))).not.toThrow();
+    const withData = (more: object) =>
+      parseBackup(JSON.stringify({ ...old, data: { ...old.data, ...more } }));
+    expect(() => withData({ puzzles: [puzzle()] })).not.toThrow();
+    for (const bad of [
+      puzzle({ seed: -1 }),
+      puzzle({ scene: 'inconnu' as never }),
+      puzzle({ verdicts: [] }),
+      puzzle({ choices: [1, 2] }),
+    ])
+      expect(() => withData({ puzzles: [bad] })).toThrow();
+    expect(() => withData({ cotesPuzzles: { preflop: { value: 'x' } } })).toThrow(
+      'Les cotes des puzzles sont invalides.',
+    );
   });
 });
 

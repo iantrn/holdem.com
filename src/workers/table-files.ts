@@ -1,7 +1,5 @@
-import type { TableIndex } from './study.ts';
-
-/** Cache des tables, à part de celui de l'application : une mise à jour de l'écran ne les efface pas. */
-const CACHE = 'holdem-tables-';
+/** Dossiers de tables, et cache de chacun : une mise à jour de l'écran ou de l'autre ne l'efface pas. */
+const CACHES = { tables: 'holdem-tables-', 'tables/puzzles': 'holdem-puzzles-' };
 /** Copie de secours de la liste. Une autre adresse que la vraie : le service worker ne la sert pas à sa place. */
 const SPARE = '?hors-ligne';
 
@@ -18,9 +16,16 @@ async function get(url: string, options?: RequestInit): Promise<Response> {
   return answer;
 }
 
-/** Lit les tables de `base`, et garde celles qui ont servi pour le hors-ligne. */
-export function tableFiles(base: string): (name: string) => Promise<Uint8Array> {
-  const urlOf = (name: string) => new URL(`tables/${name}`, base).href;
+/**
+ * Lit les tables d'un dossier de `base`, et garde celles qui ont servi pour le hors-ligne. La liste
+ * `index.json` se demande en premier : elle porte la version des autres.
+ */
+export function tableFiles(
+  base: string,
+  folder: keyof typeof CACHES = 'tables',
+): (name: string) => Promise<Uint8Array> {
+  const prefix = CACHES[folder];
+  const urlOf = (name: string) => new URL(`${folder}/${name}`, base).href;
   // Absent d'une page ouverte sans connexion sûre : les tables se lisent, sans être gardées.
   const store = typeof caches === 'undefined' ? null : caches;
   let cache: Promise<Cache> | null = null;
@@ -38,12 +43,12 @@ export function tableFiles(base: string): (name: string) => Promise<Uint8Array> 
     const copy = answer.clone();
     const bytes = await unzip(answer);
     if (store) {
-      const { version } = JSON.parse(new TextDecoder().decode(bytes)) as TableIndex;
-      const name = CACHE + version;
+      const { version } = JSON.parse(new TextDecoder().decode(bytes)) as { version: string };
+      const name = prefix + version;
       cache = store.open(name);
       // Un stockage plein n'empêche pas de répondre.
       await (await cache).put(url + SPARE, copy).catch(() => undefined);
-      const old = (await store.keys()).filter((k) => k.startsWith(CACHE) && k !== name);
+      const old = (await store.keys()).filter((k) => k.startsWith(prefix) && k !== name);
       await Promise.all(old.map((k) => store.delete(k)));
     }
     return bytes;

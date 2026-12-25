@@ -82,6 +82,13 @@ pub struct Slots {
     pub value: Vec<f32>,
 }
 
+/// Tampons d'une passe, gardés d'une passe à l'autre : aucune réservation pendant le calcul.
+#[derive(Default)]
+pub struct Work {
+    room: Vec<f32>,
+    river: River,
+}
+
 #[derive(PartialEq, Clone, Copy)]
 enum Phase {
     Collect,
@@ -106,8 +113,12 @@ struct Pass<'a> {
 pub fn discounts(mode: Mode, wide: bool) -> [f32; 3] {
     let Mode::Learn(t) = mode else { return [1.0; 3] };
     let t = (t - 1) as f32;
-    let a = t.powf(1.5);
-    [a / (a + 1.0), 0.5, (t / (t + 1.0)).powi(if wide { 2 } else { 3 })]
+    // Racine carrée plutôt que puissance : même arrondi sur toutes les machines.
+    let a = t * t.sqrt();
+    [a / (a + 1.0), 0.5, {
+        let x = t / (t + 1.0);
+        if wide { x * x } else { x * x * x }
+    }]
 }
 
 impl Layer {
@@ -140,9 +151,12 @@ impl Layer {
     }
 
     /// Place nécessaire aux calculs intermédiaires.
-    pub fn scratch(game: &Game) -> Vec<f32> {
+    pub fn scratch(game: &Game) -> Work {
         let n = game.hands[0].len().max(game.hands[1].len());
-        vec![0.0; (game.tree.depth + 2) * (2 * game.tree.max_moves + 3) * n]
+        Work {
+            room: vec![0.0; (game.tree.depth + 2) * (2 * game.tree.max_moves + 3) * n],
+            river: River::default(),
+        }
     }
 }
 
@@ -608,6 +622,8 @@ struct River {
     won: Vec<f32>,
     /// Poids des mains à égalité. Rempli en tournoi seulement.
     tied: Vec<f32>,
+    /// Brouillons d'`evaluate`, huit lignes côte à côte.
+    lanes: [Vec<Lanes>; 3],
 }
 
 impl River {
@@ -627,10 +643,11 @@ impl River {
         let (mine, theirs) = (&ranking.order[player], &ranking.order[1 - player]);
         self.all.resize(self.all.len().max(self.count * n), 0.0);
         self.won.resize(self.won.len().max(self.count * n), 0.0);
-        let mut input: Vec<Lanes> = vec![[0.0; LANES]; m];
-        let mut result: Vec<Lanes> = vec![[0.0; LANES]; n];
         let ties = !game.prizes.is_empty();
-        let mut tied: Vec<Lanes> = vec![[0.0; LANES]; if ties { n } else { 0 }];
+        let [mut input, mut result, mut tied] = std::mem::take(&mut self.lanes);
+        input.resize(m, [0.0; LANES]);
+        result.resize(n, [0.0; LANES]);
+        tied.resize(if ties { n } else { 0 }, [0.0; LANES]);
         if ties {
             self.tied.resize(self.tied.len().max(self.count * n), 0.0);
         }
@@ -691,6 +708,7 @@ impl River {
             }
             scatter(&result, &mut self.all[start * n..], n, used);
         }
+        self.lanes = [input, result, tied];
     }
 }
 
@@ -798,7 +816,7 @@ pub fn collect(
     player: usize,
     mode: Mode,
     slots: &mut Slots,
-    scratch: &mut [f32],
+    work: &mut Work,
 ) {
     slots.reach.fill(0.0);
     let mut out = vec![0.0; game.hands[player].len()];
@@ -808,9 +826,10 @@ pub fn collect(
         mode,
         slots: Some((slots, Phase::Collect)),
         keep: discounts(mode, game.wide),
-        river: River::default(),
+        river: std::mem::take(&mut work.river),
     };
-    pass.run(0, trunk, &game.weights[1 - player], &mut out, scratch);
+    pass.run(0, trunk, &game.weights[1 - player], &mut out, &mut work.room);
+    work.river = pass.river;
 }
 
 /// Deuxième temps : gains après la carte de `branch`, ajoutés à `value`.
@@ -821,7 +840,7 @@ pub fn respond(
     mode: Mode,
     reach: &[f32],
     value: &mut [f32],
-    scratch: &mut [f32],
+    work: &mut Work,
 ) {
     let street = game.board.len() - 3;
     let (n, m) = (game.hands[player].len(), game.hands[1 - player].len());
@@ -831,14 +850,16 @@ pub fn respond(
         mode,
         slots: None,
         keep: discounts(mode, game.wide),
-        river: River::default(),
+        river: std::mem::take(&mut work.river),
     };
     for node in &game.tree.nodes {
         if let (Kind::Chance { child, slot }, true) = (&node.kind, node.street == street) {
             let theirs = &reach[slot * m..][..m];
-            branch.add_values(&mut pass, *child, theirs, &mut value[slot * n..][..n], scratch);
+            let out = &mut value[slot * n..][..n];
+            branch.add_values(&mut pass, *child, theirs, out, &mut work.room);
         }
     }
+    work.river = pass.river;
 }
 
 /// Troisième temps : gains à la racine, et apprentissage dans le tronc.
@@ -848,7 +869,7 @@ pub fn conclude(
     player: usize,
     mode: Mode,
     slots: &mut Slots,
-    scratch: &mut [f32],
+    work: &mut Work,
 ) -> Vec<f32> {
     let mut out = vec![0.0; game.hands[player].len()];
     let mut pass = Pass {
@@ -857,9 +878,10 @@ pub fn conclude(
         mode,
         slots: Some((slots, Phase::Provide)),
         keep: discounts(mode, game.wide),
-        river: River::default(),
+        river: std::mem::take(&mut work.river),
     };
-    pass.run(0, trunk, &game.weights[1 - player], &mut out, scratch);
+    pass.run(0, trunk, &game.weights[1 - player], &mut out, &mut work.room);
+    work.river = pass.river;
     out
 }
 
@@ -997,14 +1019,15 @@ impl Layer {
     }
 
     /// Calcule et garde les gains moyens de cette rue pour des probabilités d'arrivée données.
-    fn price(&mut self, game: &Game, from: usize, reach: &[Vec<f32>; 2], scratch: &mut [f32]) {
+    fn price(&mut self, game: &Game, from: usize, reach: &[Vec<f32>; 2], work: &mut Work) {
         self.keep_values(game);
         for player in 0..2 {
             let mut out = vec![0.0; game.hands[player].len()];
             let mode = Mode::Average;
-            let mut pass =
-                Pass { game, player, mode, slots: None, keep: [1.0; 3], river: River::default() };
-            pass.run(from, self, &reach[1 - player], &mut out, scratch);
+            let river = std::mem::take(&mut work.river);
+            let mut pass = Pass { game, player, mode, slots: None, keep: [1.0; 3], river };
+            pass.run(from, self, &reach[1 - player], &mut out, &mut work.room);
+            work.river = pass.river;
         }
     }
 }
@@ -1033,7 +1056,7 @@ pub fn look_branch(
     chance: usize,
     mut reach: [Vec<f32>; 2],
     streets: &[(Card, Vec<usize>)],
-    scratch: &mut [f32],
+    work: &mut Work,
 ) -> Option<(usize, [Vec<f32>; 2], Option<View>)> {
     let mut id = chance;
     let mut layer = &mut branch.layer;
@@ -1062,7 +1085,7 @@ pub fn look_branch(
         let start = reach.clone();
         id = layer.follow(game, child, path, &mut reach);
         if depth + 1 == streets.len() {
-            layer.price(game, child, &start, scratch);
+            layer.price(game, child, &start, work);
         }
     }
     let mut view = layer.view(game, id, reach.clone());

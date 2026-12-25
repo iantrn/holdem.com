@@ -34,6 +34,9 @@ pub struct Game {
     swapped: [Vec<Vec<u16>>; 6],
     /// Nombre de cartes gardées au turn puis à la rivière, `None` : toutes.
     pub keep: Option<[usize; 2]>,
+    /// Départ des cartes gardées, entre 0 et 1. Sans lui, ce sont toujours les mêmes hauteurs : à changer d'un
+    /// flop à l'autre dès qu'on fait une moyenne par main sur plusieurs flops.
+    pub shift: Option<f32>,
     /// Regrets et moyennes en 32 bits flottants, avec les réglages exacts de l'article.
     pub wide: bool,
     /// Gains imposés aux fins de coup, par nœud et par joueur : coup perdu, coup gagné. Vide : les jetons.
@@ -125,6 +128,7 @@ impl Game {
             same,
             swapped,
             keep: None,
+            shift: None,
             wide: false,
             prizes: vec![],
         })
@@ -217,8 +221,10 @@ impl Game {
             });
             cards.into_iter().map(|x| x.1).collect()
         };
+        let sum: u32 = board.iter().map(|c| *c as u32).sum();
+        let from = self.shift.map_or(0.5, |x| (x + 0.618_034 * sum as f32).fract());
         for k in 0..count {
-            let i = flat[(((k as f32 + 0.5) * step) as usize).min(total - 1)];
+            let i = flat[(((k as f32 + from) * step) as usize).min(total - 1)];
             match picked.iter_mut().find(|p| p.0 == i) {
                 Some(p) => p.1 += step,
                 None => picked.push((i, step)),

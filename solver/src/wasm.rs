@@ -9,8 +9,8 @@ use crate::multiway::{GROUPS, Menu, Street, finish, odds, replay};
 use crate::prize::{Bounty, Duel, Prizes};
 use crate::sampling::Rng;
 use crate::solve::{
-    Branch, Layer, Mode, Slots, View, collect, conclude, equity, keep_trunk_values, look_branch,
-    look_trunk, mean, respond,
+    Branch, Layer, Mode, Slots, View, Work, collect, conclude, equity, keep_trunk_values,
+    look_branch, look_trunk, mean, respond,
 };
 use crate::table::{Act, Hand, MAX, Phase, Setup, TableRake};
 use crate::tree::{Betting, Kind, Move, Rake, Sizes};
@@ -25,7 +25,7 @@ struct State {
     trunk: Option<Layer>,
     branches: Vec<Branch>,
     slots: Slots,
-    scratch: Vec<f32>,
+    scratch: Work,
     street: Option<Street>,
 }
 

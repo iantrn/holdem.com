@@ -1,0 +1,197 @@
+.puzzle-cotes {
+  min-width: min(100%, 20rem);
+}
+/* Modes : une ligne de liens, le mode ouvert souligné par l'encre. */
+.puzzle-onglets {
+  display: flex;
+  gap: var(--e1);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--trait);
+  scrollbar-width: none;
+}
+.puzzle-onglets a {
+  display: grid;
+  place-items: center;
+  min-height: var(--controle);
+  padding: 0 var(--e3);
+  border-bottom: 2px solid transparent;
+  color: var(--encre-douce);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.puzzle-onglets a:hover {
+  color: var(--encre);
+}
+.puzzle-onglets a[aria-current='page'] {
+  border-color: var(--lien);
+  color: var(--encre);
+}
+.puzzle-onglets a:focus-visible {
+  outline-offset: -2px;
+}
+.puzzle .question-spot,
+.puzzle .question-reponse,
+.puzzle-correction {
+  grid-template-columns: minmax(0, 1fr);
+}
+.puzzle-coup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--e4);
+  padding-top: var(--e4);
+  border-top: 1px solid var(--trait);
+}
+.puzzle .etiquettes .bouton {
+  min-height: 2rem;
+  padding-block: 0;
+  font-size: var(--t-petit);
+}
+.puzzle-indice {
+  scroll-margin-block: 10rem;
+  display: grid;
+  gap: var(--e2);
+}
+.puzzle-indice strong {
+  font-weight: 600;
+}
+.puzzle-correction {
+  padding-top: 0;
+  border-top: 0;
+}
+.puzzle-correction h3 svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+.puzzle-correction h4 {
+  margin: var(--e2) 0 0;
+  font: 600 var(--t-grand) / 1.35 var(--titre);
+}
+.puzzle-correction .actions > p:empty {
+  display: none;
+}
+.puzzle-gain {
+  font-weight: 500;
+}
+.puzzle-actions th,
+.puzzle-actions td {
+  padding-inline: var(--e2);
+}
+.puzzle-actions tbody th > span {
+  display: flex;
+}
+.puzzle-actions tbody th > span:first-child {
+  font-weight: 500;
+}
+.puzzle-actions .verdict {
+  font-size: var(--t-petit);
+}
+.puzzle-actions [data-choisi] > * {
+  background: var(--creux);
+}
+.puzzle-actions [data-choisi] > :first-child {
+  padding-left: var(--e2);
+  border-radius: var(--r-controle) 0 0 var(--r-controle);
+}
+.puzzle-actions [data-choisi] > :last-child {
+  padding-right: var(--e2);
+  border-radius: 0 var(--r-controle) var(--r-controle) 0;
+}
+.puzzle-range {
+  display: grid;
+  gap: var(--e3);
+}
+.puzzle-range .grille {
+  max-width: 30rem;
+}
+.puzzle-cote {
+  max-width: none;
+}
+@media (max-width: 40rem) {
+  .page:has(.puzzle-cotes) {
+    gap: var(--e3);
+  }
+  .page:has(.puzzle-cotes) h1 {
+    font-size: var(--t-grand);
+  }
+  .page:has(.puzzle-cotes) .page-titre {
+    min-height: 0;
+    row-gap: var(--e2);
+  }
+  .page:has(.puzzle-cotes) .page-titre .actions {
+    flex: 1 1 100%;
+  }
+  .puzzle-cotes {
+    width: 100%;
+  }
+  .puzzle-onglets {
+    justify-content: space-between;
+    gap: 0;
+  }
+  .puzzle-onglets a {
+    padding: 0 var(--e1);
+    font-size: 0.9375rem;
+  }
+  .puzzle .question-tete .etiquette-niveau {
+    display: none;
+  }
+  .puzzle .etiquettes {
+    width: 100%;
+  }
+  .puzzle .etiquettes .bouton {
+    margin-left: auto;
+  }
+  .puzzle .question-tete h2 {
+    font-size: var(--t-grand);
+  }
+  /* La table dit déjà la position, le pot et les tapis. */
+  .puzzle-situation {
+    display: none;
+  }
+  /* Les choix restent sous le pouce, au-dessus de la navigation. */
+  .puzzle .choix {
+    position: fixed;
+    inset: auto 0 calc(3.5rem + env(safe-area-inset-bottom));
+    z-index: 3;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: var(--e2) var(--e4);
+    background: var(--fond);
+    border-top: 1px solid var(--trait);
+  }
+  /* Trois actions tiennent sur une ligne. */
+  .puzzle .choix:has(li:nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .puzzle .choix li:last-child:nth-child(5) {
+    grid-column: 1 / -1;
+  }
+  .puzzle .choix button {
+    height: 100%;
+    justify-content: center;
+    text-align: center;
+    font-size: 0.9375rem;
+    line-height: 1.25;
+  }
+  .puzzle .commandes svg {
+    display: block;
+  }
+  .puzzle-actions {
+    font-size: var(--t-petit);
+  }
+  .puzzle-actions :is(th, td) {
+    padding-inline: var(--e1);
+  }
+  .puzzle .choix kbd {
+    display: none;
+  }
+  .puzzle:has(.choix) {
+    padding-bottom: 8rem;
+  }
+}
+
+/* Sur un téléphone, les plaques du haut dépassent de la table : elles ne doivent pas toucher l'en-tête. */
+@media (max-width: 40rem) {
+  .puzzle .table {
+    margin-top: var(--e4);
+  }
+}

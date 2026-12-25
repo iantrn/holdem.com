@@ -77,6 +77,24 @@ Critères écrits avant le travail ; preuves dans `docs/solver/RAPPORT-FINAL.md`
 - Un coup de 2 à 9 joueurs se suit du début à la rivière. Chaque réponse dit sa méthode, son étiquette, son exploitabilité ou « non mesurée », ses simplifications et son écart.
 - Réponse complète sous une seconde au 99e centile, interface fluide, dans Chromium, Firefox et WebKit.
 
+## Puzzles
+
+Critères tirés de la demande ; preuves dans `docs/puzzles/RAPPORT.md`.
+
+### P1. Vitesse et tables
+
+- Au 99e centile dans le navigateur : puzzle préflop prêt, et puzzle postflop pris dans la réserve, en moins de 100 ms ; rivière résolue en moins d'une seconde ; interface fluide pendant les calculs.
+- Tables calculées en quatre heures au plus.
+
+### P2. Générateur
+
+- Même graine, même version : même puzzle en natif et en WebAssembly. 10 000 graines par scénario sans faute de règle, taux de rejet publié.
+- Aucune main dont la note change avec l'erreur du calcul.
+
+### P3. Quatre modes
+
+- Classique, série, puzzle du jour, par thème : jouables sur téléphone et ordinateur, en ligne et hors ligne, au clavier.
+
 ## Après la version 1
 
 - Traduction anglaise (les textes passent déjà par `t()`).

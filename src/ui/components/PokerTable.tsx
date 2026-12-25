@@ -35,7 +35,7 @@ export function PokerTable({ state, hero, names, positions, revealed = [], winne
   );
   const collected = potTotal(state) - state.streetBets.reduce((a, b) => a + b, 0);
   return (
-    <div className="table" data-seats={seats}>
+    <div className="table" data-seats={seats} data-rue={state.street}>
       <div className="table-centre">
         <div className="table-tableau">
           {Array.from({ length: 5 }, (_, i) =>
@@ -60,7 +60,9 @@ export function PokerTable({ state, hero, names, positions, revealed = [], winne
         const angle = Math.PI / 2 + (2 * Math.PI * offset) / seats;
         // Les places de côté s'écartent du tableau, qui occupe le milieu.
         const sin = Math.sin(angle);
-        const y = Math.abs(sin) < 0.5 ? (sin > 0.01 ? 0.5 : -0.5) : sin;
+        // À huit, une place de côté trop haute toucherait sa voisine.
+        const up = seats === 8 ? -0.32 : -0.5;
+        const y = Math.abs(sin) < 0.5 ? (sin > 0.01 ? 0.5 : up) : sin;
         const style = {
           '--x': (Math.cos(angle) / spread).toFixed(4),
           '--y': y.toFixed(4),
@@ -76,7 +78,8 @@ export function PokerTable({ state, hero, names, positions, revealed = [], winne
           state.folded[seat] && 'place-couchee',
           winners.includes(seat) && 'place-gagnante',
           seat === hero && 'place-heros',
-          Math.abs(y) < 0.95 && 'place-cote',
+          Math.abs(y) < 0.93 && 'place-cote',
+          Math.abs(y) < 0.95 && 'place-ecartee',
           y > 0 && y < 0.95 && 'place-basse',
           show && 'place-montree',
         ];

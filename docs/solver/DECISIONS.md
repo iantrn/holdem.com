@@ -38,7 +38,7 @@ Choix faits sans l'utilisateur, l'option la plus sûre à chaque fois. Le solveu
 
 - **Un arbre à neuf par format et par tapis**, échantillonnage externe. Moins de joueurs : le même arbre, premiers joueurs couchés. Leurs cartes changent un peu les probabilités ; l'écran signale l'écart.
 - **Deux joueurs** : les solutions tête-à-tête de l'ADR 0011.
-- **Après le flop**, l'arbre s'arrête : chaque main touche son équité, corrigée de ce qu'elle réalise d'habitude selon la position et la profondeur (`tables calibrer`).
+- **Après le flop**, l'arbre s'arrête : chaque main touche son équité, corrigée de ce qu'elle réalise d'habitude selon la position et la profondeur (`tables calibrer`). **Défaut connu** : les tables publiées partent d'une calibration biaisée, qui surestime les mains avec un 4, un 8 ou un roi (44, 88, K8o). `tables calibrer` est corrigé, les tables ne sont pas encore refaites. Détail et commandes : `docs/puzzles/DECISIONS.md`.
 - **Tapis suivi par deux joueurs au plus**, trois si le troisième avait déjà misé. Limps gardés.
 - **1 % d'actions au hasard** pendant l'apprentissage, sinon les suites rares ne sont jamais apprises.
 - **Exploitabilité « non mesurée ».** Une réponse apprise contre la table ne gagne rien, mais c'est une borne basse : elle ne prouve pas que la table est bonne.

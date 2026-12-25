@@ -9,7 +9,7 @@ use solver::table::{Act, Setup};
 fn ring(players: usize, bb: i64) -> Ring {
     let mut setup = Setup::even(players, bb * 100, 50, 100);
     setup.button = if players == 3 { 0 } else { players - 3 };
-    Ring::new(Config { id: "essai".into(), setup, prizes: None })
+    Ring::new(Config { id: "essai".into(), setup, prizes: None, limps: true, jams: false })
 }
 /// Nœud atteint par une suite d'actions.
 fn at(r: &Ring, line: &[Act]) -> usize {
@@ -99,4 +99,23 @@ fn a_bad_strategy_is_exposed() {
     let [gain, error] = r.compare(&t, &better, 0, 200_000, &mut Rng::new(4));
     // Avec quinze fois plus de donnes, elle gagne 0,93 grosse blinde par coup.
     assert!(gain > 0.5 && gain < 1.0 && gain > 10.0 * error, "gain {gain} ± {error}");
+}
+
+#[test]
+fn a_jam_or_fold_table_has_no_other_move() {
+    let mut setup = Setup::even(4, 800, 50, 100);
+    setup.button = 1;
+    let config = Config { id: "essai".into(), setup, prizes: None, limps: false, jams: true };
+    let r = Ring::new(config);
+    let mut deep = 0;
+    for moves in r.moves.iter().filter(|m| !m.is_empty()) {
+        assert!(
+            moves.iter().all(|m| matches!(m, Act::Fold | Act::Check | Act::Call | Act::To(800))),
+            "{moves:?}"
+        );
+        // Payer n'a de sens que face à un tapis.
+        assert!(!(moves.contains(&Act::Call) && moves.contains(&Act::To(800))));
+        deep += moves.contains(&Act::Call) as usize;
+    }
+    assert!(deep > 3);
 }

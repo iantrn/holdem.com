@@ -2,6 +2,14 @@ import type { HandRecord } from '../domain/record.ts';
 import type { ChartScore, ChartScores } from '../training/chart-memory.ts';
 import { SCORES, type Question } from '../training/question.ts';
 import { START_RATING, updateRating, type Rating } from '../training/rating.ts';
+import {
+  ratingAfter,
+  sideOf,
+  START_RATINGS,
+  type PuzzleAttempt,
+  type PuzzleRatings,
+  type PuzzleRun,
+} from '../training/puzzles.ts';
 import { reviewAfter, type ReviewCard } from '../training/srs.ts';
 import type { Attempt, Mode } from '../training/stats.ts';
 import {
@@ -260,3 +268,57 @@ export async function setValue(key: InterfaceKey, value: unknown): Promise<void>
   await (value === undefined ? store.delete('kv', key) : store.put('kv', value, key));
   notifyChange();
 }
+
+export async function getPuzzleRatings(): Promise<PuzzleRatings> {
+  const kept = (await (await db()).get('kv', 'cotes-puzzles')) as PuzzleRatings | undefined;
+  return kept ?? START_RATINGS;
+}
+
+/**
+ * Enregistre un puzzle après chacune de ses décisions, sous le même `id`. En mode classique, la cote se
+ * recalcule depuis celle d'avant le puzzle : une main à trois décisions ne compte qu'une fois. Ce qu'un
+ * autre onglet a gagné ou perdu entre-temps reste compté.
+ */
+export async function savePuzzle(attempt: PuzzleAttempt): Promise<PuzzleAttempt> {
+  const tx = (await db()).transaction(['kv', 'puzzles'], 'readwrite');
+  const kv = tx.objectStore('kv');
+  const puzzles = tx.objectStore('puzzles');
+  let kept = { ...attempt, ms: Math.min(MAX_MS, Math.max(0, Math.round(attempt.ms))) };
+  if (attempt.mode === 'classique') {
+    const ratings = ((await kv.get('cotes-puzzles')) as PuzzleRatings | undefined) ?? START_RATINGS;
+    const side = sideOf(attempt.scene);
+    const old = await puzzles.get(attempt.id);
+    const before = old?.before ?? ratings[side];
+    const after = ratingAfter(before, attempt);
+    kept = { ...kept, before, after };
+    const now = ratings[side];
+    // `count` avance d'un à chaque puzzle : un autre a été joué depuis si la cote n'est plus celle d'alors.
+    const rating =
+      old?.after && old.after.count !== now.count
+        ? { ...now, value: now.value + after.value - old.after.value }
+        : after;
+    await kv.put({ ...ratings, [side]: rating }, 'cotes-puzzles');
+  }
+  await puzzles.put(kept);
+  await tx.done;
+  notifyChange();
+  return kept;
+}
+
+/** Puzzles joués, du plus récent au plus ancien. */
+export async function recentPuzzles(limit: number): Promise<PuzzleAttempt[]> {
+  const out: PuzzleAttempt[] = [];
+  let cursor = await (await db()).transaction('puzzles').store.index('at').openCursor(null, 'prev');
+  while (cursor && out.length < limit) {
+    out.push(cursor.value);
+    cursor = await cursor.continue();
+  }
+  return out;
+}
+
+export async function addPuzzleRun(run: PuzzleRun): Promise<void> {
+  await (await db()).put('puzzleRuns', run);
+  notifyChange();
+}
+export const allPuzzleRuns = async (): Promise<PuzzleRun[]> =>
+  (await db()).getAllFromIndex('puzzleRuns', 'at');
