@@ -1,4 +1,6 @@
-import type { HandRecord } from '../domain/record.ts';
+import type { Action } from '../domain/hand.ts';
+import type { HandRecord, HandSetup } from '../domain/record.ts';
+import type { DuelNote } from '../strategy/duel.ts';
 import type { ChartScore, ChartScores } from '../training/chart-memory.ts';
 import { SCORES, type Question } from '../training/question.ts';
 import { START_RATING, updateRating, type Rating } from '../training/rating.ts';
@@ -323,6 +325,38 @@ export const allDecisions = async (): Promise<Decision[]> =>
 export async function saveDecisions(list: readonly Decision[]): Promise<void> {
   const tx = (await db()).transaction('decisions', 'readwrite');
   await Promise.all(list.map((d) => tx.store.put(d)));
+  await tx.done;
+  notifyChange();
+}
+
+/** Main contre le solveur, gardée tant qu'elle est parmi les plus coûteuses. */
+export interface CostlyHand {
+  seed: string;
+  at: number;
+  /** Perte d'EV des décisions sûres, en centièmes de grosse blinde. Zéro : aucune erreur, main non gardée. */
+  loss: number;
+  setup: HandSetup;
+  hero: number;
+  actions: Action[];
+  notes: DuelNote[];
+  /** Actions du bot jouées par heuristique. */
+  ruled: number[];
+}
+const MOST_COSTLY = 10;
+export const getCostly = async (): Promise<CostlyHand[]> =>
+  (await getValue<CostlyHand[]>('duels')) ?? [];
+/** Garde les décisions d'une main contre le solveur. Deux appels pour la même main n'en font qu'un. */
+export async function recordDuel(list: readonly Decision[], hand: CostlyHand): Promise<void> {
+  const tx = (await db()).transaction(['decisions', 'kv'], 'readwrite');
+  const kv = tx.objectStore('kv');
+  const old = ((await kv.get('duels')) as CostlyHand[] | undefined) ?? [];
+  const next = [...old.filter((h) => h.seed !== hand.seed), ...(hand.loss > 0 ? [hand] : [])]
+    .sort((a, b) => b.loss - a.loss)
+    .slice(0, MOST_COSTLY);
+  await Promise.all([
+    ...list.map((d) => tx.objectStore('decisions').put(d)),
+    kv.put(next, 'duels'),
+  ]);
   await tx.done;
   notifyChange();
 }

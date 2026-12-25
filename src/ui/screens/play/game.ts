@@ -1,6 +1,7 @@
 import type { Action } from '../../../domain/hand.ts';
 import { replay, type HandSetup } from '../../../domain/record.ts';
 import { BOT_IDS, type BotId } from '../../../strategy/bots.ts';
+import { DUEL_STACKS, type DuelNote } from '../../../strategy/duel.ts';
 
 /** Main en cours. Seules cette main et ses cartes sont gardées, jamais un résultat cumulé. */
 export interface Game {
@@ -11,10 +12,16 @@ export interface Game {
   /** Actions déjà jouées au départ, quand la main reprend une situation. */
   given: number;
   hero: number;
-  /** Profil par place, null pour le héros. */
-  bots: (BotId | null)[];
+  /** Profil par place, null pour le héros. Le solveur ne joue qu'à deux. */
+  bots: (BotId | 'solveur' | null)[];
   mode: 'guide' | 'defi';
   fast: boolean;
+  /** Contre le solveur : actions du bot jouées par heuristique. */
+  ruled?: number[];
+  /** Notes de la main finie. Recalculées, elles viseraient un bot un peu différent. */
+  notes?: DuelNote[];
+  /** Vrai si cette donne a déjà compté : une donne connue ne dit plus rien du niveau. */
+  counted?: boolean;
   from?: { title: string; path: string };
 }
 
@@ -22,6 +29,9 @@ export interface TableOptions {
   opponents: BotId[];
   /** Tapis de départ de chaque main, en bb. */
   stack: number;
+  /** En tête-à-tête contre le solveur, avec son propre tapis. */
+  duel: boolean;
+  duelStack: number;
   mode: Game['mode'];
   fast: boolean;
 }
@@ -29,6 +39,8 @@ export const STACKS = [10, 20, 50, 100, 200];
 const DEFAULTS: TableOptions = {
   opponents: ['equilibre', 'prudent', 'payeur', 'agressif', 'debutant'],
   stack: 100,
+  duel: false,
+  duelStack: 100,
   mode: 'guide',
   fast: false,
 };
@@ -48,7 +60,7 @@ export function readGame(x: unknown): { game: Game; over: boolean } | undefined 
       g.hero >= 0 &&
       g.hero < seats &&
       g.bots.length === seats &&
-      g.bots.every((b, i) => i === g.hero || isBot(b)) &&
+      g.bots.every((b, i) => i === g.hero || isBot(b) || (b === 'solveur' && seats === 2)) &&
       g.setup.holes.every((h, i) => h !== null || last.folded[i]) &&
       isMode(g.mode) &&
       Number.isInteger(g.given) &&
@@ -67,6 +79,8 @@ export function readOptions(x: unknown): TableOptions {
   return {
     opponents: seated && o.opponents.every(isBot) ? o.opponents : DEFAULTS.opponents,
     stack: STACKS.includes(o.stack) ? o.stack : DEFAULTS.stack,
+    duel: Boolean(o.duel),
+    duelStack: DUEL_STACKS.includes(o.duelStack) ? o.duelStack : DEFAULTS.duelStack,
     mode: isMode(o.mode) ? o.mode : DEFAULTS.mode,
     fast: Boolean(o.fast),
   };

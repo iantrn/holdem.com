@@ -1,3 +1,4 @@
+import type { AskOptions } from '../strategy/duel.ts';
 import type { Situation } from '../strategy/situation.ts';
 import type { Replay } from '../strategy/table.ts';
 import type { StudyRequest, StudyResponse } from '../workers/study-messages.ts';
@@ -48,14 +49,22 @@ const post = (to: Worker, message: StudyRequest) => to.postMessage(message);
  */
 export function studySituation(
   situation: Situation,
-  options: { signal?: AbortSignal; onReplay?: (r: Replay) => void; budget?: number } = {},
+  {
+    signal,
+    onReplay,
+    ...options
+  }: {
+    signal?: AbortSignal;
+    onReplay?: (r: Replay) => void;
+    budget?: number;
+  } & AskOptions = {},
 ): Promise<Reply> {
   const to = openStudy();
   const id = next++;
   return new Promise((resolve, reject) => {
-    waiting.set(id, { resolve, reject, onReplay: options.onReplay });
-    post(to, { type: 'etudier', id, situation, budget: options.budget });
-    options.signal?.addEventListener('abort', () => post(to, { type: 'annuler', id }), {
+    waiting.set(id, { resolve, reject, onReplay });
+    post(to, { type: 'etudier', id, situation, options });
+    signal?.addEventListener('abort', () => post(to, { type: 'annuler', id }), {
       once: true,
     });
   });

@@ -450,6 +450,13 @@ code {
   background: var(--creux);
 }
 .lien-ligne {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   color: var(--encre);
   font-weight: 500;
   text-decoration: none;

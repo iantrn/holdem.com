@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { exampleById, toRecord } from '../../content/examples.ts';
 import { scenarioById } from '../../content/scenarios/index.ts';
 import { positionOf } from '../../domain/hand.ts';
 import { fromConfig, parseLine, replay, type HandRecord } from '../../domain/record.ts';
+import { DUEL_STACKS } from '../../strategy/duel.ts';
 import { deal } from '../../strategy/simulate.ts';
 import { BOT_IDS, type BotId } from '../../strategy/bots.ts';
-import { getItem, getValue, setValue } from '../../storage/repo.ts';
+import { getCostly, getItem, getValue, setValue, type CostlyHand } from '../../storage/repo.ts';
 import type { ScreenProps } from '../App.tsx';
 import { randomRng, randomSeed } from '../clock.ts';
 import { ErrorNote, LoadError, Loading, Page } from '../components/Page.tsx';
@@ -13,8 +14,10 @@ import { compute } from '../compute.ts';
 import { useData } from '../hooks.ts';
 import { t } from '../i18n.ts';
 import { href, navigate } from '../router.ts';
+import { openStudy } from '../study.ts';
 import '../styles/play.css';
 import { BotCards, BotSelect } from './play/Bots.tsx';
+import { Costly } from './play/Duel.tsx';
 import { readGame, readOptions, STACKS, type Game, type TableOptions } from './play/game.ts';
 import { Table } from './play/Table.tsx';
 
@@ -25,19 +28,22 @@ const newSeed = () => randomSeed().join('-');
 
 /** Nouvelle donne. Le bouton avance d'une place ; les tapis repartent toujours du même montant. */
 function newGame(o: TableOptions, previous?: Game): Game {
-  const seats = o.opponents.length + 1;
+  const opponents = o.duel ? ['solveur' as const] : o.opponents;
+  const seats = opponents.length + 1;
   // La graine de la donne n'est pas gardée : celle de la main, transmise aux bots, ne dit rien des cartes.
   const rng = randomRng();
   const button = previous ? (previous.setup.button + 1) % seats : rng.int(seats);
-  const s = deal(new Array<number>(seats).fill(o.stack * 100), button, rng);
+  const stack = o.duel ? o.duelStack : o.stack;
+  const s = deal(new Array<number>(seats).fill(stack * 100), button, rng);
   return {
     seed: newSeed(),
     setup: fromConfig(s.config),
     actions: [],
     given: 0,
     hero: 0,
-    bots: [null, ...o.opponents],
-    mode: o.mode,
+    bots: [null, ...opponents],
+    // Contre le solveur, aucune aide pendant la main : la note vient à la fin.
+    mode: o.duel ? 'defi' : o.mode,
     fast: o.fast,
   };
 }
@@ -49,11 +55,12 @@ export function Play({ location }: ScreenProps) {
     const stored = await getValue<unknown>(GAME);
     const current = readGame(stored);
     if (stored !== undefined && !current) await setValue(GAME, undefined);
-    return { current, options: readOptions(await getValue<unknown>(OPTIONS)) };
+    const options = readOptions(await getValue<unknown>(OPTIONS));
+    return { current, options, costly: await getCostly() };
   });
   if (error) return <LoadError detail={error} />;
   if (!data) return <Loading />;
-  const { current, options } = data;
+  const { current, options, costly } = data;
   const game = current?.game;
   if (from)
     return (
@@ -69,7 +76,7 @@ export function Play({ location }: ScreenProps) {
         onQuit={() => void setValue(GAME, undefined)}
       />
     );
-  return <Setup initial={options} />;
+  return <Setup initial={options} costly={costly} />;
 }
 
 function ModeFields({
@@ -114,11 +121,22 @@ function ModeFields({
   );
 }
 
-function Setup({ initial }: { initial: TableOptions }) {
+function Setup({ initial, costly }: { initial: TableOptions; costly: CostlyHand[] }) {
   const [options, setOptions] = useState(initial);
   const [error, setError] = useState('');
   const patch = (p: Partial<TableOptions>) => setOptions((o) => ({ ...o, ...p }));
-  const { opponents } = options;
+  const { opponents, duel } = options;
+  // Le solveur démarre pendant les réglages : sa première action n'attend pas.
+  useEffect(() => {
+    if (duel) openStudy();
+  }, [duel]);
+  const reread = ({ seed, setup, hero, actions, ruled, notes }: CostlyHand) =>
+    void setValue(GAME, {
+      ...{ seed, setup, hero, actions, ruled, notes, given: 0, fast: options.fast },
+      bots: setup.stacks.map((_, i) => (i === hero ? null : 'solveur')),
+      mode: 'defi',
+      counted: true,
+    } satisfies Game);
   const start = async () => {
     try {
       await setValue(OPTIONS, options);
@@ -145,14 +163,17 @@ function Setup({ initial }: { initial: TableOptions }) {
           <label>
             {t('Adversaires')}
             <select
-              value={opponents.length}
+              value={duel ? 0 : opponents.length}
               onChange={(e) => {
                 const n = Number(e.target.value);
+                if (!n) return patch({ duel: true });
                 patch({
+                  duel: false,
                   opponents: Array.from({ length: n }, (_, i) => opponents[i] ?? BOT_IDS[i % 5]),
                 });
               }}
             >
+              <option value={0}>{t('Le solveur, tête-à-tête')}</option>
               {[1, 2, 3, 4, 5].map((n) => (
                 <option key={n} value={n}>
                   {n === 1 ? t('1 bot, tête-à-tête') : t('{n} bots', { n })}
@@ -160,28 +181,37 @@ function Setup({ initial }: { initial: TableOptions }) {
               ))}
             </select>
           </label>
-          {opponents.map((b, i) => (
-            <BotSelect
-              key={i}
-              label={t('Bot {n}', { n: i + 1 })}
-              value={b}
-              onChange={(id) => patch({ opponents: opponents.map((x, k) => (k === i ? id : x)) })}
-            />
-          ))}
+          {!duel &&
+            opponents.map((b, i) => (
+              <BotSelect
+                key={i}
+                label={t('Bot {n}', { n: i + 1 })}
+                value={b}
+                onChange={(id) => patch({ opponents: opponents.map((x, k) => (k === i ? id : x)) })}
+              />
+            ))}
           <label>
             {t('Tapis au départ de chaque main')}
             <select
-              value={options.stack}
-              onChange={(e) => patch({ stack: Number(e.target.value) })}
+              value={duel ? options.duelStack : options.stack}
+              onChange={(e) => patch({ [duel ? 'duelStack' : 'stack']: Number(e.target.value) })}
             >
-              {STACKS.map((s) => (
+              {(duel ? DUEL_STACKS : STACKS).map((s) => (
                 <option key={s} value={s}>
                   {s} bb
                 </option>
               ))}
             </select>
           </label>
-          <ModeFields options={options} patch={patch} />
+          {duel ? (
+            <p className="nature">
+              {t(
+                'Il joue la stratégie du solveur et tire ses actions selon leurs fréquences, sans voir vos cartes. Aucune aide pendant la main : chaque décision est notée à la fin. Hors de ce que le solveur couvre, il joue par règles, et c’est signalé.',
+              )}
+            </p>
+          ) : (
+            <ModeFields options={options} patch={patch} />
+          )}
           {error && <ErrorNote>{error}</ErrorNote>}
           <div className="actions">
             <button type="submit" className="bouton">
@@ -189,7 +219,7 @@ function Setup({ initial }: { initial: TableOptions }) {
             </button>
           </div>
         </form>
-        <BotCards />
+        {duel ? <Costly hands={costly} onOpen={reread} /> : <BotCards />}
       </div>
     </Page>
   );

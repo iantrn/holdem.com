@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Advice } from '../../../strategy/advice.ts';
-import { BOTS } from '../../../strategy/bots.ts';
+import { BOTS, type BotId } from '../../../strategy/bots.ts';
+import { duelMove } from '../../../strategy/duel.ts';
+import { rngFrom } from '../../../domain/rng.ts';
 import {
   legalActions,
   positionOf,
@@ -15,6 +17,7 @@ import { newId, saveHand } from '../../../storage/repo.ts';
 import { now } from '../../clock.ts';
 import { ActionBar } from '../../components/ActionBar.tsx';
 import { AdvicePanel, LINE_LABELS } from '../../components/AdvicePanel.tsx';
+import { DuelReview } from './Duel.tsx';
 import { EndReview } from './EndReview.tsx';
 import { Outcome, winnersOf } from '../../components/Outcome.tsx';
 import { ErrorNote, Page } from '../../components/Page.tsx';
@@ -25,6 +28,7 @@ import { useAsync, useKeys } from '../../hooks.ts';
 import { nbsp, num, t } from '../../i18n.ts';
 import { BASIS_LABELS, VERDICT_LABELS } from '../../labels.ts';
 import { href, navigate } from '../../router.ts';
+import { studySituation } from '../../study.ts';
 import { movedOn, type Game } from './game.ts';
 
 interface Feedback {
@@ -51,6 +55,20 @@ const equityNote = ({ equity }: Advice): string =>
           x: num(equity.margin * 100, 1),
         });
 
+/** Action d'un bot, d'après ses cartes, le tableau visible et les actions passées. */
+async function botAction(
+  state: HandState,
+  past: Action[],
+  bot: Game['bots'][number],
+  seed: string,
+): Promise<{ action: Action; ruled: boolean }> {
+  const rules = (by: BotId) =>
+    compute('bot', { setup: masked(state), actions: past, bot: by, seed });
+  if (bot !== 'solveur') return { action: await rules(bot ?? 'equilibre'), ruled: false };
+  const found = await duelMove(studySituation, state, rngFrom(seed), () => rules('equilibre'));
+  return { action: found.action, ruled: found.basis === 'heuristique' };
+}
+
 /** Ce que voit une place, prêt à être envoyé au calcul. */
 const masked = (state: HandState): HandSetup => fromConfig(viewFor(state, state.toAct).config);
 
@@ -66,6 +84,7 @@ export function Table({
   onQuit: () => void;
 }) {
   const { setup, hero, bots, mode, seed } = game;
+  const duel = bots.includes('solveur');
   const [actions, setActions] = useState(game.actions);
   const [error, setError] = useState('');
   /** Message du calcul qui a échoué pendant le tour d'un bot. */
@@ -93,16 +112,23 @@ export function Table({
   const myTurn = legal?.seat === hero;
   const done = state.status === 'complete';
   const heroOut = state.folded[hero];
+  // La relecture peut finir juste après « Main suivante » : elle ne doit pas ramener l'ancienne main.
+  const left = useRef(false);
+  const leave = (go: () => void) => () => {
+    left.current = true;
+    go();
+  };
   const saved = useRef(onChange);
   useEffect(() => {
     saved.current = onChange;
   });
 
-  const play = (action: Action) => {
+  const play = (action: Action, rules = false) => {
     const next = [...actions, action];
+    const ruled = rules ? [...(game.ruled ?? []), step] : game.ruled;
     setActions(next);
     setHint(false);
-    saved.current({ ...game, actions: next });
+    saved.current({ ...game, actions: next, ruled });
   };
 
   // Tour d'un bot : il ne reçoit que ses cartes, le tableau visible et les actions.
@@ -117,16 +143,8 @@ export function Table({
     let alive = true;
     const { state: s, actions: past } = latest.current;
     const wait = new Promise((r) => setTimeout(r, delay));
-    Promise.all([
-      compute('bot', {
-        setup: masked(s),
-        actions: past,
-        bot: bots[s.toAct] ?? 'equilibre',
-        seed: `${seed} ${botTurn}`,
-      }),
-      wait,
-    ]).then(
-      ([action]) => alive && latest.current.play(action),
+    Promise.all([botAction(s, past, bots[s.toAct], `${seed} ${botTurn}`), wait]).then(
+      ([{ action, ruled }]) => alive && latest.current.play(action, ruled),
       (e: Error) => alive && setStuck(e.message),
     );
     return () => {
@@ -169,8 +187,10 @@ export function Table({
   };
 
   const position = (seat: number) => positionOf(seat, setup.button, seats);
-  const nameOf = (seat: number) =>
-    seat === hero ? t('Vous') : t(BOTS[bots[seat] ?? 'equilibre'].name);
+  const nameOf = (seat: number) => {
+    const bot = bots[seat] ?? 'equilibre';
+    return seat === hero ? t('Vous') : bot === 'solveur' ? t('Solveur') : t(BOTS[bot].name);
+  };
   const names = setup.stacks.map((_, i) => nameOf(i));
   const full = (seat: number) =>
     seat === hero ? t('Vous') : `${nameOf(seat)} (${position(seat)})`;
@@ -216,14 +236,16 @@ export function Table({
     )
       return;
     event.preventDefault();
-    onNext();
+    leave(onNext)();
   });
 
   return (
     <Page
-      title={game.from ? game.from.title : t('Main contre des bots')}
+      title={
+        game.from ? game.from.title : duel ? t('Main contre le solveur') : t('Main contre des bots')
+      }
       actions={
-        <button type="button" className="bouton bouton-clair" onClick={onQuit}>
+        <button type="button" className="bouton bouton-clair" onClick={leave(onQuit)}>
           {done ? t('Changer de table') : t('Abandonner la main')}
         </button>
       }
@@ -243,6 +265,7 @@ export function Table({
           />
           <p role="status" className="jeu-etat">
             {last && `${actionText(last, last.seat === hero, full(last.seat))}. `}
+            {last && !done && game.ruled?.includes(step - 1) && t('Choix heuristique. ')}
             {done ? (
               ''
             ) : myTurn ? (
@@ -284,7 +307,7 @@ export function Table({
               tabIndex={-1}
             >
               {onNext ? (
-                <button type="button" className="bouton" onClick={onNext}>
+                <button type="button" className="bouton" onClick={leave(onNext)}>
                   <kbd aria-hidden="true">{t('Espace')}</kbd> {t('Main suivante')}
                 </button>
               ) : (
@@ -308,7 +331,8 @@ export function Table({
                   setReveal(false);
                   const past = actions.slice(0, game.given);
                   setActions(past);
-                  onChange({ ...game, actions: past });
+                  // Une donne déjà vue ne dit plus rien du niveau.
+                  onChange({ ...game, actions: past, ruled: [], notes: undefined, counted: true });
                 }}
               >
                 {t('Rejouer la même donne')}
@@ -345,7 +369,19 @@ export function Table({
               </p>
             </section>
           )}
-          {done && <EndReview game={game} actions={actions} state={state} />}
+          {done &&
+            (duel ? (
+              <DuelReview
+                game={game}
+                actions={actions}
+                state={state}
+                onChange={(g) => {
+                  if (!left.current) onChange(g);
+                }}
+              />
+            ) : (
+              <EndReview game={game} actions={actions} state={state} />
+            ))}
           {guided && myTurn && (
             <section>
               <button

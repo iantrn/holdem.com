@@ -49,3 +49,27 @@ for (const path of ['puzzles/faiblesses', 'puzzles/bilan', 'jouer'])
     expect(await small(page)).toEqual([]);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
   });
+
+test('au doigt, une main contre le solveur se joue et se relit', async ({ page }) => {
+  test.slow();
+  await page.goto('/#/jouer');
+  await page.getByRole('combobox', { name: 'Adversaires' }).selectOption('0');
+  expect(await small(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Distribuer une main' }).tap();
+  const mine = page.getByText('À vous de parler.');
+  const after = page.getByRole('group', { name: 'Après la main' });
+  for (let turn = 0; turn < 20; turn++) {
+    await expect(mine.or(after).first()).toBeVisible({ timeout: 30_000 });
+    expect(await small(page)).toEqual([]);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    if (await after.isVisible()) break;
+    const go = page.locator('.jeu-table').getByRole('button', { name: /Parole|Suivre/ });
+    await expect(go.first()).toBeInViewport({ ratio: 1 });
+    await go.first().tap();
+    await page.waitForTimeout(400);
+  }
+  await expect(page.getByText('Relecture en cours…')).toBeHidden({ timeout: 60_000 });
+  await expect(page.getByRole('heading', { name: 'Vos décisions' })).toBeVisible();
+  expect(await small(page)).toEqual([]);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});

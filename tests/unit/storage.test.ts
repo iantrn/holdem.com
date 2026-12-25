@@ -21,6 +21,7 @@ import {
   countItems,
   dueReviews,
   getChartScores,
+  getCostly,
   getPuzzleRatings,
   getRating,
   getItem,
@@ -30,6 +31,7 @@ import {
   recentAttempts,
   recentPuzzles,
   recordAttempt,
+  recordDuel,
   saveChartScore,
   saveHand,
   saveDecisions,
@@ -37,6 +39,7 @@ import {
   saveSettings,
   searchItems,
   updateLesson,
+  type CostlyHand,
 } from '../../src/storage/repo.ts';
 import { NO_FILTERS } from '../../src/training/bank.ts';
 import { generateQuestion } from '../../src/training/generators.ts';
@@ -259,6 +262,32 @@ describe('décisions', () => {
     expect(await allDecisions()).toEqual([]);
     await importAll(text);
     expect(await allDecisions()).toEqual([list[0], list[2], list[1]]);
+  });
+  it('une main contre le solveur ne compte qu’une fois, et seules les plus coûteuses restent', async () => {
+    const played = (seed: string, loss: number): CostlyHand => ({
+      seed,
+      at: DAY,
+      loss,
+      setup: hand(0).setup,
+      hero: 0,
+      actions: [{ type: 'fold' }],
+      ruled: [],
+      notes: [],
+    });
+    const mine = [decision({ id: 'm-1', source: 'main' })];
+    await recordDuel(mine, played('m', 40));
+    await recordDuel(mine, played('m', 40));
+    expect(await allDecisions()).toEqual(mine);
+    expect(await getCostly()).toHaveLength(1);
+    for (let i = 0; i < 12; i++) await recordDuel([], played(`n${i}`, 10 * i));
+    const kept = await getCostly();
+    expect(kept).toHaveLength(10);
+    expect(kept.map((h) => h.loss)).toEqual([110, 100, 90, 80, 70, 60, 50, 40, 40, 30]);
+    // Une main sans erreur n'y entre pas.
+    await recordDuel([], played('sans', 0));
+    expect((await getCostly()).some((h) => h.seed === 'sans')).toBe(false);
+    await eraseAll();
+    expect(await getCostly()).toEqual([]);
   });
   it('lit un export plus ancien, et refuse une décision invalide', async () => {
     const old = JSON.parse(JSON.stringify(await exportAll(new Date(0)))) as Backup;

@@ -14,6 +14,7 @@ import {
   type PreflopTable,
   type TableFile,
 } from '../strategy/preflop-table.ts';
+import type { AskOptions } from '../strategy/duel.ts';
 import { byRules, narrow } from '../strategy/rules.ts';
 import {
   addGaps,
@@ -138,6 +139,8 @@ const FLOP: Sizing = [
 
 /** Une rue déjà calculée : elle répond à toutes ses décisions et donne les ranges qui en sortent. */
 interface Stage {
+  /** Vrai si ses réponses chiffrent chaque action. */
+  valued: boolean;
   /** Réponse à la décision qui suit `acts`. `null` : ces actions ne sont pas dans son arbre. */
   answer: (acts: readonly SolverMove[], state: TableState) => Answer | null;
   /** Ranges après `acts`, par place. `null` : même raison. */
@@ -147,6 +150,19 @@ interface Stage {
 }
 type Ranges = Map<number, Float32Array>;
 
+/** Part donnée à une main que la stratégie n'amène pas ici : assez pour la chiffrer, trop peu pour peser. */
+const GLIMPSE = 0.02;
+/** Ajoute à la range la main à chiffrer. Vrai si elle n'y était pas. */
+function show(ranges: Ranges, { seat, combo }: { seat: number; combo: number }): boolean {
+  const range = ranges.get(seat);
+  const least = range ? GLIMPSE * top(range) : 0;
+  if (!range || range[combo] >= least) return false;
+  ranges.set(
+    seat,
+    range.map((w, i) => (i === combo ? least : w)),
+  );
+  return true;
+}
 const top = (range: Float32Array) => range.reduce((m, x) => Math.max(m, x), 0);
 
 export class Study {
@@ -185,7 +201,12 @@ export class Study {
   /** Répond à la décision au bout de la ligne. */
   async ask(
     s: Situation,
-    { budget = BUDGET, onReplay }: { budget?: number; onReplay?: (r: Replay) => void } = {},
+    {
+      budget = BUDGET,
+      onReplay,
+      ahead = [],
+      seen,
+    }: { budget?: number; onReplay?: (r: Replay) => void } & AskOptions = {},
   ): Promise<Reply> {
     const started = this.now();
     let loading = 0;
@@ -247,16 +268,19 @@ export class Study {
         ranges = new Map(
           alive(states[from]).map((i) => [i, without(ranges.get(i)!, board)] as const),
         );
+        // Les rues passées restent celles que le bot a jouées : seule la rue notée reçoit la main à chiffrer.
+        const shown = last && seen !== undefined && show(ranges, seen);
         const stage = await this.stage(
           s,
           states,
           from,
-          acts,
+          last ? [...acts, ...ahead] : acts,
           board,
           ranges,
-          `${file?.id}`,
+          `${file?.id}${shown ? ` ${seen.combo}` : ''}`,
           deadline,
           load,
+          last && seen !== undefined,
         );
         if (last) {
           const answer = stage.answer(acts, state);
@@ -288,10 +312,16 @@ export class Study {
     table: string,
     deadline: number,
     load: <T>(work: Promise<T>) => Promise<T>,
+    valued: boolean,
   ): Promise<Stage> {
     const key = JSON.stringify([table, s.format, s.setup, s.prizes, board, s.acts.slice(0, from)]);
     const known = this.stages.get(key) ?? [];
-    const hit = known.find((x) => x.after(acts));
+    const hit = known.find((x) => (x.valued || !valued) && x.after(acts));
+    if (known.length) {
+      // Dernière rue servie, dernière à sortir.
+      this.stages.delete(key);
+      this.stages.set(key, known);
+    }
     if (hit) return hit;
     if ([...ranges.values()].some((r) => !(top(r) > 0))) throw new Uncovered();
     const start = states[from];
@@ -302,14 +332,16 @@ export class Study {
       const pair = order.map((i) => ranges.get(i)!) as [Float32Array, Float32Array];
       made =
         (board.length === 3 &&
+          !valued &&
           (await this.fromFlops(s, start, order, leader, pair, acts, board, load))) ||
         (await this.duel(s, start, order, leader, pair, acts, board, deadline));
     } else if (players.length === 3)
       made = await this.street(s, from, players, ranges, acts, board, deadline);
     else made = await this.byEquity(s, states, from, acts, ranges, deadline);
-    // Quelques rues suffisent pour avancer et reculer dans un coup.
-    if (this.stages.size > 40) this.stages.clear();
+    // Quelques rues suffisent pour avancer et reculer dans un coup. Une main se relit avec les calculs que le
+    // bot a joués : seule la rue la plus ancienne sort.
     this.stages.set(key, [...known, made]);
+    if (this.stages.size > 40) this.stages.delete(this.stages.keys().next().value!);
     return made;
   }
 
@@ -355,6 +387,7 @@ export class Study {
     };
     if (!walkTo(acts)) return null;
     return {
+      valued: false,
       gaps: (line) => [...near.gaps, ...(walkTo(line)?.gaps ?? [])],
       after: (line) => {
         const found = walkTo(line);
@@ -593,6 +626,7 @@ export class Study {
       return out;
     };
     return {
+      valued: false,
       gaps: () => [GUESSED],
       after,
       answer: (line, state) => {
@@ -639,6 +673,7 @@ export class Study {
         ? await this.rules(s, state, now, null, deadline)
         : null;
     return {
+      valued: false,
       gaps: () => [GUESSED],
       after: (line) => (JSON.stringify(line) === same ? now : null),
       answer: (line) => (JSON.stringify(line) === same ? answer : null),
@@ -879,6 +914,7 @@ function duelStage(
     return out;
   };
   return {
+    valued: true,
     gaps: () => [],
     after: (line) => {
       const key = follow(line);

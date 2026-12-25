@@ -1,3 +1,4 @@
+import type { AskOptions } from '../strategy/duel.ts';
 import type { Situation } from '../strategy/situation.ts';
 import type { Replay } from '../strategy/table.ts';
 import type { Reply } from './study.ts';
@@ -6,7 +7,7 @@ import type { Reply } from './study.ts';
 export type StudyRequest =
   /** `base` : adresse de la page, d'où partent les tables. `helpers` : calculateurs en plus. */
   | { type: 'ouvrir'; base: string; helpers: number }
-  | { type: 'etudier'; id: number; situation: Situation; budget?: number }
+  | { type: 'etudier'; id: number; situation: Situation; options: AskOptions & { budget?: number } }
   | { type: 'annuler'; id: number };
 
 export type StudyResponse =

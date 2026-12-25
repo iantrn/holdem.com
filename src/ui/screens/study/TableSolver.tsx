@@ -519,6 +519,8 @@ function Strategy({ reply, answer, state }: { reply: Reply; answer: Answer; stat
 
 function Hands({ answer, labels, cell }: { answer: Answer; labels: string[]; cell?: number }) {
   if (cell === undefined) return <p>{t('Touchez une case pour lire chaque combinaison.')}</p>;
+  // Avant le flop, les gains de la solution servent à noter les mains, pas à cet écran.
+  const gains = answer.method === 'duel-preflop' ? null : answer.gains;
   const top = answer.range.reduce((m, x) => Math.max(m, x), 0);
   const rows = PAIRS.flatMap((_, i) =>
     CELL_OF[i] === cell && answer.range[i] > top * 0.0005 && !Number.isNaN(answer.play[0][i])
@@ -550,8 +552,8 @@ function Hands({ answer, labels, cell }: { answer: Answer; labels: string[]; cel
               {labels.map((l, a) => (
                 <td key={l}>
                   <strong>{pct(answer.play[a][i], 0)}</strong>
-                  {answer.gains && !Number.isNaN(answer.gains[a][i]) && (
-                    <span className="nature">{num(answer.gains[a][i] / 100, 2)}</span>
+                  {gains && !Number.isNaN(gains[a][i]) && (
+                    <span className="nature">{num(gains[a][i] / 100, 2)}</span>
                   )}
                 </td>
               ))}
@@ -559,7 +561,7 @@ function Hands({ answer, labels, cell }: { answer: Answer; labels: string[]; cel
           ))}
         </tbody>
       </table>
-      {answer.gains && (
+      {gains && (
         <p className="nature">
           {t('Sous chaque fréquence, le gain moyen de l’action en grosses blindes.')}
         </p>

@@ -89,7 +89,7 @@ self.addEventListener('message', ({ data }: MessageEvent<StudyRequest>) => {
       () => undefined,
     );
   } else {
-    const { id, situation, budget } = data;
+    const { id, situation, options } = data;
     // Une question à la fois : elles partagent les mêmes calculateurs.
     queue = queue.then(async () => {
       try {
@@ -98,7 +98,7 @@ self.addEventListener('message', ({ data }: MessageEvent<StudyRequest>) => {
         running = id;
         yielded = performance.now();
         const reply = await ready.ask(situation, {
-          budget,
+          ...options,
           onReplay: (replay) => send({ type: 'coup', id, replay }),
         });
         send({ type: 'reponse', id, reply });

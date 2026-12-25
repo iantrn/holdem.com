@@ -42,6 +42,8 @@ interface PreflopTableNode {
   next: number[];
   /** Fréquence de chaque action, par type de main. */
   play: Float32Array[];
+  /** Gain de chaque action depuis cette décision. `NaN` : non chiffré. */
+  gains?: Float32Array[];
 }
 
 const LEVELS = 40;
@@ -97,6 +99,9 @@ export function fromDuel(spot: PreflopSpot, solution: PreflopSolution): PreflopT
       // Arrondies au millième une à une, les fréquences d'une main ne font pas toujours 1 000.
       play: (n.moves ?? []).map((m) =>
         Float32Array.from(m.play, (x, c) => x / n.moves!.reduce((sum, o) => sum + o.play[c], 0)),
+      ),
+      gains: n.moves?.map((m) =>
+        Float32Array.from(m.gain, (g) => (g === null ? NaN : g + n.put[n.player!])),
       ),
     })),
   };
@@ -266,6 +271,7 @@ export function answerFromTable(
   const scale = s.setup.big / 100;
   const moves: SolverMove[] = [];
   const play: Float32Array[] = [];
+  const gains: Float32Array[] = [];
   for (const [a, m] of node.moves.entries()) {
     let move: SolverMove = m;
     if (m.type === 'bet') {
@@ -286,6 +292,7 @@ export function answerFromTable(
     else {
       moves.push(move);
       play.push(node.play[a]);
+      if (node.gains) gains.push(node.gains[a]);
     }
   }
   const range = spread(ranges[state.toAct]);
@@ -294,7 +301,7 @@ export function answerFromTable(
     moves,
     play: play.map(spread),
     range,
-    gains: null,
+    gains: node.gains ? gains.map(spread) : null,
     label: 'approximation',
     method: table.players === 2 ? 'duel-preflop' : 'table-preflop',
     gap: table.gap === null ? null : { value: table.gap, of: 'coup' },
