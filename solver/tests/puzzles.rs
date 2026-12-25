@@ -192,9 +192,13 @@ fn grades_follow_the_published_thresholds() {
         (0.0571, 0.0),
         (0.0375, 0.012),
     ] {
-        assert!(!sure(loss, play), "{loss} {play}");
+        assert!(!sure(loss, play, false), "{loss} {play}");
+        assert!(!sure(loss, play, true), "{loss} {play}");
     }
-    assert!(sure(0.0, 1.0) && sure(0.01, 0.5) && sure(0.065, 0.0));
+    assert!(sure(0.0, 1.0, false) && sure(0.01, 0.5, false) && sure(0.065, 0.0, false));
+    // Relances de turn données pour des erreurs : 0,41 et 0,02 % du pot dans un calcul dix fois plus long.
+    assert!(!sure(0.0839, 0.0, true) && !sure(0.0707, 0.0, true));
+    assert!(sure(0.0, 1.0, true) && sure(0.12, 0.0, true));
 }
 
 #[test]

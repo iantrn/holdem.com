@@ -28,6 +28,10 @@ const RARE_MOVE: f32 = 0.12;
 /// Le même seuil quand plusieurs tailles de mise s'offrent. Le calcul passe longtemps de l'une à l'autre
 /// sans y perdre : une taille jouée 24 % du temps n'en gardait que 3.
 const RARE_SIZE: f32 = 0.3;
+/// Vrai pour une relance quand il reste des cartes à venir.
+pub fn raises(moves: &[Move], a: usize, board: usize) -> bool {
+    board < 5 && matches!(moves[a], Move::Bet(_)) && moves.contains(&Move::Fold)
+}
 /// Part minimale d'une action pour que la ligne qui la contient soit posée.
 pub fn rare(moves: impl Iterator<Item = Move>) -> f32 {
     if moves.filter(|m| matches!(m, Move::Bet(_))).count() > 1 { RARE_SIZE } else { RARE_MOVE }
@@ -414,7 +418,9 @@ fn choose(place: &Place, view: &View, want: Want, rng: &mut Rng) -> Result<usize
         .into_iter()
         .filter(|i| {
             let worst = (0..count).map(|a| loss(a, *i)).fold(0.0, f32::max);
-            let firm = |a: usize| sure(loss(a, *i), view.play[a * n + *i]);
+            let firm = |a: usize| {
+                sure(loss(a, *i), view.play[a * n + *i], raises(&view.moves, a, game.board.len()))
+            };
             worst.is_finite() && worst >= SPREAD && (0..count).all(firm)
         })
         .collect();
@@ -644,8 +650,10 @@ impl Hand {
                         // Une suite trop serrée pour être notée n'est pas posée.
                         let i = place.index(player, self.holes[player])?;
                         let scale = place.stage.game.pot / place.pot();
-                        let firm = (0..view.moves.len())
-                            .all(|a| sure(view.loss[a * n + i] * scale, view.play[a * n + i]));
+                        let firm = (0..view.moves.len()).all(|a| {
+                            let raise = raises(&view.moves, a, place.stage.game.board.len());
+                            sure(view.loss[a * n + i] * scale, view.play[a * n + i], raise)
+                        });
                         break if firm && place.known() {
                             Outcome::Ask(place)
                         } else {

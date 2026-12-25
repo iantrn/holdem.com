@@ -32,10 +32,14 @@ pub fn grade(loss: f32, play: f32) -> Grade {
 /// parfois une action rarement jouée. À l'inverse, la suite d'une action presque jamais jouée est mal
 /// calculée, et sa perte surestimée de 5 % du pot et plus. Toute autre action fait écarter la main. Marges
 /// calibrées par `puzzles auditer`.
-pub fn sure(loss: f32, play: f32) -> bool {
-    loss >= SAFE_WRONG || (loss <= SAFE_GOOD && play >= SAFE_PLAYED)
+///
+/// `raise` : une relance avec des cartes à venir. Sa suite est la moins jouée, donc la plus mal calculée.
+pub fn sure(loss: f32, play: f32, raise: bool) -> bool {
+    loss >= if raise { SAFE_RAISE } else { SAFE_WRONG }
+        || (loss <= SAFE_GOOD && play >= SAFE_PLAYED)
 }
 pub const SAFE_WRONG: f32 = 0.06;
+pub const SAFE_RAISE: f32 = 0.1;
 pub const SAFE_GOOD: f32 = 0.01;
 pub const SAFE_PLAYED: f32 = 0.25;
 

@@ -245,7 +245,7 @@ impl Trio {
 
 /// Vrai si la note de chaque action tient et si se tromper coûte assez.
 fn firm(l: &Line) -> bool {
-    l.moves.iter().all(|m| sure(m.1, m.0)) && l.moves.iter().any(|m| m.1 >= SPREAD)
+    l.moves.iter().all(|m| sure(m.1, m.0, false)) && l.moves.iter().any(|m| m.1 >= SPREAD)
 }
 fn notes(l: &Line) -> Vec<Grade> {
     l.moves.iter().map(|m| grade(m.1, m.0)).collect()

@@ -8,7 +8,7 @@ use solver::formats::learned;
 use solver::puzzle::flop::{Spot, Table, decisions, write_head};
 use solver::puzzle::grade::{Grade, SPREAD, grade, sure};
 use solver::puzzle::lines;
-use solver::puzzle::post::{RARE_SPOT, rare};
+use solver::puzzle::post::{RARE_SPOT, raises, rare};
 use solver::puzzle::pre::{self, Book, Node};
 use solver::puzzle::session::{COUNT as SCENES, name};
 use solver::ring::Ring;
@@ -140,9 +140,9 @@ fn compare(old: &Table, new: &Table, sum: &mut Shift) -> String {
         for i in (0..n).filter(|i| reach[*i] >= 0.05 * top && top > 0.0) {
             let cells: Vec<usize> = (0..moves.len()).map(|m| m * n + i).collect();
             let loss = |s: &Spot, k: usize| s.loss[k] * scale;
-            if !cells.iter().all(|k| sure(loss(&a, *k), a.play[*k]))
-                || !cells.iter().any(|k| loss(&a, *k) >= SPREAD)
-            {
+            let kinds: Vec<_> = moves.iter().map(|m| m.0).collect();
+            let firm = |k: &usize| sure(loss(&a, *k), a.play[*k], raises(&kinds, k / n, 3));
+            if !cells.iter().all(firm) || !cells.iter().any(|k| loss(&a, *k) >= SPREAD) {
                 continue;
             }
             (asked, weight) = (asked + 1, weight + reach[i]);

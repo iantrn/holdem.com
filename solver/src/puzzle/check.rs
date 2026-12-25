@@ -2,7 +2,7 @@
 //! par les règles de `table`, sans rien reprendre du générateur. En natif seulement.
 
 use crate::deal::TYPES;
-use crate::puzzle::grade::{Grade, SPREAD};
+use crate::puzzle::grade::{Grade, SAFE_GOOD, SAFE_RAISE, SPREAD};
 use crate::puzzle::pre::HIDDEN;
 use crate::table::{Act, Hand, Phase, Setup};
 use std::collections::HashMap;
@@ -216,6 +216,17 @@ pub fn check(j: &Json, first: bool) -> Result<(), String> {
         let next = o.int("next")?;
         must!(next >= 0 && (next as usize) < options.len(), "suite");
         must!(options[next as usize].int("grade")? < Grade::Wrong as i64, "suite sur une erreur");
+        // Une relance avec des cartes à venir coûte presque rien, ou nettement. Un dix-millième d'arrondi.
+        if after
+            && j.get("seat").is_none()
+            && cards.len() < 9
+            && legal.call > 0
+            && matches!(a, Act::To(_))
+        {
+            let loss = o.int("loss")?;
+            let (low, high) = ((SAFE_GOOD * 1e4) as i64, (SAFE_RAISE * 1e4) as i64);
+            must!(loss <= low + 1 || loss >= high - 1, "relance qui perd {loss}, trop peu sûre");
+        }
         if o.int("grade")? == Grade::Best as i64 {
             must!(o.int("loss")? <= 50, "meilleur coup qui perd {}", o.int("loss")?);
         }
