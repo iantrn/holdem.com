@@ -187,6 +187,12 @@ describe('note d’une décision', () => {
     expect(near.picked).toBe(2);
   });
 
+  it('ne lit rien dans des fréquences toutes égales : le calcul n’a pas travaillé cette main', () => {
+    const third = 1 / 3;
+    const lost = grade([0, 50, 10], [third, third, third], { type: 'call' });
+    expect(lost).toMatchObject({ options: [], picked: null, counted: false });
+    expect(grade([0, 50, 10], [0.33, 0.33, 0.34], { type: 'call' }).picked).toBe(1);
+  });
   it('ne lit rien pour une main que la solution préflop n’amène pas là', () => {
     // Une main jamais arrivée garde ses fréquences de départ, toutes égales : elles ne veulent rien dire.
     const range = new Float32Array(COMBOS).fill(1);

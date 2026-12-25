@@ -24,10 +24,10 @@ const SOLVES: usize = 3;
 const RARE_LINE: f32 = 0.02;
 /// Une action moins jouée que cela, toutes mains confondues, disparaît parfois d'un calcul plus long : la
 /// question qui la suit n'a alors plus de réponse sûre. Seuil tiré de `puzzles auditer --flops`.
-const RARE_MOVE: f32 = 0.12;
+pub const RARE_MOVE: f32 = 0.12;
 /// Une situation atteinte moins souvent dans sa rue n'est pas posée, même comme suite : le calcul s'y
 /// attarde trop peu. Seuil tiré de `puzzles auditer --flops`.
-const RARE_SPOT: f32 = 0.01;
+pub const RARE_SPOT: f32 = 0.01;
 /// Main du héros : au moins cette part du poids de la plus fréquente.
 const IN_RANGE: f32 = 0.05;
 /// Une main plus rare que cela sort du calcul de la rue suivante.

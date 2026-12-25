@@ -7,6 +7,7 @@ use solver::native::Solver;
 use solver::puzzle::check::{Json, act, check};
 use solver::puzzle::flop::{Head, Spot, Table, decisions, write_flop, write_head};
 use solver::puzzle::grade::{BEST, FINE, Grade, SPREAD, grade, sure};
+use solver::puzzle::post::{RARE_MOVE, RARE_SPOT};
 use solver::puzzle::pre::{self, Action, Book, Node};
 use solver::puzzle::scene::LINES;
 use solver::puzzle::session::{COUNT as SCENES, Session, name};
@@ -26,7 +27,7 @@ const HELP: &str = "\
       --fils 4               apprentissages en même temps
   puzzles flops              après « apprendre » : résout les flops qui manquent dans target/puzzles
       --id bouton-100        une seule ligne
-      --nombre 25            flops par ligne
+      --nombre 50            flops par ligne
       --fils 4               flops résolus en même temps, un gigaoctet chacun
   puzzles preflop            après « apprendre » : mesure chaque action avant le flop
       --id cash-100          une seule table
@@ -39,7 +40,7 @@ const HELP: &str = "\
       --scenario barrel      un seul scénario
       --graines 100          graines par scénario
       --flops 2              à la place : résout de nouveau autant de flops par ligne, écart trois fois plus petit
-      --id bouton-100        une seule ligne
+      --id bouton-100        une seule ligne ; --rang 25 : à partir du 25e flop de chaque liste, en reculant
       --avant                à la place : relit les notes d'avant le flop dans une stratégie apprise dix fois plus
       --id cash-100,mtt-30   ces tables seulement ; --mains 12 par décision, --donnes 64000 par main
   puzzles recompter          recompte leurs gains main par main, sans les sommes rapides du solveur
@@ -52,7 +53,7 @@ const OUT: &str = "target/puzzles/pret";
 /// Écart visé, en part du pot, et itérations au plus : le même calcul partout, sans horloge.
 const TARGET: f64 = 0.0035;
 const LIMIT: u32 = 160;
-const COUNT: usize = 25;
+const COUNT: usize = 50;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -952,8 +953,9 @@ fn recount(args: &[String]) {
 fn audit_flops(args: &[String], count: usize) {
     let only = text(args, "--id");
     let list = lines::lines();
+    let last = number(args, "--rang", COUNT) - 1;
     let jobs: Vec<_> = (0..count)
-        .flat_map(|k| list.iter().map(move |l| (l, lines::flops(l.id, COUNT)[COUNT - 1 - 3 * k])))
+        .flat_map(|k| list.iter().map(move |l| (l, lines::flops(l.id, COUNT)[last - 3 * k])))
         .filter(|(l, _)| only.as_ref().is_none_or(|x| l.id == x))
         .collect();
     let suffix = text(args, "--suffixe").unwrap_or("long".into());
@@ -1032,6 +1034,7 @@ fn compare(old: &Table, new: &Table, sum: &mut Shift) -> String {
     for path in decisions(&game.tree) {
         let (mut id, mut reach, mut odds) = (0, game.weights.clone(), 1.0);
         let (mut later, mut then) = (game.weights.clone(), 1.0);
+        let mut least = 1f32;
         let mut said = String::new();
         for (k, a) in path.iter().enumerate() {
             let Kind::Action { player, moves, .. } = &game.tree.nodes[id].kind else { break };
@@ -1039,13 +1042,19 @@ fn compare(old: &Table, new: &Table, sum: &mut Shift) -> String {
             let n = reach[*player].len();
             let before: f32 = reach[*player].iter().sum();
             reach[*player].iter_mut().zip(&play[a * n..]).for_each(|(r, s)| *r *= s);
-            odds *= reach[*player].iter().sum::<f32>() / before.max(1e-9);
+            let share = reach[*player].iter().sum::<f32>() / before.max(1e-9);
+            odds *= share;
+            least = least.min(share);
             let play = new.spot(0, &game, &path[..k]).unwrap().play;
             let before: f32 = later[*player].iter().sum();
             later[*player].iter_mut().zip(&play[a * n..]).for_each(|(r, s)| *r *= s);
             then *= later[*player].iter().sum::<f32>() / before.max(1e-9);
             said += &format!("{:?} ", moves[*a].0);
             id = moves[*a].1;
+        }
+        // Aucune question n'est posée au bout d'une ligne aussi rare.
+        if odds < RARE_SPOT || least < RARE_MOVE {
+            continue;
         }
         let Kind::Action { player, moves, .. } = &game.tree.nodes[id].kind else { continue };
         let put = game.tree.nodes[id].put;

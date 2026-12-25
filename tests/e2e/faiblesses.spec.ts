@@ -55,7 +55,7 @@ async function remember(page: Page, rows: Row[]) {
 test('moins de vingt décisions : pas assez de données', async ({ page }) => {
   await remember(page, [{ concept: 'bluff', bad: 19, good: 0 }]);
   await expect(section(page, 'Vos points faibles')).toContainText(
-    'Pas assez de données : 19 décisions sur 20.',
+    'Pas assez de données : 19 sur 20 décisions.',
   );
   const row = section(page, 'Progression').getByRole('row', { name: /^Bluff/ });
   await expect(row).toContainText('pas assez de données');
@@ -89,7 +89,7 @@ test('un puzzle joué s’ajoute aux statistiques ; refait ou avec l’indice, n
   const count = async () => {
     await page.goto('/#/puzzles/bilan');
     const text = await section(page, 'Vos points faibles').innerText({ timeout: 20_000 });
-    return Number(/(\d+) décisions sur 20/.exec(text)![1]);
+    return Number(/(\d+) sur 20 décisions/.exec(text)![1]);
   };
   await page.goto('/#/puzzles/faiblesses');
   await page.getByRole('button', { name: 'Préflop', exact: true }).click();
@@ -123,7 +123,7 @@ test('l’export contient les décisions, et l’import les rend', async ({ page
   await expect(page.getByText('Toutes les données sont effacées.')).toBeVisible();
   await page.goto('/#/puzzles/bilan');
   const weak = section(page, 'Vos points faibles');
-  await expect(weak).toContainText('0 décisions sur 20', { timeout: 20_000 });
+  await expect(weak).toContainText('0 sur 20 décisions', { timeout: 20_000 });
   await page.goto('/#/parametres');
   await page
     .getByLabel('Fichier d’export')

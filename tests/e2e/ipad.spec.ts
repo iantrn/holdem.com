@@ -48,6 +48,13 @@ for (const path of ['puzzles/faiblesses', 'puzzles/bilan', 'jouer'])
     await page.waitForTimeout(800);
     expect(await small(page)).toEqual([]);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
+    // Les onglets défilent plutôt que de se chevaucher.
+    const packed = await page
+      .locator('.puzzle-onglets a')
+      .evaluateAll((all) =>
+        all.filter((a) => a.scrollWidth > a.clientWidth).map((a) => a.textContent),
+      );
+    expect(packed).toEqual([]);
   });
 
 test('au doigt, une main contre le solveur se joue et se relit', async ({ page }) => {

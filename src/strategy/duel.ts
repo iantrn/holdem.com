@@ -179,7 +179,10 @@ export function gradeMove(
   action: Action,
   index: number,
 ): DuelNote {
-  const row = answer && rowOf(answer, hole);
+  const found = answer && rowOf(answer, hole);
+  // Partout la même fréquence au millionième : le calcul n'a pas travaillé cette main, il n'y a rien à lire.
+  const blank = found && found.length > 1 && found.every((x) => Math.abs(x - found[0]) < 1e-6);
+  const row = blank ? null : found;
   if (!answer || !row)
     return {
       index,
@@ -195,8 +198,8 @@ export function gradeMove(
   const { gap, distance } = answer;
   const guessed = distance?.gaps.some((g) => g.kind === 'estimees' || g.kind === 'inattendu');
   const close = preflop ? (distance?.value ?? 0) < NEAR - 1 : gap !== null && gap.value <= GAP;
-  const found = basisOf(answer);
-  const basis = found === 'solveur' && (guessed || !close) ? 'approximation' : found;
+  const source = basisOf(answer);
+  const basis = source === 'solveur' && (guessed || !close) ? 'approximation' : source;
   const base = preflop ? Math.max(FLOOR, potTotal(s)) : potTotal(s);
   // Se coucher ne coûte rien de plus : son gain est connu même quand le solveur ne le chiffre pas.
   const gains = answer.moves.map((m, a) =>

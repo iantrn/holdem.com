@@ -114,7 +114,7 @@ export function Progress({ choice }: { choice: Choice }) {
           <p>
             {measured(all)
               ? t('Aucun point faible établi pour l’instant.')
-              : t('Pas assez de données : {n} décisions sur {min}.', {
+              : t('Pas assez de données : {n} sur {min} décisions.', {
                   n: all.count,
                   min: MIN_DECISIONS,
                 })}

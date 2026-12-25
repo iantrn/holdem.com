@@ -11,6 +11,8 @@
 }
 .puzzle-onglets a {
   display: grid;
+  /* Sans quoi six onglets se tassent les uns sur les autres au lieu de défiler. */
+  flex: none;
   place-items: center;
   min-width: 2.75rem;
   min-height: var(--controle);
