@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 13:32 UTC.** Parcours complet du site construit : passe sur ordinateur, téléphone 360 px, iPad portrait et paysage
+**25/12 13:56 UTC.** Audit x10 de « probe » terminé, « barrel » en cours. Rivières à trois : 10 000 graines sans faute. Refonte E dans une copie locale (étude, messages, exactOptionalPropertyTypes, programme puzzles)
 
-**Prochaine action** : Relire les captures, lire les audits, empaqueter la table à trois joueurs
+**Prochaine action** : Matrice de conformité, puis lots de 10 000 graines et comparaison WebAssembly
 <!-- fin -->
 
 ### Suite prévue
