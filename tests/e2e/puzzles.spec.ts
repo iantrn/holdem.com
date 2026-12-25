@@ -78,9 +78,9 @@ test('classique : préflop puis postflop, correction chiffrée et cote gardée',
 });
 
 test('la main continue sur la ligne solution après une réponse', async ({ page }) => {
-  // Quatre mises de continuation sur dix ont une suite à jouer : on en cherche une.
+  // Un peu plus d'une mise de continuation sur quatre a une suite à jouer : on en cherche une.
   await open(page, '/puzzles/theme/cbet');
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 40; i++) {
     await answer(page, i % 2);
     const go = page.getByRole('button', { name: 'Continuer la main' });
     const next = page.getByRole('button', { name: 'Puzzle suivant' });
@@ -95,7 +95,7 @@ test('la main continue sur la ligne solution après une réponse', async ({ page
     await next.click();
     await expect(choices(page).first()).toBeVisible();
   }
-  throw new Error('Aucune main ne continue en seize puzzles.');
+  throw new Error('Aucune main ne continue en quarante puzzles.');
 });
 
 test('au clavier : répondre, relire le coup, demander un indice, passer au suivant', async ({
@@ -236,11 +236,14 @@ test('une erreur se rejoue depuis le bilan et en sort une fois réussie', async 
   await open(page);
   await choose(page, 'Préflop');
   let missed = '';
+  let errors = 0;
   for (let i = 0; i < 30 && !missed; i++) {
     const id = await puzzle(page).getAttribute('data-puzzle');
     const wrong = (await answer(page, i % 2)) === 'Erreur';
     await expect(page.getByText('Suite du coup en calcul…')).toBeHidden({ timeout: 20_000 });
+    if (wrong) errors++;
     // Une main qui continue reste à rejouer tant qu'elle n'est pas jouée en entier : on prend une main finie.
+    // Celles laissées en route s'ajoutent à la liste, où la plus récente vient d'abord.
     const more = await page.getByRole('button', { name: 'Continuer la main' }).isVisible();
     if (wrong && !more) missed = id!;
     else {
@@ -254,12 +257,19 @@ test('une erreur se rejoue depuis le bilan et en sort une fois réussie', async 
     [...e.parentElement!.children].filter((row) => !/non notée/i.test(row.textContent)).indexOf(e),
   );
   await page.getByRole('link', { name: 'Bilan' }).click();
-  await page.getByRole('link', { name: 'Rejouer 1 erreur' }).click();
+  const replay = (n: number) =>
+    page.getByRole('link', {
+      name: n > 1 ? `Rejouer ${n} erreurs` : 'Rejouer 1 erreur',
+      exact: true,
+    });
+  await replay(errors).click();
   await expect(puzzle(page)).toHaveAttribute('data-puzzle', missed, { timeout: 20_000 });
   expect(await answer(page, right)).toBe('Meilleur coup');
-  await page.getByRole('button', { name: 'Terminer' }).click();
+  await page.getByRole('button', { name: errors > 1 ? 'Erreur suivante' : 'Terminer' }).click();
   await page.getByRole('link', { name: 'Bilan' }).click();
-  await expect(page.getByText('Les puzzles que vous ratez viendront ici.')).toBeVisible();
+  await expect(
+    errors > 1 ? replay(errors - 1) : page.getByText('Les puzzles que vous ratez viendront ici.'),
+  ).toBeVisible();
 });
 
 test('changer de type sans arrêt vide la réserve sans bloquer l’écran', async ({ page }) => {
