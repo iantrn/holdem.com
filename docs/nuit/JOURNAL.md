@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 12:08 UTC.** Version 4 des puzzles poussée, suite complète au vert (277 tests de bout en bout). Audit sur des mains neuves en cours.
+**25/12 12:36 UTC.** Audit de la version 4 : « taille » (334 puzzles, 0 meilleur coup devenu erreur) et « semi-bluff » (394, 1) finis, la suite tourne. Kuhn et le jeu à trois tailles sont résolus par le calcul des puzzles. Rivières à trois joueurs : écart mesuré à 0,2 % du pot quand chaque main joue pour elle-même, table en calcul.
 
-**Prochaine action** : lire l'audit, puis préparer le contrôle de 10 000 graines avec empreintes et doublons.
+**Prochaine action** : brancher les rivières à trois dans l'application, en entraînement non classé, puis 10 000 graines par scénario et comparaison WebAssembly.
 <!-- fin -->
 
 ### Suite prévue
