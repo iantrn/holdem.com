@@ -812,22 +812,28 @@ impl Hand {
             t.int(if all > 0.0 { ((1.0 - left / all) * 1000.0).round() as i64 } else { 0 });
         }
         t.close(']');
-        let mut sums = [[0.0f32; 2]; TYPES];
-        for (h, w) in theirs.iter().zip(reach).filter(|x| free(x.0)) {
-            sums[hand_type(h[0], h[1])][0] += w;
-        }
-        for h in crate::multiway::combos() {
-            if free(&h) && !h.iter().any(|c| game.board.contains(c)) {
-                sums[hand_type(h[0], h[1])][1] += 1.0;
-            }
-        }
-        let rows = sums.map(|[w, n]| if n > 0.0 { w / n } else { 0.0 });
-        let top = rows.iter().fold(0f32, |a, b| a.max(*b)).max(1e-9);
-        t.key("range").ints(rows.iter().map(|x| (x / top * 100.0).round() as i64));
-        let total: f32 = theirs.iter().zip(reach).filter(|(h, _)| free(h)).map(|x| x.1).sum();
-        let top = reach.iter().fold(0f32, |a, b| a.max(*b)).max(1e-9);
-        t.scaled("combos", total / top, 10.0);
+        seen(t, &game.board, hole, theirs, reach);
     }
+}
+
+/// Range adverse case par case et nombre de combinaisons, sans les cartes que le joueur voit.
+pub fn seen(t: &mut Text, board: &[Card], hole: [Card; 2], theirs: &[[Card; 2]], reach: &[f32]) {
+    let free = |h: &[Card; 2]| !h.iter().any(|c| hole.contains(c));
+    let mut sums = [[0.0f32; 2]; TYPES];
+    for (h, w) in theirs.iter().zip(reach).filter(|x| free(x.0)) {
+        sums[hand_type(h[0], h[1])][0] += w;
+    }
+    for h in crate::multiway::combos() {
+        if free(&h) && !h.iter().any(|c| board.contains(c)) {
+            sums[hand_type(h[0], h[1])][1] += 1.0;
+        }
+    }
+    let rows = sums.map(|[w, n]| if n > 0.0 { w / n } else { 0.0 });
+    let top = rows.iter().fold(0f32, |a, b| a.max(*b)).max(1e-9);
+    t.key("range").ints(rows.iter().map(|x| (x / top * 100.0).round() as i64));
+    let total: f32 = theirs.iter().zip(reach).filter(|(h, _)| free(h)).map(|x| x.1).sum();
+    let top = reach.iter().fold(0f32, |a, b| a.max(*b)).max(1e-9);
+    t.scaled("combos", total / top, 10.0);
 }
 
 /// Équité exacte d'une seule main contre `reach`, toutes les cartes à venir énumérées. `equity` donne la

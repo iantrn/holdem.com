@@ -1,6 +1,7 @@
 import type { Verdict } from '../domain/scenario.ts';
 import { rngFrom } from '../domain/rng.ts';
 import {
+  RANKED,
   SCENES,
   SIDES,
   type PuzzleAsk,
@@ -102,7 +103,7 @@ export function difficultyOf(ask: PuzzleAsk): number {
 export function* dailySeeds(day: number, choice: Choice): Generator<PuzzleRef> {
   const rng = rngFrom(`puzzle-du-jour-${day}-${choice}`);
   const side = choice === 'melange' ? SIDES[rng.int(2)] : choice;
-  const scenes = SCENES.filter((s) => s.side === side);
+  const scenes = RANKED.filter((s) => s.side === side);
   for (;;) yield { scene: scenes[rng.int(scenes.length)].id, seed: rng.int(2 ** 32) };
 }
 

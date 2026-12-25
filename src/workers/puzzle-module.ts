@@ -19,6 +19,7 @@ export interface PuzzleModule {
   version: number;
   /** Mémoire du module, en octets. */
   memory: () => number;
+  /** Table d'après le flop, par rang dans `AFTER_TABLES`. */
   flops: (line: number, bytes: Uint8Array) => boolean;
   preflop: (bytes: Uint8Array) => boolean;
   /** Texte de la première situation, ou cause du rejet. */

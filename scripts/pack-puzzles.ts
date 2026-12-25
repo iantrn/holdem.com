@@ -6,11 +6,11 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { FLOP_LINES } from '../src/strategy/puzzle.ts';
+import { AFTER_TABLES } from '../src/strategy/puzzle.ts';
 
 const FROM = 'solver/target/puzzles/pret';
 const TO = 'public/tables/puzzles';
-const FILES = ['preflop.bin', ...FLOP_LINES.map((id) => `${id}.flops`)];
+const FILES = ['preflop.bin', ...AFTER_TABLES];
 
 mkdirSync(TO, { recursive: true });
 const hash = createHash('sha256');

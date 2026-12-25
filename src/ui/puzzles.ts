@@ -1,5 +1,6 @@
 import {
   puzzleKey,
+  RANKED,
   readPuzzle,
   SCENES,
   sceneRank,
@@ -85,7 +86,13 @@ export function openLane(flops: boolean): Lane {
 type Family = 'preflop' | 'flop' | 'calcul';
 /** Au moins trois de chaque côté. Lire une table coûte peu : la réserve de flops tient quand on enchaîne sans réfléchir. */
 export const TARGET: Record<Family, number> = { preflop: 6, flop: 8, calcul: 6 };
-const TABLE_ONLY: readonly SceneId[] = ['cbet', 'defense-cbet', 'check-raise', 'face-check-raise'];
+const TABLE_ONLY: readonly SceneId[] = [
+  'cbet',
+  'defense-cbet',
+  'check-raise',
+  'face-check-raise',
+  'trois',
+];
 export const familyOf = (id: SceneId): Family => {
   if (SCENES[sceneRank(id)].side === 'preflop') return 'preflop';
   return TABLE_ONLY.includes(id) ? 'flop' : 'calcul';
@@ -129,7 +136,7 @@ export class Reserve {
     for (const family of ['preflop', 'flop', 'calcul'] as const)
       this.stocks.set(family, {
         family,
-        scenes: SCENES.map((s) => s.id).filter((id) => familyOf(id) === family),
+        scenes: RANKED.map((s) => s.id).filter((id) => familyOf(id) === family),
         size: TARGET[family],
         ready: [],
       });

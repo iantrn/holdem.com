@@ -82,4 +82,8 @@ export const SCENE_TEXTS: Record<SceneId, { name: string; idea: string }> = {
     name: 'Choisir la taille',
     idea: 'Une grosse mise demande une range de mains très fortes et de bluffs. Une petite mise se fait payer par davantage de mains.',
   },
+  trois: {
+    name: 'Rivière à trois joueurs',
+    idea: 'Avec deux adversaires, l’un des deux a plus souvent une bonne main : il faut bluffer moins, et demander plus à une main pour miser ou payer. Approximation, sans effet sur vos statistiques.',
+  },
 };

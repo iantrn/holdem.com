@@ -189,6 +189,25 @@ test('entraînement par thème : seulement le thème choisi, sans toucher à la 
   await expect(page.locator('.puzzle-cote')).toHaveText(before, { timeout: 20_000 });
 });
 
+test('à trois joueurs : une approximation, sans cote ni statistique', async ({ page }) => {
+  await open(page, '/puzzles/theme/trois');
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(/^Rivière/);
+  await answer(page);
+  await expect(page.getByText('Approximation.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Fin du puzzle')).toBeVisible({ timeout: 20_000 });
+  // Une grille par adversaire.
+  const rivals = page.getByRole('group', { name: 'Adversaire' }).getByRole('button');
+  await expect(rivals).toHaveCount(2);
+  const shown = page.getByRole('img', { name: /^Range de .* selon la solution$/ });
+  const first = await shown.getAttribute('aria-label');
+  await rivals.first().click();
+  await expect(shown).not.toHaveAttribute('aria-label', first!);
+  await expect(page.locator('.puzzle-gain')).toHaveCount(0);
+  await noOverflow(page);
+  await page.goto('/#/puzzles/bilan');
+  await expect(page.locator('.bandeau')).toContainText(/Puzzles joués\s*0/);
+});
+
 test('une erreur se rejoue depuis le bilan et en sort une fois réussie', async ({ page }) => {
   await open(page);
   await choose(page, 'Préflop');
@@ -296,7 +315,7 @@ test.describe('hors ligne', () => {
           }),
         { timeout: 30_000 },
       )
-      .toBe(7);
+      .toBe(8);
     await context.setOffline(true);
     await page.reload();
     await open(page);

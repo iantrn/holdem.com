@@ -13,6 +13,7 @@ const NATIVE = [
   'puzzle/lines',
   'realization',
   'ring',
+  'three_way',
   'train',
   'whole',
   'worth',

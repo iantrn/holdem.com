@@ -11,7 +11,7 @@ import {
   type Action,
 } from '../../src/domain/hand.ts';
 import { rngFrom, shuffle } from '../../src/domain/rng.ts';
-import { FLOP_LINES, readPuzzle, SCENES } from '../../src/strategy/puzzle.ts';
+import { AFTER_TABLES, readPuzzle, SCENES } from '../../src/strategy/puzzle.ts';
 import type { SolverMove } from '../../src/strategy/solver.ts';
 import { decodeReplay, encodeReplay, type TableSetup } from '../../src/strategy/table.ts';
 import { loadPuzzles } from '../../src/workers/puzzle-module.ts';
@@ -116,7 +116,7 @@ describe('attaque des règles', () => {
     const puzzles = await loadPuzzles(readFileSync('src/workers/puzzle.wasm'));
     const table = (name: string) => gunzipSync(readFileSync(`public/tables/puzzles/${name}.tab`));
     puzzles.preflop(table('preflop.bin'));
-    FLOP_LINES.forEach((line, i) => puzzles.flops(i, table(`${line}.flops`)));
+    AFTER_TABLES.forEach((name, i) => puzzles.flops(i, table(name)));
     for (const [scene, { id, side }] of SCENES.entries()) {
       let made = 0;
       for (let seed = 700_000; seed < 700_000 + (side === 'preflop' ? 200 : AFTER); seed++) {

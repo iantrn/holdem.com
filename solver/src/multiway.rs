@@ -170,8 +170,9 @@ pub struct Street {
     pub seats: Vec<usize>,
     board: Vec<Card>,
     dealers: Vec<Dealer>,
-    /// Groupe de chaque main, par joueur.
-    groups: Vec<Vec<u8>>,
+    /// Groupe de chaque main, par joueur, et nombre de groupes.
+    groups: Vec<Vec<u16>>,
+    count: usize,
     /// Gain de chacun à chaque fin, selon le classement des mains.
     gains: Vec<[[f32; SEATS]; CODES]>,
     pub trainer: Trainer,
@@ -242,6 +243,19 @@ impl Street {
         prizes: Option<&Prizes>,
         seed: u64,
     ) -> Result<Street, String> {
+        Street::grouped(start, board, ranges, menu, line, prizes, (seed, GROUPS))
+    }
+
+    /// La même, avec un autre nombre de groupes de mains. `COMBOS` : chaque main joue pour elle-même.
+    pub fn grouped(
+        start: Hand,
+        board: &[Card],
+        ranges: &[&[f32]],
+        menu: &Menu,
+        line: &[Act],
+        prizes: Option<&Prizes>,
+        (seed, count): (u64, usize),
+    ) -> Result<Street, String> {
         let seats: Vec<usize> = start.alive().collect();
         if !(2..=SEATS).contains(&seats.len()) || seats.len() != ranges.len() {
             return Err("Ce calcul demande deux ou trois joueurs.".into());
@@ -269,7 +283,11 @@ impl Street {
             } else {
                 share.iter().map(|s| *s as f64).collect()
             };
-            groups.push(quantiles(&key, ranges[p]));
+            groups.push(if count == COMBOS {
+                (0..COMBOS as u16).collect()
+            } else {
+                quantiles(&key, ranges[p], count)
+            });
         }
         let mut s = Street {
             tree: Tree::default(),
@@ -278,6 +296,7 @@ impl Street {
             board: board.to_vec(),
             dealers,
             groups,
+            count,
             gains: vec![],
             trainer: Trainer::new(&Tree::default(), seats.len(), seed),
             seats,
@@ -308,7 +327,7 @@ impl Street {
         let played = line.and_then(|l| l.first().copied());
         let moves = options(&h, menu, played);
         let me = self.seats.iter().position(|s| *s == h.to_act).unwrap();
-        let id = self.tree.act(me, moves.len(), GROUPS);
+        let id = self.tree.act(me, moves.len(), self.count);
         self.moves.push(moves.clone());
         for (a, m) in moves.iter().enumerate() {
             let mut next = h;
@@ -365,7 +384,7 @@ impl Street {
     pub fn look(&self, id: usize) -> Option<(usize, Vec<f32>)> {
         let Node::Act { player, kids, .. } = &self.tree.nodes[id] else { return None };
         let by_group: Vec<Vec<f32>> =
-            (0..GROUPS).map(|g| self.trainer.strategy(&self.tree, id, g)).collect();
+            (0..self.count).map(|g| self.trainer.strategy(&self.tree, id, g)).collect();
         let row = |a: usize| self.groups[*player].iter().map(move |g| (*g, a));
         let out = (0..kids.len()).flat_map(row).map(|(g, a)| by_group[g as usize][a]).collect();
         Some((*player, out))
@@ -410,7 +429,7 @@ fn gains(
 }
 
 /// Range les mains en groupes de même poids, de la plus faible à la plus forte. À égalité, même groupe.
-fn quantiles(key: &[f64], weights: &[f32]) -> Vec<u8> {
+fn quantiles(key: &[f64], weights: &[f32], count: usize) -> Vec<u16> {
     let mut order: Vec<usize> = (0..key.len()).filter(|i| !key[*i].is_nan()).collect();
     sort_by(&mut order, |i| key[*i]);
     let total: f32 = order.iter().map(|i| weights[*i]).sum();
@@ -419,7 +438,7 @@ fn quantiles(key: &[f64], weights: &[f32]) -> Vec<u8> {
     for tied in order.chunk_by(|a, b| key[*a] == key[*b]) {
         let weight: f32 = tied.iter().map(|i| weights[*i]).sum();
         let middle = (below + weight / 2.0) / total;
-        let group = ((middle * GROUPS as f32) as usize).min(GROUPS - 1) as u8;
+        let group = ((middle * count as f32) as usize).min(count - 1) as u16;
         tied.iter().for_each(|i| out[*i] = group);
         below += weight;
     }

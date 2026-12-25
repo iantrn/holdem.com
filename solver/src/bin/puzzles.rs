@@ -14,6 +14,7 @@ use solver::puzzle::session::{COUNT as SCENES, Session, name};
 use solver::puzzle::{VERSION, bench, lines};
 use solver::ring::{Config, Ring};
 use solver::table::{Act, Hand, Setup};
+use solver::three_way;
 use solver::tree::Kind;
 use solver::worth::{Choice, Equity, REALIZED, Worth, after, choices};
 use std::sync::Mutex;
@@ -48,6 +49,9 @@ const HELP: &str = "\
       --id cash-100,mtt-30   ces tables seulement ; --mains 12 par décision, --donnes 64000 par main
   puzzles recompter          recompte leurs gains main par main, sans les sommes rapides du solveur
       --graines 200          graines par scénario
+  puzzles trois              calcule les rivières à trois joueurs qui manquent, puis les réunit dans pret/
+      --nombre 300           rivières essayées, --fils 4 en même temps
+      --auditer 20           à la place : apprend de nouveau ces premières rivières, dix fois plus longtemps
   puzzles assembler          après `npx tsx scripts/puzzles-solveur.ts` : réunit les tables dans
                              target/puzzles/pret ; `npm run puzzles:pack` les publie";
 
@@ -71,6 +75,7 @@ fn main() {
         Some("bilan") => balance(),
         Some("auditer") => audit(&args),
         Some("recompter") => recount(&args),
+        Some("trois") => three(&args),
         _ => println!("{HELP}"),
     }
 }
@@ -774,6 +779,9 @@ fn session() -> Session {
     if let Ok(data) = std::fs::read(format!("{OUT}/preflop.bin")) {
         assert!(s.preflop(&data), "préflop illisible");
     }
+    if let Ok(data) = std::fs::read(format!("{OUT}/trois.bin")) {
+        assert!(s.rivers(&data), "rivières à trois illisibles");
+    }
     s
 }
 
@@ -910,6 +918,96 @@ fn try_seed(session: &mut Session, scene: usize, seed: u32, whole: bool, t: &mut
         said = text;
     }
     t.prints.push((seed, hash));
+}
+
+/// Répartit `count` tâches entre des fils.
+fn share_out(count: usize, threads: usize, work: impl Fn(usize) + Sync) {
+    let next = AtomicUsize::new(0);
+    std::thread::scope(|s| {
+        for _ in 0..threads {
+            s.spawn(|| {
+                loop {
+                    let k = next.fetch_add(1, Ordering::Relaxed);
+                    if k >= count {
+                        return;
+                    }
+                    work(k);
+                }
+            });
+        }
+    });
+}
+
+/// Rivières à trois : un fichier par tableau, puis un seul pour l'application.
+fn three(args: &[String]) {
+    let threads = number(args, "--fils", 4);
+    if let Some(count) = text(args, "--auditer") {
+        let sum = Mutex::new([0.0; 3]);
+        share_out(count.parse().expect("--auditer"), threads, |k| {
+            let Some((x, gap)) = three_way::again(k as u32, 10) else { return };
+            let share = |i: usize| 100.0 * x[i] / x[0].max(1e-9);
+            println!(
+                "rivière {k} : écart {:.3} % ; note changée {:.2} %, meilleur coup devenu erreur {:.2} %",
+                100.0 * gap,
+                share(1),
+                share(2)
+            );
+            let mut s = sum.lock().unwrap();
+            (0..3).for_each(|i| s[i] += share(i) / 100.0);
+        });
+        let s = sum.into_inner().unwrap();
+        println!(
+            "Total : {:.0} rivières, note changée {:.2} %, meilleur coup devenu erreur {:.2} % du poids des mains",
+            s[0],
+            100.0 * s[1] / s[0],
+            100.0 * s[2] / s[0]
+        );
+        return;
+    }
+    let count = number(args, "--nombre", 300);
+    let dir = format!("{WORK}/trois");
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = |k: usize| format!("{dir}/{k}.bin");
+    let done = AtomicUsize::new(0);
+    share_out(count, threads, |k| {
+        if std::fs::exists(file(k)).unwrap() {
+            return;
+        }
+        let m = three_way::make(k as u32).unwrap_or_default();
+        // Un compte rendu d'une ligne, puis les décisions.
+        let mut out =
+            format!("{:.5} {} {} {} {}\n", m.gap, m.loose as u8, m.rows, m.shaky, m.spots.len())
+                .into_bytes();
+        m.spots.iter().for_each(|s| out.extend(s));
+        write_whole(&file(k), &out);
+        let n = done.fetch_add(1, Ordering::Relaxed) + 1;
+        if n.is_multiple_of(20) {
+            println!("{n} rivières calculées");
+        }
+    });
+    let (mut spots, mut sum, mut worst, mut body) = (0, [0usize; 3], 0f64, vec![]);
+    for k in 0..count {
+        let data = std::fs::read(file(k)).unwrap();
+        let end = data.iter().position(|b| *b == b'\n').unwrap();
+        let head = std::str::from_utf8(&data[..end]).unwrap();
+        let x: Vec<f64> = head.split(' ').map(|x| x.parse().unwrap()).collect();
+        (0..3).for_each(|i| sum[i] += x[i + 1] as usize);
+        if x[1] == 0.0 {
+            worst = worst.max(x[0]);
+        }
+        spots += x[4] as usize;
+        body.extend(&data[end + 1..]);
+    }
+    let all = [three_way::head(spots), body].concat();
+    write_whole(&format!("{OUT}/trois.bin"), &all);
+    println!(
+        "{count} rivières, {} écartées (écart au-dessus de 0,5 %) ; {spots} décisions, {} mains posables, {} écartées parce que les deux apprentissages les notent autrement ; écart au pire {:.3} % ; {:.0} Ko",
+        sum[0],
+        sum[1],
+        sum[2],
+        100.0 * worst,
+        all.len() as f64 / 1e3
+    );
 }
 
 const LOTS: &str = "target/puzzles/qualif";

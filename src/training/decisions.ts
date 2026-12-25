@@ -1,6 +1,7 @@
 import type { Street } from '../domain/hand.ts';
 import { CONCEPTS, type Concept, type Verdict } from '../domain/scenario.ts';
 import {
+  RANKED,
   SCENES,
   type PuzzleAsk,
   type PuzzleMove,
@@ -188,7 +189,7 @@ export function nextTarget(
   random: () => number,
   last?: Concept,
 ): Target {
-  const scenes = SCENES.filter(
+  const scenes = RANKED.filter(
     (s) => !excluded.has(s.id) && (choice === 'melange' || sideOf(s.id) === choice),
   );
   const open = new Set<Concept>(scenes.map((s) => s.concept));

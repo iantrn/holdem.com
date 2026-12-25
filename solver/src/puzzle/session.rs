@@ -6,26 +6,30 @@ use crate::puzzle::grade::Reject;
 use crate::puzzle::post::Hand;
 use crate::puzzle::pre::{self, Book, Deal};
 use crate::puzzle::scene;
+use crate::puzzle::three::{self, River, Rivers};
 
-/// Scénarios : ceux d'avant le flop d'abord, puis les autres. L'ordre fait partie de la version.
-pub const COUNT: usize = pre::SCENES.len() + scene::SCENES.len();
+/// Scénarios : ceux d'avant le flop d'abord, puis les autres, puis les rivières à trois. L'ordre fait partie
+/// de la version.
+pub const COUNT: usize = pre::SCENES.len() + scene::SCENES.len() + 1;
 
 pub fn name(scene: usize) -> &'static str {
     match scene.checked_sub(pre::SCENES.len()) {
         None => pre::SCENES[scene],
-        Some(k) => scene::SCENES[k].id,
+        Some(k) => scene::SCENES.get(k).map_or(three::NAME, |s| s.id),
     }
 }
 
 enum Current {
     Before(Deal),
     After(Box<Hand>),
+    Three(River),
 }
 
 #[derive(Default)]
 pub struct Session {
     pub tables: Vec<Option<Table>>,
     pub book: Book,
+    pub rivers: Rivers,
     current: Option<Current>,
     /// Tirages écartés pour le dernier puzzle, par cause.
     pub rejects: [u32; 6],
@@ -49,6 +53,13 @@ impl Session {
         good
     }
 
+    pub fn rivers(&mut self, data: &[u8]) -> bool {
+        let read = Rivers::read(data);
+        let good = read.is_some();
+        self.rivers = read.unwrap_or_default();
+        good
+    }
+
     /// Première situation du puzzle d'une graine.
     pub fn open(&mut self, scene: usize, seed: u32) -> Result<String, Reject> {
         self.rejects = [0; 6];
@@ -58,7 +69,7 @@ impl Session {
             Some(k) if k < scene::SCENES.len() => {
                 Current::After(Box::new(Hand::make(&self.tables, k, seed, &mut self.rejects)?))
             }
-            _ => return Err(Reject::Missing),
+            _ => Current::Three(River::make(&self.rivers, scene, seed)?),
         };
         self.current = Some(next);
         self.step(&[]).ok_or(Reject::Flat)
@@ -83,6 +94,7 @@ impl Session {
         match self.current.as_mut()? {
             Current::Before(deal) => deal.tell(&self.book, path),
             Current::After(hand) => hand.tell(&self.tables, path),
+            Current::Three(river) => river.tell(&self.rivers, path),
         }
     }
 }

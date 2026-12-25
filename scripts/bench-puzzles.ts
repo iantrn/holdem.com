@@ -10,7 +10,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import * as playwright from '@playwright/test';
 import { preview } from 'vite';
-import { FLOP_LINES } from '../src/strategy/puzzle.ts';
+import { AFTER_TABLES } from '../src/strategy/puzzle.ts';
 import { memory } from './page-memory.ts';
 
 const option = (name: string) => {
@@ -59,7 +59,7 @@ async function kernel(page: playwright.Page): Promise<void> {
     const { instance } = await WebAssembly.instantiate(Uint8Array.from(text, (c) => c.charCodeAt(0)));
     const m = instance.exports;
     const out = {};
-    const files = ${JSON.stringify([['Table préflop, lecture', 'preflop.bin'], ...FLOP_LINES.map((l) => [`Table ${l}, lecture`, `${l}.flops`])])};
+    const files = ${JSON.stringify([['Table préflop, lecture', 'preflop.bin'], ...AFTER_TABLES.map((f) => [`Table ${f}, lecture`, f])])};
     for (const [i, [title, file]] of files.entries()) {
       out[title] = [];
       for (let k = 0; k < 10; k++) {

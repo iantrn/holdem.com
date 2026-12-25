@@ -1,6 +1,6 @@
 import { SCENE_TEXTS } from '../../../content/puzzles.ts';
 import { allPuzzleRuns, getPuzzleRatings, recentPuzzles } from '../../../storage/repo.ts';
-import { SCENES, SIDES } from '../../../strategy/puzzle.ts';
+import { isRanked, RANKED, SIDES } from '../../../strategy/puzzle.ts';
 import {
   bestRun,
   HISTORY,
@@ -25,7 +25,9 @@ export function Report({ choice, version }: { choice: Choice; version: string })
   }));
   if (error) return <ErrorNote>{error}</ErrorNote>;
   if (!data) return <Loading />;
-  const mine = data.attempts.filter((a) => choice === 'melange' || sideOf(a.scene) === choice);
+  const mine = data.attempts.filter(
+    (a) => isRanked(a.scene) && (choice === 'melange' || sideOf(a.scene) === choice),
+  );
   const missed = missedPuzzles(data.attempts, version, choice);
   const all = puzzleTally(mine);
   const sides = SIDES.filter((s) => choice === 'melange' || s === choice);
@@ -73,7 +75,7 @@ export function Report({ choice, version }: { choice: Choice; version: string })
       <section>
         <h2>{t('Réussite par thème')}</h2>
         <ul className="liste">
-          {SCENES.filter((s) => sides.includes(s.side)).map((s) => {
+          {RANKED.filter((s) => sides.includes(s.side)).map((s) => {
             const x = puzzleTally(mine.filter((a) => a.scene === s.id));
             return (
               <li key={s.id}>

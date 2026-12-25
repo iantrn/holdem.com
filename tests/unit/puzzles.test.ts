@@ -3,7 +3,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { SCENE_TEXTS } from '../../src/content/puzzles.ts';
 import { potTotal, visibleBoard } from '../../src/domain/hand.ts';
 import {
-  FLOP_LINES,
+  AFTER_TABLES,
+  RANKED,
   puzzleKey,
   readPuzzle,
   SCENES,
@@ -13,6 +14,7 @@ import {
   type PuzzleStep,
 } from '../../src/strategy/puzzle.ts';
 import { pushFoldAt } from '../../src/strategy/pushfold.ts';
+import { rngFrom } from '../../src/domain/rng.ts';
 import { cellName, cellOfCards } from '../../src/strategy/ranges.ts';
 import {
   bestRun,
@@ -36,7 +38,7 @@ let module: PuzzleModule;
 beforeAll(async () => {
   module = await loadPuzzles(readFileSync('src/workers/puzzle.wasm'));
   expect(module.preflop(table('preflop.bin'))).toBe(true);
-  FLOP_LINES.forEach((line, i) => expect(module.flops(i, table(`${line}.flops`))).toBe(true));
+  AFTER_TABLES.forEach((name, i) => expect(module.flops(i, table(name))).toBe(true));
 });
 
 interface SolvedNode {
@@ -281,7 +283,7 @@ describe('puzzles tirés du module', () => {
   });
 
   it('chaque scénario a un nom et une idée, sans répéter la réponse', () => {
-    expect(SCENES).toHaveLength(20);
+    expect(SCENES).toHaveLength(21);
     for (const { id } of SCENES) {
       expect(SCENE_TEXTS[id].name).not.toBe('');
       expect(SCENE_TEXTS[id].idea).not.toBe('');
@@ -334,6 +336,25 @@ describe('cote, puzzle du jour et erreurs', () => {
     expect(take(20_000, 'melange')).toEqual(take(20_000, 'melange'));
     expect(take(20_000, 'melange')).not.toEqual(take(20_001, 'melange'));
     expect(take(20_000, 'preflop').every((r) => sideOf(r.scene) === 'preflop')).toBe(true);
+  });
+  it('trois joueurs après le flop : jamais puzzle du jour', () => {
+    expect(RANKED).toHaveLength(SCENES.length - 1);
+    const seeds = dailySeeds(20_000, 'postflop');
+    const daily = Array.from({ length: 2000 }, () => (seeds.next().value as PuzzleRef).scene);
+    expect(new Set(daily).size).toBe(RANKED.filter((s) => s.side === 'postflop').length);
+    expect(daily).not.toContain('trois');
+  });
+  it('trois joueurs : deux ranges adverses, une approximation dont l’écart est dit', () => {
+    for (const p of draw(sceneRank('trois'), 60)) {
+      const { rivals, gap } = p.ask!;
+      const last = p.states.at(-1)!;
+      expect(p.states[0].stacks).toHaveLength(6);
+      expect(last.street).toBe('river');
+      expect(rivals).toHaveLength(2);
+      expect(rivals.map((r) => r.seat)).not.toContain(p.hero);
+      expect(gap).toBeGreaterThan(0);
+      expect(gap).toBeLessThanOrEqual(0.005);
+    }
   });
   it('une erreur quitte la liste une fois réussie, et une autre version ne compte pas', () => {
     const miss = attempt({ id: '1', verdicts: ['mistake'] });
@@ -413,6 +434,24 @@ describe('réserve de puzzles prêts', () => {
     // Les calculs longs ne passent jamais par le couloir rapide.
     expect(quick.asked.every((a) => familyOf(SCENES[a.scene].id) !== 'calcul')).toBe(true);
     expect(slow.asked.every((a) => familyOf(SCENES[a.scene].id) === 'calcul')).toBe(true);
+  });
+
+  it('modes classique et série : tous les scénarios classés, jamais celui à trois joueurs', async () => {
+    const quick = fakeLane((s, g) => ({ step: stepOf(s, g) }));
+    const slow = fakeLane((s, g) => ({ step: stepOf(s, g) }));
+    const rng = rngFrom('réserve');
+    const lanes = { quick: quick.lane, slow: slow.lane };
+    const reserve = new Reserve(
+      lanes,
+      () => true,
+      () => rng.next(),
+    );
+    for (let i = 0; i < 200; i++) {
+      await reserve.take(i % 2 ? 'preflop' : 'postflop');
+      await settle();
+    }
+    const asked = new Set([...quick.asked, ...slow.asked].map((a) => SCENES[a.scene].id));
+    expect([...asked].sort()).toEqual(RANKED.map((s) => s.id).sort());
   });
 
   it('laisse la main en cours calculer avant de remplir', async () => {

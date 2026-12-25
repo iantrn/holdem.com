@@ -4,7 +4,7 @@ import { SCENE_TEXTS } from '../../../content/puzzles.ts';
 import { potTotal } from '../../../domain/hand.ts';
 import type { Verdict } from '../../../domain/scenario.ts';
 import { saveDecisions, savePuzzle } from '../../../storage/repo.ts';
-import type { PuzzleStep } from '../../../strategy/puzzle.ts';
+import { isRanked, type PuzzleStep } from '../../../strategy/puzzle.ts';
 import { decisionOf } from '../../../training/decisions.ts';
 import { difficultyOf, type PuzzleAttempt, type PuzzleMode } from '../../../training/puzzles.ts';
 import { now } from '../../clock.ts';
@@ -101,8 +101,8 @@ export function Player(props: Props) {
     attempt.current = kept;
     const failed = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
     savePuzzle(kept).then(setSaved, failed);
-    // Un indice lu ou un puzzle refait ne se comparent pas aux autres décisions.
-    if (counted && !kept.hint)
+    // Un indice lu, un puzzle refait ou une approximation à trois ne se comparent pas au reste.
+    if (counted && !kept.hint && isRanked(first.scene))
       saveDecisions([
         { ...decisionOf(step, ask, i), id: `${id}:${kept.choices.length}`, at: now() },
       ]).catch(failed);

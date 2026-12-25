@@ -137,15 +137,19 @@ pub fn check(j: &Json, first: bool) -> Result<(), String> {
     let mut cards = j.get("hole").ok_or("main")?.numbers();
     let mut hero = j.int("seat").unwrap_or(-1);
     if after {
-        cards.extend(j.get("rival").ok_or("adversaire")?.numbers());
+        // À trois joueurs, aucune main adverse n'est tirée.
+        if hero < 0 {
+            cards.extend(j.get("rival").ok_or("adversaire")?.numbers());
+        }
         let board = j.get("board").ok_or("tableau")?.numbers();
         must!((3..=5).contains(&board.len()), "{} cartes au tableau", board.len());
         must!(hand.phase == Phase::Deal, "la ligne ne mène pas au flop");
         hand.next_street()?;
-        // Le joueur 0 parle le premier.
-        let seats = [hand.to_act, hand.alive().find(|i| *i != hand.to_act).ok_or("un adversaire")?];
-        let me = j.int("hero")?;
-        hero = seats[me as usize] as i64;
+        if hero < 0 {
+            // Le joueur 0 parle le premier.
+            let other = hand.alive().find(|i| *i != hand.to_act).ok_or("un adversaire")?;
+            hero = [hand.to_act, other][j.int("hero")? as usize] as i64;
+        }
         for x in j.list("log")? {
             let x = x.numbers();
             while (hand.street as i64) < x[0] + 1 {
@@ -234,9 +238,10 @@ pub fn check(j: &Json, first: bool) -> Result<(), String> {
     if after {
         must!(ask.int("gap")? <= 500, "écart à l'équilibre {}", ask.int("gap")?);
         must!((0..=1000).contains(&ask.int("equity")?), "équité");
-        must!(grid(ask), "range adverse");
-    } else {
-        must!(ask.list("rivals")?.iter().all(grid), "range adverse");
+    }
+    match ask.list("rivals") {
+        Ok(list) => must!(list.iter().all(grid), "range adverse"),
+        _ => must!(after && grid(ask), "range adverse"),
     }
     Ok(())
 }

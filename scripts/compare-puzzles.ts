@@ -9,7 +9,7 @@ import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from
 import { cpus } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { loadPuzzles } from '../src/workers/puzzle-module.ts';
-import { FLOP_LINES, SCENES } from '../src/strategy/puzzle.ts';
+import { AFTER_TABLES, SCENES } from '../src/strategy/puzzle.ts';
 
 const option = (name: string, fallback: string) => {
   const at = process.argv.indexOf(`--${name}`);
@@ -23,8 +23,8 @@ type Module = Awaited<ReturnType<typeof loadPuzzles>>;
 
 async function load(): Promise<Module> {
   const m = await loadPuzzles(readFileSync('src/workers/puzzle.wasm'));
-  FLOP_LINES.forEach((id, i) => {
-    const file = `solver/target/puzzles/pret/${id}.flops`;
+  AFTER_TABLES.forEach((name, i) => {
+    const file = `solver/target/puzzles/pret/${name}`;
     if (existsSync(file) && !m.flops(i, readFileSync(file))) throw new Error(`${file} illisible`);
   });
   m.preflop(readFileSync('solver/target/puzzles/pret/preflop.bin'));

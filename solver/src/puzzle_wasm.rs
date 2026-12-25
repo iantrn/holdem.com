@@ -48,11 +48,16 @@ pub extern "C" fn puzzle_output_len() -> usize {
 pub extern "C" fn puzzle_version() -> u32 {
     crate::puzzle::VERSION
 }
+/// Table de flops d'une ligne, ou, au rang suivant, rivières à trois joueurs.
 #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
 pub extern "C" fn puzzle_flops(line: usize) -> bool {
     STATE.with_borrow_mut(|s| {
         let data = std::mem::take(&mut s.input);
-        s.session.flops(line, data)
+        if line == crate::puzzle::scene::LINES.len() {
+            s.session.rivers(&data)
+        } else {
+            s.session.flops(line, data)
+        }
     })
 }
 #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]

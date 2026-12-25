@@ -40,8 +40,15 @@ export const SCENES = [
   { id: 'bluff', side: 'postflop', concept: 'bluff' },
   { id: 'bluff-catch', side: 'postflop', concept: 'bluff-catch' },
   { id: 'taille', side: 'postflop', concept: 'taille-de-mise' },
+  { id: 'trois', side: 'postflop', concept: 'valeur' },
 ] as const satisfies readonly { id: string; side: Side; concept: Concept }[];
 export type SceneId = (typeof SCENES)[number]['id'];
+/**
+ * Trois joueurs après le flop : aucun équilibre n'y est garanti. Ce scénario ne se joue que choisi par le
+ * joueur, sans cote ni statistique.
+ */
+export const isRanked = (id: SceneId): boolean => id !== 'trois';
+export const RANKED = SCENES.filter((s) => isRanked(s.id));
 export const sceneRank = (id: SceneId): number => SCENES.findIndex((s) => s.id === id);
 
 /** Lignes préflop des tables de flops, dans l'ordre du module. */
@@ -52,6 +59,9 @@ export const FLOP_LINES = [
   'milieu-100',
   'bouton-30',
 ] as const;
+
+/** Tables d'après le flop, dans l'ordre du module. */
+export const AFTER_TABLES = [...FLOP_LINES.map((l) => `${l}.flops`), 'trois.bin'];
 
 /** Ce qui désigne un puzzle : le même partout pour une même version. */
 export interface PuzzleRef {
@@ -147,6 +157,7 @@ interface Raw {
   hole: Pair;
   /** Avant le flop. */
   absent?: number;
+  /** Place du joueur : avant le flop, ou à trois joueurs après. */
   seat?: number;
   /** Après le flop : 0 parle le premier. */
   hero?: 0 | 1;
@@ -302,9 +313,11 @@ export function readPuzzle(text: string): PuzzleStep {
       }
     };
     deal(1);
-    const order = [state.toAct, following(state, state.toAct)];
-    hero = order[raw.hero ?? 0]!;
-    rivalSeat = order[1 - (raw.hero ?? 0)]!;
+    if (raw.hero !== undefined) {
+      const order = [state.toAct, following(state, state.toAct)];
+      hero = order[raw.hero];
+      rivalSeat = order[1 - raw.hero];
+    }
     for (const [street, kind, to] of raw.log ?? []) {
       deal(street + 1);
       play(kind, to);

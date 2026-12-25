@@ -1,4 +1,4 @@
-import { FLOP_LINES } from '../strategy/puzzle.ts';
+import { AFTER_TABLES, FLOP_LINES } from '../strategy/puzzle.ts';
 import { appFile } from './app-file.ts';
 import url from './puzzle.wasm?url';
 import { loadPuzzles, MISSING_TABLE, type PuzzleModule } from './puzzle-module.ts';
@@ -32,14 +32,14 @@ function start(base: string, needsFlops: boolean): void {
   // Une ligne à la fois : la première suffit pour commencer à jouer. Une ligne qui ne vient pas n'arrête
   // pas les autres : elle est redemandée ensuite.
   flops = module.then(async (m) => {
-    let missing = [...FLOP_LINES.keys()];
+    let missing = [...AFTER_TABLES.keys()];
     let reason: unknown;
     for (const wait of [0, 2000, 8000, 20_000]) {
       if (wait) await new Promise((done) => setTimeout(done, wait));
       const lost: number[] = [];
       for (const i of missing) {
         try {
-          if (!m.flops(i, await read(`${FLOP_LINES[i]}.flops.tab`)))
+          if (!m.flops(i, await read(`${AFTER_TABLES[i]}.tab`)))
             throw new Error('Table de flops illisible.');
           send({ type: 'ligne', line: i });
         } catch (e) {
@@ -51,7 +51,7 @@ function start(base: string, needsFlops: boolean): void {
       if (!missing.length) return;
     }
     // Sans aucune ligne, rien d'après le flop ne peut se jouer.
-    if (missing.length === FLOP_LINES.length) throw reason;
+    if (FLOP_LINES.every((_, i) => missing.includes(i))) throw reason;
   });
   flops.catch((e: unknown) =>
     send({ type: 'sans-flops', error: e instanceof Error ? e.message : String(e) }),

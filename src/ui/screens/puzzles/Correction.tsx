@@ -4,6 +4,7 @@ import { SCENE_TEXTS } from '../../../content/puzzles.ts';
 import { lessonTitle } from '../../../content/titles.ts';
 import type { Verdict } from '../../../domain/scenario.ts';
 import {
+  isRanked,
   sceneRank,
   SCENES,
   type PuzzleAsk,
@@ -187,13 +188,19 @@ function ending(p: PuzzleStep): string {
 
 function Figures({ step, ask }: { step: PuzzleStep; ask: PuzzleAsk }) {
   const { need, equity, defend, keeps, blocks, spare } = ask;
-  const calculated = t('calculé sur cette range');
+  const calculated = t('calculé sur ces mains');
   const rows: [string, string, string][] = [];
   if (need !== undefined) rows.push([t('Équité requise pour suivre'), pct(need), needBasis(step)]);
   if (spare > 0)
     rows.push([t('Mise au-delà de votre tapis'), bb(spare), t('exact, rendue à qui l’a misée')]);
   if (equity !== undefined)
-    rows.push([t('Votre équité contre cette range'), pct(equity), calculated]);
+    rows.push([
+      ask.rivals.length > 1
+        ? t('Votre équité contre les deux ranges')
+        : t('Votre équité contre cette range'),
+      pct(equity),
+      calculated,
+    ]);
   if (defend !== undefined && defend > 0)
     rows.push([t('Défense minimale'), pct(defend, 0), t('exact, sans tenir compte des tirages')]);
   if (keeps !== undefined)
@@ -302,6 +309,17 @@ function Basis({ step, ask }: { step: PuzzleStep; ask: PuzzleAsk }) {
             )}{' '}
         {t(
           'Aucune solution certifiée n’existe à plus de deux joueurs. Une main dont la note change d’un calcul à l’autre n’est jamais posée.',
+        )}
+        {rake}
+      </>
+    );
+  if (!isRanked(step.scene))
+    return (
+      <>
+        <strong>{t('Approximation.')}</strong>{' '}
+        {t(
+          'À trois joueurs, aucun équilibre n’est garanti. Deux apprentissages séparés donnent ici les mêmes notes, et changer seul de stratégie rapporterait au plus {x} du pot. Les ranges d’avant le flop sont écrites à la main.',
+          { x: pct(ask.gap ?? 0, 2) },
         )}
         {rake}
       </>

@@ -30,6 +30,8 @@ pub mod sampling;
 pub mod solve;
 pub mod table;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod three_way;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod train;
 pub mod tree;
 #[cfg(any(feature = "table", not(target_arch = "wasm32")))]
