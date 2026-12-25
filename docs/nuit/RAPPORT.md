@@ -12,13 +12,18 @@ Chaque correction a un test qui échouait avant.
 
 | Bug | Preuve | Correction |
 |---|---|---|
-| Un puzzle de flop pouvait donner pour « meilleur » un coup qu'un calcul plus long juge mauvais | 10 flops résolus de nouveau : 1,60 % des mains posables | Un bon coup doit coûter moins de 1 % du pot et se jouer au moins 25 % du temps ; une erreur doit coûter au moins 3 %. Le reste n'est plus posé |
+| Un puzzle de flop pouvait donner pour « meilleur » un coup qu'un calcul plus long juge mauvais | 10 flops résolus de nouveau : 1,60 % des mains posables | Un bon coup doit coûter moins de 1 % du pot et se jouer au moins 25 % du temps. Le reste n'est plus posé |
+| Une action notée « erreur » pour 3,2 à 5,7 % de perte n'en perdait presque aucune dans un calcul plus long : l'erreur était fausse | 8 puzzles sur 2 303, et cinq flops neufs | Une erreur doit coûter au moins 6 % du pot (version 3) |
+| Une taille de mise jouée 12 à 24 % du temps disparaissait dans un calcul plus long, au profit de l'autre taille | Un flop neuf : 12,1 %, puis 0,01 % | Quand deux tailles s'offrent, une ligne doit s'y jouer au moins 30 % du temps (version 4) |
 | Question posée sur une mise que la solution finit par abandonner | 3♠ 4♥ 4♦ : une mise jouée 7,8 % du temps, puis 0,02 %. Le coup affiché comme meilleur perdait 36 % du pot | Une ligne dont un geste se joue moins de 12 % du temps n'est plus posée |
 | Le solveur de table échouait sur certaines sur-relances après le flop : « Cette ligne n'existe pas dans l'arbre calculé » | Trouvé par la simulation de mains complètes | Tailles réelles gardées à part pour les mises et les relances, ligne exacte suivie avant tout arrondi. Ensuite 569 questions de guerre de relances, aucun échec |
 | L'écran déjà ouvert bougeait quand un autre se préchargeait, au point de perdre un appui | WebKit, format iPhone : environ un appui sur 15 perdu sur « Démarrer la série » ; 11 écrans et formats sur 54 bougeaient | Règles de style rangées dans leur fichier. 80 essais sur 80 passent ensuite |
 | Au format iPad paysage, les choix d'un puzzle passaient sous le bas de l'écran ; « Indice » faisait 32 px, la navigation 36 px | `tests/e2e/ipad.spec.ts` | Choix toujours visibles, cibles d'au moins 44 px |
 | Sur téléphone, les six onglets des puzzles se chevauchaient | Capture d'écran | Les onglets défilent |
 | La relecture chiffrait une main que le calcul n'avait jamais travaillée (33 % partout) | Capture d'écran | « La solution n'amène jamais cette main ici », sans note |
+| À 360 × 740, avec trois ou quatre choix, les boutons cachaient le bas des cartes du joueur | Capture du parcours, puis « table pleine sur un téléphone étroit » | Table remontée quand rien ne dépasse au-dessus, boutons moins hauts. Le test couvre maintenant le flop et les cartes |
+| Un puzzle à 15 bb où la bonne réponse est « suivre » portait le titre « Tapis ou fold » | Capture du parcours | Thème renommé « Jouer un tapis court » |
+| `puzzles controler --help` lançait une heure de contrôle au lieu de l'aide, et une option mal écrite était ignorée | Vu en l'utilisant | Option inconnue refusée |
 | À la rivière, contre le solveur, une action sans perte mais presque jamais jouée était donnée pour bonne | Relecture du code, cas ajouté à `tests/unit/duel.test.ts` | Mêmes marges que les puzzles |
 
 Contrôles qui n'ont rien trouvé : règles, pots annexes et tapis incomplets sur 60 000 coups, commission sur 60 000 coups, ICM sur 4 000 tables, prix et primes sur 30 000 coups, contre des références écrites à part. Moteurs TypeScript et Rust comparés sur 5 000 coups. Gains de turn et de rivière recomptés main par main : pire écart 0,0007 % du pot.
@@ -51,9 +56,9 @@ Les trois coups restants : le calcul long ne les joue presque plus, mais ils n'y
 
 ## Scénarios
 
-Aucun scénario retiré : les règles plus sévères écartent les mains douteuses une par une, et aucun scénario ne garde de taux qui justifie de le sortir. Chacun des 20 a donné au moins 10 000 puzzles, sans aucune faute de cartes, de pot, de tapis, de tailles ou de note. Taux de rejet : [rapport des puzzles](../puzzles/RAPPORT.md#scénarios).
+Un scénario ajouté, la rivière à trois joueurs, hors classement. Aucun retiré : les règles plus sévères écartent les mains douteuses une par une, et aucun scénario ne garde de taux qui justifie de le sortir. Chacun des 20 a donné au moins 10 000 puzzles, sans aucune faute de cartes, de pot, de tapis, de tailles ou de note. Taux de rejet : [rapport des puzzles](../puzzles/RAPPORT.md#scénarios).
 
-Restent masqués, comme avant : le postflop à trois joueurs et plus, la bataille de blindes après le flop, le tête-à-tête à 100 bb avant le flop.
+Restent masqués : le flop et la turn à trois joueurs, tout ce qui suit le flop à quatre et plus ([pourquoi](../puzzles/CONFORMITE.md#ce-qui-nest-pas-satisfait)), la bataille de blindes après le flop, le tête-à-tête à 100 bb avant le flop.
 
 ## Flops ajoutés
 

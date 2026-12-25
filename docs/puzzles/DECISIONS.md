@@ -33,7 +33,7 @@ Une ligne par choix resté ouvert dans la demande. Les mesures sont dans [RAPPOR
   - *Solutions avec de vrais flops.* Le dépôt en contient déjà, calculées pour l'écran « Solveur préflop » : tête-à-tête, grosse blinde face à une ouverture, petite blinde et bouton face à une ouverture, bataille de blindes. `scripts/puzzles-solveur.ts` les met à plat. Elles seules posent « suivre ou relancer », et ce sont les seules où suivre pour voir un flop peut être la bonne réponse. Une main dont une action a été écartée d'entrée n'a pas d'EV à montrer : elle n'est pas posée. Marge : deux erreurs types d'un gain, soit 0,2 bb, au-delà du seuil d'erreur.
   - *Modèle à 2 à 9 joueurs* pour tout le reste. Il résume le flop à une équité, donc il juge mal un appel qui mène au flop. **Cet appel n'est alors pas proposé**, l'écran dit pourquoi, et la correction le montre « non noté ». Une première version le proposait sans jamais le donner pour bon : elle apprenait à tort à ne jamais suivre, et la réponse se devinait.
 - **Tête-à-tête à 100 bb écarté** : son écart à l'équilibre dépasse 0,5 % de la base (0,032 bb pour 0,025 permis). De 15 à 60 bb, il passe.
-- **Marges du modèle calibrées sur ces mêmes solutions**, dans `doubt` et `hide` (`solver/src/bin/puzzles.rs`) :
+- **Marges du modèle calibrées sur ces mêmes solutions**, dans `doubt` et `hide` (`solver/src/bin/puzzles/notes.rs`) :
   - ouvrir ou se coucher : marge ordinaire. 145 mains d'ouverture à 100 bb comparées aux chartes, aucun désaccord ;
   - une fois le pot ouvert, une erreur doit coûter au moins 12 % de la base quand se coucher est en jeu, et 20 % entre deux façons de rester ;
   - relancer n'est donné pour bon que s'il bat aussi, d'au moins 5 % de la base, l'appel qui n'est pas proposé ; se coucher, que si cet appel est une erreur nette.
@@ -48,7 +48,13 @@ Une ligne par choix resté ouvert dans la demande. Les mesures sont dans [RAPPOR
 
 ## Après le flop
 
-- **Deux joueurs seulement.** À trois et plus, l'entraînement non classé était permis mais aucune solution garantie n'existe. Le scénario est masqué : le mode ne pose jamais de main sans solution.
+- **Deux joueurs pour le classé.** À trois et plus, aucun équilibre n'est garanti.
+- **Rivière à trois joueurs, en entraînement seulement** (`solver/src/three_way.rs`). Le bouton ouvre, les deux blindes suivent, 100 bb. Ces ranges d'avant le flop sont écrites à la main, et l'écran le dit.
+  - Le coup entier s'apprend à trois, par échantillonnage. Rien ne vient des résultats à deux.
+  - À la rivière, chaque main joue pour elle-même. Avec 48 groupes de mains, l'écart mesuré allait de 0,4 à 3 % du pot.
+  - Deux apprentissages au hasard différent doivent donner la même note, et changer seul de stratégie ne doit rien rapporter de plus que 0,5 % du pot. Sinon la main, ou la rivière entière, n'est pas posée : 11 rivières sur 120, et 8 % des mains, sont écartées.
+  - Aucun effet sur la cote, les points faibles, les statistiques, la série, le mode classique ni le puzzle du jour.
+- **Flop et turn à trois, et quatre joueurs ou plus, masqués** : [pourquoi](CONFORMITE.md#ce-qui-nest-pas-satisfait).
 - **Cinq lignes préflop** : bouton contre grosse blinde à 100 et 30 bb, milieu contre grosse blinde, pot sur-relancé hors de position face au bouton, pot sur-relancé en position face au cutoff.
 - **Pas de bataille de blindes.** Un flop y coûte 2,9 s par itération contre 0,1 à 0,8 s ailleurs : à lui seul, il prendrait plus que les quatre heures permises.
 - **Une ou deux tailles de mise plus le tapis.** Le nombre de tailles est écrit sous la correction.

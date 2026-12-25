@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 13:56 UTC.** Audit x10 de « probe » terminé, « barrel » en cours. Rivières à trois : 10 000 graines sans faute. Refonte E dans une copie locale (étude, messages, exactOptionalPropertyTypes, programme puzzles)
+**25/12 14:13 UTC.** Phase D, première passe : verify, fmt, clippy, solver:test, solver:compare au vert ; puzzles:compare presque fini ; puis bancs et trois navigateurs
 
-**Prochaine action** : Matrice de conformité, puis lots de 10 000 graines et comparaison WebAssembly
+**Prochaine action** : Lire /tmp/claude-0/s/539673439371/scratchpad/nuit/d1-avant/bilan.txt, reprendre l'audit x10 (qualif.sh), puis lots
 <!-- fin -->
 
 ### Suite prévue

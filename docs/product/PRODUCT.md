@@ -34,7 +34,7 @@ Une personne francophone qui veut progresser au Texas Hold'em No-Limit, seule, �
 - Toute économie : portefeuille, solde, bankroll, pièces, gemmes, monnaie d'expérience, jetons gagnés ou achetés, dépôt, retrait, paiement, récompense échangeable.
 - Autres variantes que le No-Limit Hold'em. Vidéos, coachs et témoignages : aucun contenu de ce type n'est simulé.
 - Solution certifiée à plus de deux joueurs : l'équilibre n'y garantit rien à celui qui le joue. Le solveur de table y donne des approximations et des règles, étiquetées comme telles.
-- Puzzles d'après flop à trois joueurs et plus : aucune solution sûre à enseigner.
+- Puzzles de flop et de turn à trois joueurs, et de tout ce qui suit le flop à quatre et plus : aucune solution sûre à enseigner. La rivière à trois joueurs existe, sans classement et étiquetée « approximation ».
 - Aide pendant une partie réelle : le solveur sert à l'étude, hors table.
 
 ## Critères d'acceptation
