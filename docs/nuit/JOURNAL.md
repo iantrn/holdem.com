@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 15:39 UTC.** Défaut corrigé : « Revoir » attendait jusqu'à 3,3 s. Audit x10 « barrel » en cours, comparaison ancien/nouveau programme puzzles en cours
+**25/12 16:04 UTC.** Audit x10 de 500 mains neuves par scénario fini : 3 455 puzzles, 2 fausses erreurs, toutes deux des relances de turn. Version 5 : marge de 10 % sur ces relances. Refonte E intégrée (4 commits, sorties identiques)
 
-**Prochaine action** : Intégrer la refonte E sur nuit, puis refaire toute la phase D
+**Prochaine action** : Contrôler la version 5, reconstruire les modules, relancer audit x10, flops neufs, 10 000 graines et comparaison WebAssembly
 <!-- fin -->
 
 ### Suite prévue
