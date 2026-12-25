@@ -19,6 +19,7 @@ Chaque correction a un test qui échouait avant.
 | Au format iPad paysage, les choix d'un puzzle passaient sous le bas de l'écran ; « Indice » faisait 32 px, la navigation 36 px | `tests/e2e/ipad.spec.ts` | Choix toujours visibles, cibles d'au moins 44 px |
 | Sur téléphone, les six onglets des puzzles se chevauchaient | Capture d'écran | Les onglets défilent |
 | La relecture chiffrait une main que le calcul n'avait jamais travaillée (33 % partout) | Capture d'écran | « La solution n'amène jamais cette main ici », sans note |
+| À la rivière, contre le solveur, une action sans perte mais presque jamais jouée était donnée pour bonne | Relecture du code, cas ajouté à `tests/unit/duel.test.ts` | Mêmes marges que les puzzles |
 
 Contrôles qui n'ont rien trouvé : règles, pots annexes et tapis incomplets sur 60 000 coups, commission sur 60 000 coups, ICM sur 4 000 tables, prix et primes sur 30 000 coups, contre des références écrites à part. Moteurs TypeScript et Rust comparés sur 5 000 coups. Gains de turn et de rivière recomptés main par main : pire écart 0,0007 % du pot.
 
@@ -51,4 +52,66 @@ Origine des 486 344 décisions : 38 % solveur (avant le flop), 60 % approximatio
 
 ## Tout revérifier
 
-@@VERIF@@
+Style, types, tests, construction, poids et tests de bout en bout dans Chromium :
+
+```bash
+npm run verify
+```
+
+Règles, commission et ICM contre les références écrites à part :
+
+```bash
+cd solver && cargo test --release --test attaque
+```
+
+Gains de turn et de rivière recomptés main par main :
+
+```bash
+cd solver && cargo run --release --bin puzzles -- recompter --graines 40
+```
+
+10 000 puzzles par scénario :
+
+```bash
+cd solver && cargo run --release --bin puzzles -- controler --graines 10000
+```
+
+Turns et rivières résolues de nouveau, dix fois plus longtemps :
+
+```bash
+cd solver && cargo run --release --bin puzzles -- auditer --graines 300 --fois 10
+```
+
+Flops résolus de nouveau, une demi-heure et plus :
+
+```bash
+cd solver && cargo run --release --bin puzzles -- auditer --flops 2 --rang 25
+```
+
+Notes d'avant le flop, dans une stratégie apprise dix fois plus longtemps :
+
+```bash
+cd solver && cargo run --release --bin puzzles -- auditer --avant --id duel-8t,spin-15,spin-25,mtt-10t,sng-10t,cash-100
+```
+
+Mêmes puzzles, puis mêmes calculs, en natif et en WebAssembly :
+
+```bash
+npm run puzzles:compare
+```
+
+```bash
+npm run solver:compare
+```
+
+100 000 mains contre le bot, quarante-cinq minutes sur un cœur :
+
+```bash
+npx tsx scripts/duel-simulation.ts --mains 100000
+```
+
+Formats iPad et téléphone dans WebKit, après `npx playwright install webkit` :
+
+```bash
+NAVIGATEURS=1 npx playwright test ipad puzzles faiblesses duel --project='iPad Pro 11 webkit' --project='iPad Pro 11 landscape webkit' --project='iPhone 15 webkit' --trace off
+```

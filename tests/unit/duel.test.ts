@@ -152,6 +152,14 @@ describe('note d’une décision', () => {
     expect(near.options[near.picked!].verdict).toBeUndefined();
     expect(near.counted).toBe(false);
   });
+  it('à la rivière, un coup sans perte mais rarement joué n’est pas donné pour bon', () => {
+    // Même règle que les puzzles : un calcul plus long abandonne parfois une telle action.
+    const seldom = grade([0, 50, 50], [0, 0.9, 0.1], { type: 'raise', to: 600 });
+    expect(seldom.options[seldom.picked!].verdict).toBeUndefined();
+    expect(seldom.counted).toBe(false);
+    const often = grade([0, 50, 50], [0, 0.7, 0.3], { type: 'raise', to: 600 });
+    expect(often.options[often.picked!].verdict).toBe('best');
+  });
   it('ne compte ni approximation, ni heuristique, ni calcul trop loin de l’équilibre', () => {
     const play = [0, 1, 0];
     const fold: Action = { type: 'fold' };

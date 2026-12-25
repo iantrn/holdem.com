@@ -135,9 +135,11 @@ export interface DuelNote {
   trains: boolean;
 }
 
-/** Seuils et marges de `solver/src/puzzle/grade.rs` : mêmes notes que les puzzles. */
-const LIMITS = { best: 0.005, fine: 0.02, played: 0.05 };
-const SURE = { best: 0.0035, wrong: 0.03, fine: 0.012, played: 0.15 };
+/** Seuils de `solver/src/puzzle/grade.rs` : mêmes notes que les puzzles. */
+const LIMITS = { best: 0.005, fine: 0.02 };
+/** Marges d'une note sûre : après le flop, celles des puzzles. */
+const SURE = { fine: 0.01, played: 0.25, wrong: 0.03 };
+const PREFLOP = { fine: 0.012, played: 0.15 };
 /** Calcul sur une partie des cartes : seules les notes très nettes se disent, sans compter. */
 const ROUGH = { good: 0.01, played: 0.25, wrong: 0.05, seldom: 0.05 };
 /** Avant le flop, la base des seuils ne descend pas sous 5 bb, et un gain se trompe de `GAIN_ERROR`. */
@@ -164,10 +166,10 @@ function verdictOf(
   const best = part <= LIMITS.best;
   if (preflop) {
     if (best) return 'best';
-    if (part <= SURE.fine && play >= SURE.played) return 'ok';
+    if (part <= PREFLOP.fine && play >= PREFLOP.played) return 'ok';
     return loss >= LIMITS.fine * base + 2 * GAIN_ERROR ? 'mistake' : undefined;
   }
-  if (part <= SURE.best || (part <= SURE.fine && play >= SURE.played)) return best ? 'best' : 'ok';
+  if (part <= SURE.fine && play >= SURE.played) return best ? 'best' : 'ok';
   return part >= SURE.wrong ? 'mistake' : undefined;
 }
 

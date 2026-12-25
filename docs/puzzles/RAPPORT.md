@@ -71,7 +71,55 @@ Total : 5,3 Mo. Avec celles du solveur, 63,8 Mo sur 100 permis. Module des puzzl
 
 ## Tout vérifier
 
-@@VERIF@@
+Tout, sauf les longs contrôles (cinq minutes environ) :
+
+```bash
+npm run verify
+```
+
+Tests du générateur, dont Kuhn, les bluffs B/(P+2B) et la défense P/(P+B) :
+
+```bash
+npm run solver:test
+```
+
+10 000 graines par scénario, moins d'une minute avant le flop, dix à quarante minutes par scénario de turn et de rivière :
+
+```bash
+cd solver && cargo run --release --bin puzzles -- controler --graines 10000
+```
+
+Mêmes puzzles en natif et en WebAssembly :
+
+```bash
+npm run puzzles:compare
+```
+
+Délais dans le navigateur, puis calculs de base :
+
+```bash
+npm run bench:puzzles
+```
+
+```bash
+npm run bench:puzzles -- --noyau
+```
+
+Turns et rivières résolues de nouveau, dix fois plus longtemps :
+
+```bash
+cd solver && cargo run --release --bin puzzles -- auditer --graines 300 --fois 10
+```
+
+Quatre modes, en ligne et hors ligne, ordinateur et téléphone, sur le site construit :
+
+```bash
+npx vite build
+```
+
+```bash
+npx playwright test puzzles --trace off
+```
 
 ## Défaut trouvé, pas corrigé ailleurs
 
