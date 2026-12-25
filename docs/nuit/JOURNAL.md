@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 14:38 UTC.** Bancs dans Chromium, Firefox et WebKit : tous sous 100 ms au 99e centile. Tests de bout en bout Firefox puis WebKit en cours ; audits repris en priorité basse
+**25/12 15:39 UTC.** Défaut corrigé : « Revoir » attendait jusqu'à 3,3 s. Audit x10 « barrel » en cours, comparaison ancien/nouveau programme puzzles en cours
 
-**Prochaine action** : Reporter les mesures dans BASELINE et RAPPORT ; lire dix.txt
+**Prochaine action** : Intégrer la refonte E sur nuit, puis refaire toute la phase D
 <!-- fin -->
 
 ### Suite prévue
