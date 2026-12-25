@@ -53,6 +53,17 @@ notes, cote     src/strategy/puzzle.ts (lecture), src/training/puzzles.ts (cote,
 
 Une graine et un scénario donnent un puzzle, le même sur tous les appareils pour une version donnée. Le module rend du JSON fait d'entiers ; `src/strategy/puzzle.ts` le relit avec le moteur de règles de l'application, qui refuse toute action illégale. Choix et limites : `docs/puzzles/DECISIONS.md`. Mesures : `docs/puzzles/RAPPORT.md`.
 
+## Points faibles et mains contre le solveur
+
+```
+décisions       src/training/decisions.ts : points faibles, tableaux, choix du thème à travailler
+stockage        src/storage/repo.ts : décisions notées, thèmes à revoir, mains coûteuses
+écrans          screens/puzzles/Weak.tsx et Progress.tsx, screens/play/Duel.tsx
+bot et notes    src/strategy/duel.ts, sur les réponses de src/workers/study.ts
+```
+
+Un puzzle fini et une main relue écrivent des décisions du même format : thème, position, rue, sens de l'erreur, perte d'EV. Le bot ne reçoit que `viewFor` de sa place et tire ses actions selon les fréquences du calcul ; sans réponse du solveur, un bot à règles joue et l'écran le dit. Seules les notes d'avant le flop alimentent les points faibles. Choix et limites : `docs/nuit/DECISIONS.md`. Mesures : `docs/nuit/RAPPORT.md`.
+
 ## Budgets
 
 Appareil cible : téléphone milieu de gamme, émulé par un ralentissement processeur ×4.

@@ -20,6 +20,10 @@
 | F5 | Validé : question « La meilleure main possible », réponse exacte par énumération |
 | S2 | Validé : solveur du préflop à la rivière. 17 situations préflop calculées d'avance, chaque rue en une seconde, calcul complet au choix, prélèvement, tailles par joueur, stratégie imposée, solutions enregistrées (ADR 0011) |
 | T1 à T4 | Validé : solveur de table de 2 à 9 joueurs, préflop à la rivière, tables à la demande et hors ligne, trois navigateurs (`docs/solver/RAPPORT-FINAL.md`) |
+| P1 | Validé : mode Puzzles, avant et après le flop, quatre modes, hors ligne (`docs/puzzles/RAPPORT.md`) |
+| N1 | Validé : notes des puzzles stables face à un calcul dix fois plus long, règles et gains recomptés à part, cinquante flops par situation (`docs/nuit/RAPPORT.md`) |
+| N2 | Validé : points faibles par thème, position, rue et sens, « Mes faiblesses », progression, export et import |
+| N3 | Validé : mains complètes en tête-à-tête contre la stratégie du solveur, relecture, mains coûteuses |
 
 ## Dernières vérifications
 

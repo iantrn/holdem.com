@@ -20,8 +20,8 @@ Une personne francophone qui veut progresser au Texas Hold'em No-Limit, seule, �
 | Accueil | Reprise, leçon suivante, défi du jour, révisions dues, activité récente |
 | Apprendre | Parcours, leçons avec quiz, glossaire, signets, recherche |
 | Exercices | Défi du jour et archives, séances adaptatives de 10 questions avec bilan et reprise des erreurs, thèmes et filtres, Rush chronométré, révision des erreurs |
-| Puzzles | Décisions avant et après le flop, générées à partir d'une graine ; quatre modes : classique avec cote, série de 3 ou 5 minutes, puzzle du jour, par thème ; indice, reprise des erreurs, bilan |
-| Jouer seul | Table de 2 à 6 places contre des bots décrits, mode guidé ou défi, bilan des décisions en fin de main, reprise d'un spot |
+| Puzzles | Décisions avant et après le flop, générées à partir d'une graine ; cinq modes : classique avec cote, série de 3 ou 5 minutes, puzzle du jour, par thème, « Mes faiblesses » ; indice, reprise des erreurs, bilan et progression par thème, position, rue et sens de l'erreur |
+| Jouer seul | Table de 2 à 6 places contre des bots décrits, mode guidé ou défi, bilan des décisions en fin de main, reprise d'un spot. En tête-à-tête contre le solveur, de 15 à 200 bb : aucune aide pendant la main, chaque décision relue après, mains les plus coûteuses |
 | Analyser | Saisie manuelle, import, lecture rue par rue, revue, branches alternatives, notes |
 | Étudier | Chartes préflop, à lire ou à reconstituer de mémoire, ranges, équité, cote du pot, outs, SPR, combos, tailles de mise, push/fold, solveur à deux joueurs du préflop à la rivière, solutions enregistrées, solveur de table de 2 à 9 joueurs |
 | Statistiques | Résultats par thème, rue, position ; sens des erreurs ; tendances avec taille d'échantillon |
@@ -44,7 +44,7 @@ Un critère par jalon, contrôlé par des tests : voir la colonne « Contrôle �
 ## Données et vie privée
 
 - Tout reste dans le navigateur (IndexedDB). Aucun compte, aucun serveur, aucune requête externe, aucune mesure d'audience. Une politique CSP `connect-src 'self'` l'impose dans la version construite.
-- Données conservées : réglages, progression des leçons, réponses aux exercices, puzzles joués, cotes et séries, meilleure copie de chaque charte, mains enregistrées, ranges, notes, séries.
+- Données conservées : réglages, progression des leçons, réponses aux exercices, puzzles joués, cotes et séries, décisions notées, dix mains les plus coûteuses contre le solveur, meilleure copie de chaque charte, mains enregistrées, ranges, notes, séries.
 - Export et import dans un fichier JSON versionné. Suppression totale depuis les paramètres.
 - Aucun tapis, gain ou perte n'est cumulé d'une main à l'autre.
 

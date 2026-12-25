@@ -4,8 +4,8 @@ Application web pour apprendre et pratiquer le Texas Hold'em No-Limit, seul, en 
 
 - **Apprendre** : 25 leçons courtes avec quiz et glossaire.
 - **Exercices** : 50 spots commentés, 7 types de questions générées, défi du jour, séances adaptatives de 10 questions avec bilan, Rush, révision des erreurs.
-- **Puzzles** : des mains générées à la demande, avant ou après le flop. Choisir son action, lire la correction chiffrée, progresser avec une cote. Classique, série de 3 ou 5 minutes, puzzle du jour, entraînement par thème.
-- **Jouer** : 1 à 5 bots de styles différents, avec indices ou en mode défi, et un bilan de vos décisions à la fin de chaque main.
+- **Puzzles** : des mains générées à la demande, avant ou après le flop. Choisir son action, lire la correction chiffrée, progresser avec une cote. Classique, série de 3 ou 5 minutes, puzzle du jour, entraînement par thème, « Mes faiblesses ».
+- **Jouer** : 1 à 5 bots de styles différents, avec indices ou en mode défi, et un bilan de vos décisions à la fin de chaque main. En tête-à-tête, un adversaire qui joue la stratégie du solveur, et la relecture chiffrée de chaque décision.
 - **Analyser** : saisir ou importer une main, la rejouer rue par rue, lire une revue de chaque décision.
 - **Étudier** : chartes à consulter ou à reconstituer de mémoire, éditeur de ranges, équité, cotes, combinaisons, tapis courts, solveur du préflop à la rivière à deux joueurs, solveur de table de 2 à 9 joueurs avec la fiabilité de chaque réponse.
 - **Bibliothèque, statistiques, paramètres** : recherche, étiquettes, export, import, suppression.
@@ -124,11 +124,12 @@ Leçons, réponses, mains, ranges et notes restent dans la base locale du naviga
 
 ## Nature des conseils
 
-Chaque chiffre est étiqueté exact, estimation, heuristique ou solveur. La revue des mains et les bots suivent des règles écrites pour ce projet : ce n'est pas un solveur. Sont réellement résolus : le jeu « tapis ou fold » en tête-à-tête, et ce que montrent « Solveur » et « Solveur préflop » dans « Étudier ». « Solveur de table » étiquette chaque réponse : au-delà de deux joueurs, ce n'est jamais un équilibre certifié.
+Chaque chiffre est étiqueté exact, estimation, heuristique ou solveur. La revue des mains et les bots suivent des règles écrites pour ce projet : ce n'est pas un solveur. Sont réellement résolus : le jeu « tapis ou fold » en tête-à-tête, et ce que montrent « Solveur » et « Solveur préflop » dans « Étudier ». « Solveur de table » étiquette chaque réponse : au-delà de deux joueurs, ce n'est jamais un équilibre certifié. Contre le solveur en tête-à-tête, les notes d'après flop sont indicatives : elles ne comptent pas dans vos points faibles.
 
 ## Documentation
 
 - [Produit](docs/product/PRODUCT.md) et [format texte des mains](docs/product/FORMAT-MAINS.md)
 - [Architecture](docs/architecture/ARCHITECTURE.md) et [décisions](docs/architecture/DECISIONS/)
 - Puzzles : [décisions](docs/puzzles/DECISIONS.md) et [rapport](docs/puzzles/RAPPORT.md)
+- Points faibles et mains contre le solveur : [décisions](docs/nuit/DECISIONS.md) et [rapport](docs/nuit/RAPPORT.md)
 - [Feuille de route](docs/plan/ROADMAP.md) et [état](docs/plan/STATUS.md)
