@@ -4,11 +4,12 @@ Choix faits sans l'utilisateur. Règle suivie : l'option la plus sûre.
 
 ## Notes des puzzles
 
-- **« Meilleur coup » demande maintenant une action jouée au moins 25 % du temps.** Avant, une perte sous 0,35 % du pot suffisait. Or les coups qui passaient de « meilleur » à « erreur » dans un calcul dix fois plus long étaient surtout des actions sans perte mais rarement jouées : les écarter seules fait passer ce taux de 1,21 à 0,45 % des mains posables au flop, et la règle entière à 0,04 %. Nouvelle règle, `sure` dans `solver/src/puzzle/grade.rs` : une action se note si elle coûte au moins 3 % du pot, ou si elle coûte moins de 1 % et se joue au moins 25 % du temps. Une seule action hors de ces deux cas, et la main est écartée.
+- **« Meilleur coup » demande maintenant une action jouée au moins 25 % du temps.** Avant, une perte sous 0,35 % du pot suffisait. Or les coups qui passaient de « meilleur » à « erreur » dans un calcul dix fois plus long étaient surtout des actions sans perte mais rarement jouées : les écarter seules fait passer ce taux de 1,21 à 0,45 % des mains posables au flop, et la règle entière à 0,04 %. Nouvelle règle, `sure` dans `solver/src/puzzle/grade.rs` : une action se note si elle coûte au moins 6 % du pot, ou si elle coûte moins de 1 % et se joue au moins 25 % du temps. Une seule action hors de ces deux cas, et la main est écartée.
 - **Une ligne dont un geste se joue moins de 12 % du temps n'est plus posée** (`RARE_MOVE` dans `solver/src/puzzle/post.rs`). C'était la cause du reste : sur 3♠ 4♥ 4♦, une mise jouée 7,8 % du temps ne l'était plus que 0,02 % dans un calcul plus long. La question « face à cette mise » n'a alors pas de réponse stable, et le meilleur coup affiché coûtait jusqu'à 36 % du pot.
+- **« Erreur » demande au moins 6 % du pot, au lieu de 3 %** (version 3). Une action presque jamais jouée a une suite mal calculée : sa perte est surestimée. Sur cinq nouveaux flops et 2 303 puzzles de turn et de rivière résolus de nouveau, huit actions notées « erreur », pour 3,2 à 5,7 % de perte, n'en perdaient presque aucune dans le calcul long. Le puzzle aurait appris à tort à les éviter. Prix : un tiers de mains posables en moins au flop.
 - **Avant le flop, rien ne change** : le doute y vient des gains estimés, et ses marges sont calées sur des solutions avec de vrais flops.
 - **Cinquante flops par ligne au lieu de 25.** Les 39 de la liste représentative du dépôt d'abord, puis d'autres tirés selon leur fréquence réelle. Les premiers ne changent pas quand la liste s'allonge : un calcul interrompu ne se perd pas.
-- **Version 2 des puzzles** : la même graine ne donne plus le même puzzle qu'en version 1.
+- **Version 3 des puzzles** : la même graine ne donne plus le même puzzle que dans les versions 1 et 2. Après le flop, le niveau 5, réservé aux erreurs de moins de 5 % environ, ne sort plus.
 
 ## Points faibles
 

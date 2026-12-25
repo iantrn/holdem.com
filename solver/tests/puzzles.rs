@@ -110,10 +110,15 @@ fn grades_follow_the_published_thresholds() {
         (0.0, 0.05),
         (0.002, 0.2),
         (0.012, 0.9),
+        // Pertes vues dans `puzzles auditer`, sur des actions presque jamais jouées : 0,1 %, 0,03 % et 0,3 %
+        // du pot dans un calcul dix fois plus long. Les donner pour des erreurs était faux.
+        (0.0521, 0.006),
+        (0.0571, 0.0),
+        (0.0375, 0.012),
     ] {
         assert!(!sure(loss, play), "{loss} {play}");
     }
-    assert!(sure(0.0, 1.0) && sure(0.01, 0.5) && sure(0.05, 0.0));
+    assert!(sure(0.0, 1.0) && sure(0.01, 0.5) && sure(0.065, 0.0));
 }
 
 #[test]

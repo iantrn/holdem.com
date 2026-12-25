@@ -46,7 +46,7 @@ const moveOf = (a: Action): SolverMove =>
   a.type === 'bet' || a.type === 'raise' ? { type: 'bet', to: a.to } : { type: a.type };
 
 /** Graines par scénario d’après-flop, plus lentes à tirer. `GRAINES=60` pour un passage plus large. */
-const AFTER = Number(process.env.GRAINES ?? 4);
+const AFTER = Number(process.env.GRAINES ?? 8);
 
 describe('attaque des règles', () => {
   it('les deux moteurs s’accordent sur 5 000 coups', { timeout: 60_000 }, () => {

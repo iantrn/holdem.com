@@ -29,12 +29,13 @@ pub fn grade(loss: f32, play: f32) -> Grade {
 
 /// Vrai si la note tient malgré l'imprécision du calcul : ou l'action coûte nettement, ou elle ne coûte
 /// presque rien et se joue souvent. Une perte presque nulle ne suffit pas : un calcul plus long abandonne
-/// parfois une action rarement jouée. Toute autre action fait écarter la main. Marges calibrées par
-/// `puzzles auditer`.
+/// parfois une action rarement jouée. À l'inverse, la suite d'une action presque jamais jouée est mal
+/// calculée, et sa perte surestimée de 5 % du pot et plus. Toute autre action fait écarter la main. Marges
+/// calibrées par `puzzles auditer`.
 pub fn sure(loss: f32, play: f32) -> bool {
     loss >= SAFE_WRONG || (loss <= SAFE_GOOD && play >= SAFE_PLAYED)
 }
-pub const SAFE_WRONG: f32 = 0.03;
+pub const SAFE_WRONG: f32 = 0.06;
 pub const SAFE_GOOD: f32 = 0.01;
 pub const SAFE_PLAYED: f32 = 0.25;
 

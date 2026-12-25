@@ -160,6 +160,13 @@ describe('note d’une décision', () => {
     const often = grade([0, 50, 50], [0, 0.7, 0.3], { type: 'raise', to: 600 });
     expect(often.options[often.picked!].verdict).toBe('best');
   });
+  it('à la rivière, une erreur doit coûter au moins 6 % du pot', () => {
+    // Le pot vaut 4 bb : 5 % font 20 centièmes, 7 % en font 28.
+    const five = grade([0, 20, 0], [0, 1, 0], { type: 'fold' });
+    expect(five.options[five.picked!].verdict).toBeUndefined();
+    const seven = grade([0, 28, 0], [0, 1, 0], { type: 'fold' });
+    expect(seven.options[seven.picked!].verdict).toBe('mistake');
+  });
   it('ne compte ni approximation, ni heuristique, ni calcul trop loin de l’équilibre', () => {
     const play = [0, 1, 0];
     const fold: Action = { type: 'fold' };

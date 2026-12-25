@@ -38,7 +38,7 @@ const HELP: &str = "\
       --empreinte            écrit aussi l'empreinte des textes, à comparer avec le navigateur
   puzzles auditer            résout de nouveau des puzzles de turn et de rivière, dix fois plus longtemps (--fois 10)
       --scenario barrel      un seul scénario
-      --graines 100          graines par scénario
+      --graines 100          graines par scénario, à partir de --depuis 1000000
       --flops 2              à la place : résout de nouveau autant de flops par ligne, écart trois fois plus petit
       --id bouton-100        une seule ligne ; --rang 25 : à partir du 25e flop de chaque liste, en reculant
       --avant                à la place : relit les notes d'avant le flop dans une stratégie apprise dix fois plus
@@ -1233,18 +1233,19 @@ fn audit(args: &[String]) {
     let count = number(args, "--graines", 100);
     let threads = number(args, "--fils", 4);
     let times = number(args, "--fois", 10) as u32;
+    let from = number(args, "--depuis", 1_000_000);
     for scene in 0..SCENES {
         if only.as_ref().is_some_and(|x| x != name(scene)) {
             continue;
         }
-        let next = AtomicUsize::new(1_000_000);
+        let next = AtomicUsize::new(from);
         let rows: Vec<Vec<[[f32; 2]; 2]>> = std::thread::scope(|s| {
             let work = || {
                 let mut session = session();
                 let mut out = vec![];
                 loop {
                     let seed = next.fetch_add(1, Ordering::Relaxed);
-                    if seed >= 1_000_000 + count {
+                    if seed >= from + count {
                         return out;
                     }
                     if session.open(scene, seed as u32).is_ok() {
@@ -1267,8 +1268,16 @@ fn audit(args: &[String]) {
             rows.iter().filter(|r| r.iter().any(|[a, b]| wrong(*a) != wrong(*b))).collect();
         let best = |x: [f32; 2]| grade(x[1], x[0]) == Grade::Best;
         let fallen = flips.iter().filter(|r| r.iter().any(|[a, b]| best(*a) && wrong(*b))).count();
+        let spared =
+            flips.iter().filter(|r| r.iter().any(|[a, b]| wrong(*a) && !wrong(*b))).count();
+        // Ce que coûte vraiment une action donnée pour bonne.
+        let dear = rows
+            .iter()
+            .flatten()
+            .filter(|[a, _]| !wrong(*a))
+            .fold(0f32, |x, [_, b]| x.max(b[1] * 100.0));
         println!(
-            "{} : {} puzzles, une note d'erreur change dans {}, un meilleur coup devient une erreur dans {fallen} ; perte déplacée de {:.3} % du pot (médiane), {:.3} (p90), {:.3} (p99), {:.3} (max)",
+            "{} : {} puzzles, une note d'erreur change dans {}, un meilleur coup devient une erreur dans {fallen}, une erreur devient juste dans {spared}, une action donnée pour bonne perd {dear:.2} % du pot au pire ; perte déplacée de {:.3} % du pot (médiane), {:.3} (p90), {:.3} (p99), {:.3} (max)",
             name(scene),
             rows.len(),
             flips.len(),

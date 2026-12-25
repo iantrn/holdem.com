@@ -138,7 +138,7 @@ export interface DuelNote {
 /** Seuils de `solver/src/puzzle/grade.rs` : mêmes notes que les puzzles. */
 const LIMITS = { best: 0.005, fine: 0.02 };
 /** Marges d'une note sûre : après le flop, celles des puzzles. */
-const SURE = { fine: 0.01, played: 0.25, wrong: 0.03 };
+const SURE = { fine: 0.01, played: 0.25, wrong: 0.06 };
 const PREFLOP = { fine: 0.012, played: 0.15 };
 /** Calcul sur une partie des cartes : seules les notes très nettes se disent, sans compter. */
 const ROUGH = { good: 0.01, played: 0.25, wrong: 0.05, seldom: 0.05 };
