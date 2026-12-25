@@ -50,6 +50,8 @@ test('classique : préflop puis postflop, correction chiffrée et cote gardée',
       ).toBeVisible();
     await noOverflow(page);
   }
+  // La cote se relit après l'enregistrement : les deux côtés ont quitté leur valeur de départ.
+  await expect(page.locator('.puzzle-cote')).not.toHaveText(/1\s000\s±\s314/);
   const rating = await page.locator('.puzzle-cote').innerText();
   await page.reload();
   await expect(page.locator('.puzzle-cote')).toHaveText(rating, { timeout: 20_000 });

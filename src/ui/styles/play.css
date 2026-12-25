@@ -134,36 +134,7 @@
   }
 }
 @media (max-width: 40rem) {
-  .barre-boutons .bouton {
-    font-size: 0.9375rem;
-  }
-  .barre-boutons kbd,
   .jeu .actions kbd {
     display: none;
-  }
-  .barre-tailles {
-    display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr);
-  }
-  .barre-tailles input {
-    width: 100%;
-  }
-  .barre-tailles > label {
-    display: contents;
-  }
-  .barre-tailles .barre-libelle {
-    grid-column: 1 / -1;
-    font-size: var(--t-petit);
-  }
-  .barre-presets {
-    flex-wrap: nowrap;
-  }
-  .barre-presets button {
-    flex: 1 1 auto;
-    padding-inline: 0;
-    font-size: var(--t-mini);
-  }
-  .barre-tailles .champ-erreur {
-    grid-column: 1 / -1;
   }
 }

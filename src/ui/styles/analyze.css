@@ -36,16 +36,6 @@
   display: grid;
   gap: var(--e2);
 }
-summary {
-  cursor: pointer;
-  min-height: 2rem;
-  align-content: center;
-  font-weight: 500;
-}
-summary::marker {
-  color: var(--encre-discrete);
-}
-
 /* Lecteur */
 .lecteur-main {
   display: grid;
@@ -134,10 +124,7 @@ summary::marker {
   }
 }
 @media (max-width: 40rem) {
-  .commandes button {
-    padding-inline: var(--e1);
-  }
-  .commandes svg {
+  .lecteur-main .commandes svg {
     display: none;
   }
 }

@@ -1,26 +1,3 @@
-.outils {
-  display: grid;
-  grid-template-columns: minmax(18rem, 1fr) minmax(0, 1.6fr);
-  gap: var(--e5);
-  align-items: stretch;
-}
-.outils > .porte-forte {
-  align-content: space-between;
-  gap: var(--e4);
-}
-.outils > .porte-forte > div:first-child {
-  display: grid;
-  gap: var(--e2);
-}
-.outils > .porte-forte p {
-  color: var(--encre-douce);
-}
-.outils .liste > li {
-  min-height: 4.25rem;
-}
-.outils .liste h2 {
-  font: 500 var(--t-base) / 1.4 var(--texte);
-}
 .calculs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -112,7 +89,6 @@ input[type='range'] {
   }
 }
 @media (max-width: 75rem) {
-  .outils,
   .calculs {
     grid-template-columns: minmax(0, 1fr);
   }

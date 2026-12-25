@@ -4,9 +4,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 
 ## En cours
 
-Objectif 1, étape 3 : résolution dix fois plus longue d’un échantillon de flops, turns et rivières, pour régler les marges des notes. Ensuite : contrôles de 10 000 puzzles par scénario, puis nouveaux flops.
+Objectif 1, étape 5 : 39 flops par situation au lieu de 25, puis contrôles de 10 000 puzzles par scénario sur les tables agrandies.
 
-Reprendre : `cargo run --release --manifest-path solver/Cargo.toml --bin puzzles -- controler --scenario probe`
+Reprendre, dans `solver/` : `cargo run --release --bin puzzles -- flops --nombre 39` (les flops déjà faits sont gardés), puis `-- assembler --nombre 39`, puis `npm run puzzles:pack` à la racine.
 
 ## Fait
 
@@ -20,3 +20,7 @@ Reprendre : `cargo run --release --manifest-path solver/Cargo.toml --bin puzzles
 | Moteur TypeScript contre moteur Rust, 5 000 coups de 2 à 6 joueurs, et chaque puzzle rejoué comme une main légale | Aucun écart | `npx vitest run tests/unit/attaque.test.ts` |
 | Objectif 2 : décisions enregistrées, points faibles, « Mes faiblesses », progression, export et import | Tests unitaires et de bout en bout écrits | `npx vitest run tests/unit/decisions.test.ts`, `npx playwright test faiblesses --trace off` |
 | Formats iPad (portrait, paysage) et téléphone : cibles de 44 px, choix visibles sans défiler | Trois défauts corrigés : choix sous le bas de l’écran en paysage, « Indice » de 32 px, navigation de 36 px | `npx playwright test ipad --trace off` |
+| Objectif 3 : mains complètes contre le solveur, relecture, mains coûteuses | Tests unitaires et de bout en bout écrits | `npx vitest run tests/unit/duel.test.ts`, `npx playwright test duel --trace off` |
+| Notes des puzzles : marges plus sûres, lignes éphémères écartées, version 2 | Chaque test échouait avant la correction | `cargo test --release --test puzzles`, `npx vitest run tests/unit/puzzles.test.ts` |
+| Deux lignes que le solveur de table ne savait pas suivre, trouvées par la simulation | Corrigées | `npx vitest run tests/unit/study.test.ts` |
+| Styles d'un écran qui en déplaçaient un autre, au point de perdre un clic | 11 écrans et formats sur 54 bougeaient, plus aucun | `npx playwright test styles --trace off` |
