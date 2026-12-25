@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 17:11 UTC.** Audit des flops neufs : une bonne réponse jouée 37 % du temps devenait une erreur (4,2 % du pot). Version 6 : une bonne réponse se joue au moins 50 % du temps. Rivières à trois en recalcul avec cette règle ; d'ici là, le test « une bonne réponse… » échoue sur la scène « trois »
+**25/12 17:50 UTC.** Nouvelle consigne gardée dans PROMPT_ECRAN.md : à faire après la phase finale. Banc des puzzles en contrôle
 
-**Prochaine action** : réunir trois.bin (puzzles:pack), verify complet, puis qualif6.sh : audit 10 fois, 10 000 graines, WebAssembly, 5 flops neufs (rang 45)
+**Prochaine action** : valider le banc, puis qualification v6 (audit 10 fois, 10 000 graines, WebAssembly, flops), D1, rapports ; ensuite PROMPT_ECRAN.md
 <!-- fin -->
 
 ### Suite prévue
