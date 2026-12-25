@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 14:13 UTC.** Phase D, première passe : verify, fmt, clippy, solver:test, solver:compare au vert ; puzzles:compare presque fini ; puis bancs et trois navigateurs
+**25/12 14:38 UTC.** Bancs dans Chromium, Firefox et WebKit : tous sous 100 ms au 99e centile. Tests de bout en bout Firefox puis WebKit en cours ; audits repris en priorité basse
 
-**Prochaine action** : Lire /tmp/claude-0/s/539673439371/scratchpad/nuit/d1-avant/bilan.txt, reprendre l'audit x10 (qualif.sh), puis lots
+**Prochaine action** : Reporter les mesures dans BASELINE et RAPPORT ; lire dix.txt
 <!-- fin -->
 
 ### Suite prévue
