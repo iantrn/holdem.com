@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 18:08 UTC.** Banc des puzzles réussi en version 6 (revoir : 16 / 43 ms), natif et WebAssembly identiques, parcours complet réussi aux quatre formats. Audit et 10 000 graines en cours
+**25/12 18:16 UTC.** Audit 10 fois, version 6 : « Tenir face à une deuxième mise », 500 puzzles neufs, 1 500 notes sur 1 500 inchangées
 
-**Prochaine action** : suivre qualif6 ; écrire les rapports ; puis D1 final
+**Prochaine action** : suivre qualif6
 <!-- fin -->
 
 ### Suite prévue

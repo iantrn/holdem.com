@@ -65,7 +65,7 @@ Restent masqués : le flop et la turn à trois joueurs, tout ce qui suit le flop
 
 ## Flops ajoutés
 
-125 : chaque ligne passe de 25 à 50 flops. Le calcul a duré moins de trois heures, sur les six permises. Pire écart à l'équilibre des nouveaux : 0,40 % du pot, pour 0,5 permis. Les tables de puzzles pèsent 5,3 Mo. Toutes les tables ensemble : 63,8 Mo sur 100, le plus gros fichier loin des 50 Mo.
+125 : chaque ligne passe de 25 à 50 flops. Le calcul a duré moins de trois heures, sur les six permises. Pire écart à l'équilibre des nouveaux : 0,40 % du pot, pour 0,5 permis. Avec la rivière à trois joueurs, les tables de puzzles pèsent 5,8 Mo. Toutes les tables ensemble : 64,4 Mo sur 100, le plus gros fichier loin des 50 Mo.
 
 ## Mains contre le solveur
 

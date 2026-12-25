@@ -50,6 +50,8 @@ Médiane / 99e centile sur 100 puzzles, dans le site construit.
 
 **La porte de sortie est passée dans les trois navigateurs.** Mémoire de la page dans Chromium : 249 Mo au plus, pour 512 permis.
 
+Revoir un puzzle précis n'a pas de réserve : lu dans une table, il s'affiche sous les 100 ms ; à la turn, il se calcule de nouveau, plusieurs secondes au pire.
+
 Quand la réserve de turns et de rivières se vide, un puzzle de flop prend la place : enchaîner sans réfléchir donne donc surtout des flops.
 
 ## Scénarios
@@ -85,11 +87,13 @@ Avant le flop, le tri se fait à la fabrication des tables, d'où 0 % : 40 % des
 
 | Scénario | Cause |
 |---|---|
-| Postflop à 3 joueurs et plus | Aucune solution garantie n'existe |
+| Flop et turn à 3 joueurs, tout ce qui suit le flop à 4 et plus | Aucun équilibre garanti, et l'erreur n'y est pas mesurable avec les moyens d'ici : [les trois causes](CONFORMITE.md#ce-qui-nest-pas-satisfait) |
 | Bataille de blindes après le flop | 2,9 s par itération et par flop, contre 0,1 à 0,8 ailleurs : hors des quatre heures de calcul |
 | Tête-à-tête à 100 bb avant le flop | Écart à l'équilibre au-dessus de la limite de 0,5 % |
 | « Suivre » avant le flop, quand un flop reste à jouer et qu'aucune solution avec de vrais flops n'existe | Le modèle juge mal cet appel. L'action se lit dans la correction, « non notée », mais n'est pas proposée |
 | Un flop sur 250 : 4♠ T♥ T♦, sur-relance du cutoff | Écart de 0,534 % du pot |
+| Après le flop, décision où deux actions se valent, ou bonne réponse jouée moins d'une fois sur deux | Un calcul plus long peut abandonner l'une des deux : jamais posée depuis la version 6 |
+| Rivières à trois joueurs dont l'écart dépasse 0,5 % du pot | 11 écartées sur 120 |
 | Situations atteintes dans moins de 1 % des coups de leur rue | Trop peu calculées : la main s'arrête avant |
 
 ## Les réponses sont-elles justes ?
@@ -102,7 +106,7 @@ _Contrôle en cours._
 | Ouvertures à 100 bb contre les chartes du dépôt, 145 mains | Aucun désaccord |
 | Autres décisions préflop contre les solutions avec vrais flops, 220 mains | Un écart au-dessus de 2 %, de 0,15 bb |
 
-Limite honnête : avant le flop, à trois joueurs et plus, ces réponses restent des approximations, et l'écran le dit. Les marges ont été réglées sur les mains mêmes qui servent à les contrôler.
+Limite honnête : avant le flop, à trois joueurs et plus, ces réponses restent des approximations, et l'écran le dit. Après le flop, les marges ont été réglées sur des mains résolues deux fois ; le contrôle final porte sur des graines et des flops qui n'ont pas servi à ce réglage.
 
 ## Tables
 
@@ -114,8 +118,9 @@ Limite honnête : avant le flop, à trois joueurs et plus, ces réponses restent
 | `milieu-100.flops` | Milieu contre grosse blinde, 100 bb, 50 flops | 0,58 Mo |
 | `bouton-relance-100.flops` | Pot sur-relancé face au bouton, 50 flops | 1,29 Mo |
 | `cutoff-relance-100.flops` | Pot sur-relancé face au cutoff, 50 flops | 0,46 Mo |
+| `trois.bin` | Rivière à trois joueurs, 109 rivières, hors classement | 0,56 Mo |
 
-Total : 5,3 Mo. Avec celles du solveur, 63,8 Mo sur 100 permis. Module des puzzles : 100,5 Ko, 110 permis.
+Total : 5,8 Mo. Avec celles du solveur, 64,4 Mo sur 100 permis. Module des puzzles : 106,5 Ko, 110 permis.
 
 **Calcul** : 1 h 45 pour les 125 premiers flops, une demi-heure pour l'avant-flop, et environ 1 h 15 d'essais écartés, soit 3 h 30 sur les quatre heures permises. Les 125 flops suivants ont pris moins de trois heures la nuit d'après, sur les six permises pour eux. Les contrôles ci-dessus ne sont pas comptés. Un calcul interrompu reprend où il en était.
 

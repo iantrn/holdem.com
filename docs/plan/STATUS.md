@@ -36,19 +36,23 @@
 | Solveur contre meilleure réponse naïve, problèmes au hasard, et rivière à solution connue | PASS ; trois erreurs glissées exprès sont détectées |
 | `npm run solver:test` (Rust) | PASS |
 | `npm run solver:compare`, natif contre WebAssembly | PASS |
-| `npm run e2e:navigateurs`, Firefox et WebKit | PASS, 32 tests |
+| `npm run e2e:navigateurs`, Firefox et WebKit | PASS, voir `docs/puzzles/RAPPORT.md` |
 | `npm run bench:table`, quatre configurations | PASS, voir `docs/solver/BASELINE.md` |
+| `npm run puzzles:compare`, natif contre WebAssembly | PASS |
+| `npm run bench:puzzles`, trois navigateurs | PASS, voir `docs/solver/BASELINE.md` |
+| `npx tsx scripts/parcours-puzzles.ts`, site construit, quatre formats | PASS |
 | `npm run bench` | PASS, voir ci-dessous |
 
 Mesures du 24 décembre 2026, après T4, 95e centile, Xeon 2,1 GHz à 4 cœurs, Node 22 et Chromium sans affichage :
 
 | Mesure | Résultat | Budget |
 |---|---|---|
-| JavaScript initial (gzip) | 79,9 Ko | 130 Ko |
-| Total JavaScript et CSS (gzip) | 291,1 Ko | 320 Ko |
-| Module du solveur (gzip) | 77,7 Ko | 80 Ko |
-| Première visite, sans les tables | 1,8 Mo | 10 Mo |
-| Tables à la demande | 58,6 Mo | 100 Mo |
+| JavaScript initial (gzip), 25 décembre | 86,3 Ko | 130 Ko |
+| Total JavaScript et CSS (gzip), 25 décembre | 319,4 Ko | 320 Ko |
+| Module du solveur (gzip), 25 décembre | 77,4 Ko | 80 Ko |
+| Module des puzzles (gzip), 25 décembre | 106,5 Ko | 110 Ko |
+| Première visite, sans les tables, 25 décembre | 2,1 Mo | 10 Mo |
+| Tables à la demande, 25 décembre | 64,4 Mo | 100 Mo |
 | Contenu principal, processeur ×4 | 556 ms | 2 500 ms |
 | Répondre à un exercice, processeur ×4 | 69 ms | 200 ms |
 | Avancer dans une main, processeur ×4 | 22 ms | 200 ms |
@@ -75,7 +79,9 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Le sens des erreurs dépend des exercices choisis, et ne compte pas les décisions prises à la table.
 - Conseils, revues et bots sont heuristiques. Sont résolus : le tapis ou fold en tête-à-tête, jusqu'à 12 bb, et ce que montrent « Solveur » et « Solveur préflop ».
 - Solveur de table : au-delà de deux joueurs, approximation ou heuristique, jamais un équilibre certifié. Cinq situations de flop résolues d'avance ; ailleurs, calcul en direct avec 5 % d'écart médian. Le reste est dans `docs/solver/RAPPORT-FINAL.md`.
-- Le module du solveur pèse 77,7 Ko pour 80 permis : le prochain ajout en Rust devra d'abord alléger.
+- Le module du solveur pèse 77,4 Ko pour 80 permis, et l'ensemble du JavaScript et du CSS 319,4 Ko pour 320 : le prochain ajout devra d'abord alléger.
+- Puzzles : aucun flop ni turn à trois joueurs, rien après le flop à quatre et plus (`docs/puzzles/CONFORMITE.md`). Après le flop, les décisions où deux actions se valent ne sont pas posées. Revoir un puzzle de turn demande jusqu'à cinq secondes.
+- Mains contre le solveur : après le flop, les notes sont indicatives et n'entrent pas dans les points faibles.
 - Écrans « Solveur » et « Solveur préflop » : deux joueurs, pas de pot à trois. La solution vaut pour les ranges et les tailles saisies.
 - En une seconde, le flop n'est calculé que sur une partie des turns et des rivières, et chaque rue suivante est résolue de nouveau. L'écran donne l'écart et la perte mesurée. Avec beaucoup de tailles et des ranges très larges, la seconde ne suffit pas : l'écran le dit. Depuis les 17 situations préflop, sur J♠ 4♥ 2♥, l'écart du jeu réduit va de 1 à 3,6 % du pot, et 5,1 % en bataille de blindes. Mesures faites sur 4 cœurs ; un appareil plus lent répond aussi en une seconde, moins précisément.
 - Préflop : 17 situations fixes, une taille par relance, une taille de mise par rue après le flop, 39 flops représentatifs, 59 au-delà de 100 bb. Un gain par main est une estimation, à 0,1 bb près environ. Contrôle sur 16 flops tirés au hasard, seul le préflop étant imposé : un adversaire parfait gagnerait au plus 0,11 à 0,23 bb par coup selon la situation (borne haute).
@@ -87,4 +93,4 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Un réglage de nom, de dessin ou de notes de range non enregistré se perd en quittant l'éditeur. Les notes, elles, sont gardées en brouillon jusqu'au rechargement.
 - Lecteurs d'écran : structure contrôlée par axe, aucun essai avec un lecteur réel. Le solveur est testé dans Chromium, Firefox et WebKit, le reste dans Chromium seulement.
 
-**Prochaine action** : aucune en cours. Pour étendre le solveur de table, ajouter une situation de flop dans `solver/src/bin/tables.rs` : il reste 41 Mo sur les 100 permis. Tout est sur `main`, et le site est publié avec `npm run deploy` (branche `gh-pages`). Idées de réserve : 6, 12 et 21 de `docs/product/IDEAS.md`.
+**Prochaine action** : phase finale des puzzles, puis écran de résultat sur téléphone, sur la branche `nuit` (`docs/nuit/JOURNAL.md`). Pour étendre le solveur de table, ajouter une situation de flop dans `solver/src/bin/tables.rs` : il reste 35 Mo sur les 100 permis. Tout ce qui précède les puzzles est sur `main` et publié ; les puzzles et la nuit attendent sur `nuit`. Le site se publie avec `npm run deploy` (branche `gh-pages`). Idées de réserve : 6, 12 et 21 de `docs/product/IDEAS.md`.
