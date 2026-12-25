@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 19:29 UTC.** À la demande de l’utilisateur : qualification version 6 suspendue pendant « Semi-bluff » (lots gardés dans solver/target/puzzles/qualif), écran de résultat d’abord
+**25/12 19:58 UTC.** Écran de résultat terminé (786a657) : verify vert, 281 tests de bout en bout, Firefox et WebKit verts, parcours aux quatre formats. Qualification version 6 reprise pendant « Semi-bluff »
 
-**Prochaine action** : PROMPT_ECRAN.md ; ensuite reprendre qualif6.sh, D1 final et rapports
+**Prochaine action** : suivre qualif6.sh, puis D1 final et rapports
 <!-- fin -->
 
 ### Suite prévue
