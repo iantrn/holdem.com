@@ -12,6 +12,12 @@ async function finish(page: Page) {
   }
 }
 
+/** Déplie « Autres actions », fermé jusque-là. */
+async function others(page: Page) {
+  await expect(page.getByRole('button', { name: 'Enregistrer et relire' })).toBeHidden();
+  await page.getByText('Autres actions').click();
+}
+
 test('jouer une main guidée, la relire, passer à la suivante', async ({ page }) => {
   await page.goto('/#/jouer');
   await page.locator('select').first().selectOption('2');
@@ -23,6 +29,7 @@ test('jouer une main guidée, la relire, passer à la suivante', async ({ page }
   await page.getByRole('button', { name: 'Main suivante' }).click();
   await expect(page.locator('.resultat')).toBeHidden();
   await finish(page);
+  await others(page);
   await page.getByRole('button', { name: 'Enregistrer et relire' }).click();
   await expect(page).toHaveURL(/analyser\/main\//);
   await expect(page.getByRole('heading', { name: 'Vos décisions' })).toBeVisible();
@@ -35,14 +42,23 @@ test('la main en cours survit au rechargement', async ({ page }) => {
   await page.getByRole('button', { name: 'Commencer' }).click();
   await expect(page.getByText('À vous de parler.')).toBeVisible();
   await page.getByRole('button', { name: 'Voir un indice' }).click();
+  // La nature du conseil se lit d'emblée, les chiffres dans « Pourquoi ».
+  await expect(page.locator('.conseil > p .etiquette')).toHaveText('Heuristique');
+  await expect(page.getByRole('heading', { name: 'Ce qui est certain' })).toBeHidden();
+  await page.locator('.conseil .volet summary', { hasText: 'Pourquoi' }).click();
   await expect(page.getByRole('heading', { name: 'Ce qui est certain' })).toBeVisible();
   const board = await page.locator('.table-tableau').innerText();
   await page.reload();
   await expect(page.getByText('À vous de parler.')).toBeVisible();
   expect(await page.locator('.table-tableau').innerText()).toBe(board);
-  await page.getByRole('button', { name: /Se coucher/ }).click();
-  await expect(page.locator('.avis')).toContainText('Se coucher');
+  await page.getByRole('button', { name: /Suivre/ }).click();
+  await expect(page.locator('.avis')).toContainText('Suivre');
+  await expect(page.locator('.avis .etiquette')).toHaveText('Heuristique');
+  await finish(page);
   await expect(page.locator('.resultat')).toContainText(/remporte|partagés/);
+  // L'avis rejoint la relecture de la main, qui les réunit tous.
+  await expect(page.locator('.bilan > li').first()).toContainText('Flop : Vous suivez');
+  await expect(page.locator('.avis')).toBeHidden();
   await page.getByRole('link', { name: 'Revenir à la situation' }).click();
   await expect(page).toHaveURL(/tirage-couleur-max-flop/);
 });
@@ -84,6 +100,7 @@ test('en défi, le bilan arrive à la fin et dit la même chose que la revue', a
       .evaluateAll((items) => items.map((li) => (li as HTMLElement).dataset.verdict));
   const atTable = await verdicts('.bilan');
   expect(atTable.length).toBeGreaterThan(0);
+  await others(page);
   await page.getByRole('button', { name: 'Enregistrer et relire' }).click();
   await expect(page.locator('.decisions > li').first()).toBeVisible();
   expect(await verdicts('.decisions')).toEqual(atTable);
@@ -98,7 +115,15 @@ test('une situation reprise ne juge que les décisions prises à la table', asyn
   // Le héros a aussi agi avant le flop, dans la situation donnée.
   await expect(page.locator('.bilan > li')).toHaveCount(1);
   await expect(page.locator('.bilan > li')).toContainText('Flop : Vous vous couchez');
-  await expect(page.locator('.bilan > li p')).not.toBeEmpty();
+  // Le verdict et sa nature se lisent d'emblée, l'explication en ouvrant la décision.
+  const why = page.locator('.bilan > li p');
+  await expect(page.locator('.bilan .verdict')).toBeVisible();
+  await expect(page.locator('.jeu-cote .etiquette', { hasText: 'Heuristique' })).toBeVisible();
+  await expect(why).toBeHidden();
+  await page.locator('.bilan summary').click();
+  await expect(why).toBeVisible();
+  await expect(why).not.toBeEmpty();
+  await page.locator('.jeu-cote .volet summary', { hasText: 'Détails' }).click();
   await expect(page.getByText('À travailler :')).toBeVisible();
 });
 
@@ -115,13 +140,18 @@ test('Espace passe à la main suivante, sans voler la touche aux boutons', async
 
   // Après un clic sur la case, Espace passe à la suite ; au clavier, il coche et décoche.
   await finish(page);
+  await others(page);
   await reveal.click();
   await expect(reveal).toBeChecked();
   await page.keyboard.press('Space');
   await expect(outcome).toBeHidden();
 
+  // Sur « Autres actions », Espace ouvre le menu.
   await finish(page);
   await page.getByRole('button', { name: 'Main suivante' }).focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Space');
+  await expect(outcome).toBeVisible();
   for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
   await expect(reveal).toBeFocused();
   await page.keyboard.press('Space');

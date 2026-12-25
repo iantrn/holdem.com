@@ -12,6 +12,9 @@ export function setDictionary(d: Record<string, string>): void {
 export const nbsp = (text: string): string =>
   text.replace(/ ([:;?!»%÷])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 
+/** La première phrase d'une explication ; le reste attend dans un volet. */
+export const firstSentence = (text: string): string => /^.+?[.!?](?=\s|$)/s.exec(text)?.[0] ?? text;
+
 export function t(text: string, params?: Record<string, string | number>): string {
   const template = nbsp(dictionary[text] ?? text);
   if (!params) return template;

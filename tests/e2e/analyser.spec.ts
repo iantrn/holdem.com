@@ -37,6 +37,7 @@ test('une main importée se rejoue rue par rue et donne deux fois la même revue
   await expect(page.getByText('Étape 1 sur 13', { exact: false })).toBeVisible();
 
   await decisions.getByRole('button').nth(2).click();
+  await page.locator('.conseil .volet summary', { hasText: 'Pourquoi' }).click();
   await expect(page.getByRole('heading', { name: 'Ce qui est certain' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ce qui est estimé' })).toBeVisible();
   const detail = await page.getByLabel('Revue de la décision').innerText();
@@ -48,6 +49,7 @@ test('une main importée se rejoue rue par rue et donne deux fois la même revue
   await expect(decisions.getByRole('button')).toHaveCount(5);
   expect(await page.locator('.lecteur-revue > section').first().innerText()).toBe(first);
   await decisions.getByRole('button').nth(2).click();
+  await page.locator('.conseil .volet summary', { hasText: 'Pourquoi' }).click();
   expect(await page.getByLabel('Revue de la décision').innerText()).toBe(detail);
 });
 

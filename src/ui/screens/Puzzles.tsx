@@ -249,12 +249,9 @@ function RatingChange({ attempt }: { attempt: PuzzleAttempt | undefined }) {
   const change = Math.round(attempt.after.value) - Math.round(attempt.before.value);
   return (
     <p className="puzzle-gain">
-      {t('Cote {c} : {n} ({d})', {
-        c: CHOICE_LABELS[sideOf(attempt.scene)].toLowerCase(),
-        n: num(attempt.after.value),
-        d: signed(change, 0),
-      })}
-      {attempt.hint && <span className="nature"> {t('indice lu, gain réduit')}</span>}
+      {t('Cote')} <span>{CHOICE_LABELS[sideOf(attempt.scene)].toLowerCase()} </span>
+      {num(attempt.after.value)} ({signed(change, 0)})
+      {attempt.hint && <span className="nature">{t('indice lu, gain réduit')}</span>}
     </p>
   );
 }

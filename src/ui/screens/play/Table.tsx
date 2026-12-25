@@ -22,14 +22,15 @@ import { EndReview } from './EndReview.tsx';
 import { Outcome, winnersOf } from '../../components/Outcome.tsx';
 import { ErrorNote, Page } from '../../components/Page.tsx';
 import { VerdictIcon } from '../../components/Verdict.tsx';
+import { Volet } from '../../components/Volet.tsx';
 import { ActionLog, actionText, PokerTable } from '../../components/PokerTable.tsx';
 import { compute } from '../../compute.ts';
 import { useAsync, useKeys } from '../../hooks.ts';
-import { nbsp, num, t } from '../../i18n.ts';
+import { firstSentence, nbsp, t } from '../../i18n.ts';
 import { BASIS_LABELS, VERDICT_LABELS } from '../../labels.ts';
 import { href, navigate } from '../../router.ts';
 import { studySituation } from '../../study.ts';
-import { movedOn, type Game } from './game.ts';
+import { equityNote, movedOn, type Game } from './game.ts';
 
 interface Feedback {
   action: Action;
@@ -44,16 +45,6 @@ const DOUBLE_CLICK = 300;
 
 /** L'erreur du calcul s'affiche déjà avec l'indice. */
 const ignore = () => undefined;
-
-const equityNote = ({ equity }: Advice): string =>
-  !equity
-    ? ''
-    : equity.method === 'exact'
-      ? t('Équité exacte, mais contre une range supposée.')
-      : t('Équité estimée sur {n} tirages, ± {x} points, contre des ranges supposées.', {
-          n: num(equity.trials),
-          x: num(equity.margin * 100, 1),
-        });
 
 /** Action d'un bot, d'après ses cartes, le tableau visible et les actions passées. */
 async function botAction(
@@ -300,7 +291,7 @@ export function Table({
           <Outcome state={state} hero={hero} nameOf={full} />
           {done && (
             <div
-              className="actions"
+              className="suite"
               role="group"
               aria-label={t('Après la main')}
               ref={end}
@@ -315,58 +306,73 @@ export function Table({
                   {t('Revenir à la situation')}
                 </a>
               )}
-              <button
-                type="button"
-                className="bouton bouton-clair"
-                disabled={saving}
-                onClick={() => void save()}
-              >
-                {t('Enregistrer et relire')}
-              </button>
-              <button
-                type="button"
-                className="bouton bouton-clair"
-                onClick={() => {
-                  setFeedback(undefined);
-                  setReveal(false);
-                  const past = actions.slice(0, game.given);
-                  setActions(past);
-                  // Une donne déjà vue ne dit plus rien du niveau.
-                  onChange({ ...game, actions: past, ruled: [], notes: undefined, counted: true });
-                }}
-              >
-                {t('Rejouer la même donne')}
-              </button>
-              <label className="case">
-                <input
-                  type="checkbox"
-                  checked={reveal}
-                  onChange={(e) => {
-                    setReveal(e.target.checked);
-                    // Cochée à la souris, la case rend le focus : Espace doit passer à la main suivante.
-                    if (!e.target.matches(':focus-visible'))
-                      end.current?.focus({ preventScroll: true });
-                  }}
-                />
-                {t('Montrer toutes les cartes')}
-              </label>
+              <details className="autres">
+                <summary className="bouton bouton-clair">{t('Autres actions')}</summary>
+                <div className="actions">
+                  <button
+                    type="button"
+                    className="bouton bouton-clair"
+                    disabled={saving}
+                    onClick={() => void save()}
+                  >
+                    {t('Enregistrer et relire')}
+                  </button>
+                  <button
+                    type="button"
+                    className="bouton bouton-clair"
+                    onClick={() => {
+                      setFeedback(undefined);
+                      setReveal(false);
+                      const past = actions.slice(0, game.given);
+                      setActions(past);
+                      // Une donne déjà vue ne dit plus rien du niveau.
+                      onChange({
+                        ...game,
+                        actions: past,
+                        ruled: [],
+                        notes: undefined,
+                        counted: true,
+                      });
+                    }}
+                  >
+                    {t('Rejouer la même donne')}
+                  </button>
+                  <label className="case">
+                    <input
+                      type="checkbox"
+                      checked={reveal}
+                      onChange={(e) => {
+                        setReveal(e.target.checked);
+                        // Cochée à la souris, la case rend le focus : Espace doit passer à la main suivante.
+                        if (!e.target.matches(':focus-visible'))
+                          end.current?.focus({ preventScroll: true });
+                      }}
+                    />
+                    {t('Montrer toutes les cartes')}
+                  </label>
+                </div>
+              </details>
             </div>
           )}
         </div>
         <aside className="jeu-cote" aria-label={t('Aide et déroulé')}>
-          {guided && feedback && (
+          {/* Main finie : la relecture reprend cet avis avec les autres. */}
+          {guided && feedback && !done && (
             <section className="avis" data-verdict={feedback.verdict} aria-live="polite">
               <h2>
                 <VerdictIcon verdict={feedback.verdict} />
                 {LINE_LABELS[feedback.action.type]}
                 {'\u00a0:'} {VERDICT_LABELS[feedback.verdict].toLowerCase()}
               </h2>
-              <p>{nbsp(feedback.why)}</p>
-              {feedback.sizing && <p>{nbsp(feedback.sizing)}</p>}
-              <p className="nature">
-                <strong>{BASIS_LABELS[feedback.advice.basis].name}.</strong>{' '}
-                {equityNote(feedback.advice)}
+              <p>
+                <span className="etiquette">{BASIS_LABELS[feedback.advice.basis].name}</span>{' '}
+                {firstSentence(nbsp(feedback.why))}
               </p>
+              <Volet title={t('Pourquoi')} hint={t('équité, taille')}>
+                <p>{nbsp(feedback.why)}</p>
+                {feedback.sizing && <p>{nbsp(feedback.sizing)}</p>}
+                <p className="nature">{equityNote(feedback.advice)}</p>
+              </Volet>
             </section>
           )}
           {done &&

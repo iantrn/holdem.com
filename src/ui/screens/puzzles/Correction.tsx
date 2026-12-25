@@ -13,7 +13,8 @@ import {
 } from '../../../strategy/puzzle.ts';
 import { RangeGrid } from '../../components/RangeGrid.tsx';
 import { VerdictMark } from '../../components/Verdict.tsx';
-import { bb, num, pct, t } from '../../i18n.ts';
+import { Volet } from '../../components/Volet.tsx';
+import { bb, firstSentence, num, pct, t } from '../../i18n.ts';
 import { href } from '../../router.ts';
 import { jamsOnly, needBasis, shortMove, signed, solvedBefore } from './words.ts';
 
@@ -31,10 +32,16 @@ interface Props {
   waiting: boolean;
   onContinue: () => void;
   next?: { label: string; run: () => void } | undefined;
+  /** De quoi revoir le coup. */
+  history: ReactNode;
+  /** Sur la ligne du verdict. */
   children?: ReactNode;
 }
 
-export function Correction({ step, picked, follow, waiting, onContinue, next, children }: Props) {
+/** D'abord ce qui sert tout de suite : verdict, meilleur coup, fréquences, bouton. Le reste est dans deux volets. */
+export function Correction(props: Props) {
+  const { step, picked, follow, waiting, onContinue, next, history, children } = props;
+  const main = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const ask = step.ask!;
   const chosen = ask.options[picked];
@@ -44,105 +51,144 @@ export function Correction({ step, picked, follow, waiting, onContinue, next, ch
   const verdict = chosen.verdict!;
   const { concept } = SCENES[sceneRank(step.scene)];
   const lesson = CONCEPT_LESSON[concept];
-  useEffect(() => title.current?.focus(), []);
+  const { name, idea } = SCENE_TEXTS[step.scene];
+  useEffect(() => {
+    title.current?.focus({ preventScroll: true });
+    // Sur un téléphone, la table remonte hors de l'écran : tout le résultat tient alors dessous.
+    const phone = matchMedia('(max-width: 40rem)').matches;
+    main.current?.scrollIntoView({ block: phone ? 'start' : 'nearest' });
+  }, []);
   return (
     <section
       className="correction puzzle-correction"
       data-verdict={verdict}
       aria-labelledby="puzzle-verdict"
     >
-      <h3 id="puzzle-verdict" ref={title} tabIndex={-1}>
-        <VerdictMark verdict={verdict} label={TITLES[verdict]} />
-      </h3>
-      <p>{summary(step, ask, chosen, best)}</p>
-      <div className="actions">
-        {follow?.ask && (
-          <button type="button" className="bouton" onClick={onContinue}>
-            {t('Continuer la main')}
-          </button>
-        )}
-        {next && (
-          <button
-            type="button"
-            className={follow?.ask ? 'bouton bouton-clair' : 'bouton'}
-            onClick={next.run}
-          >
-            {next.label}
-          </button>
-        )}
-        <p role="status" className="nature">
-          {waiting
-            ? t('Suite du coup en calcul…')
-            : follow && chosen.next !== picked
-              ? t('La main suit la solution : {a}.', { a: shortMove(played).toLowerCase() })
-              : ''}
+      <div className="puzzle-resultat" ref={main}>
+        <div className="puzzle-verdict">
+          <h3 id="puzzle-verdict" ref={title} tabIndex={-1}>
+            <VerdictMark verdict={verdict} label={TITLES[verdict]} />
+          </h3>
+          {children}
+        </div>
+        <p>{summary(step, chosen, best, ask.scale)}</p>
+        <ul className="frequences" aria-label={t('Fréquence de chaque action dans la solution')}>
+          {ask.options.map((o, i) => (
+            <li key={i} data-choisi={i === picked || undefined} data-verdict={o.verdict}>
+              <span>
+                {shortMove(o)}{' '}
+                {o.verdict === 'best' && <VerdictMark verdict="best" label={TITLES.best} />}{' '}
+                {i === picked && (
+                  <span className="nature">
+                    <span aria-hidden="true">← </span>
+                    {t('vous')}
+                  </span>
+                )}
+                {!o.verdict && <span className="nature">{t('non notée')}</span>}
+              </span>
+              <span className="frequence" aria-hidden="true">
+                <span style={{ width: `${o.play * 100}%` }} />
+              </span>
+              <span>{pct(o.play, 0)}</span>
+            </li>
+          ))}
+        </ul>
+        <p>
+          <span className="etiquette">
+            {step.side === 'preflop' || !isRanked(step.scene) ? t('Approximation') : t('Solveur')}
+          </span>{' '}
+          {firstSentence(idea)}
         </p>
-      </div>
-      {follow?.end && <p>{ending(follow)}</p>}
-      {children}
-
-      <div className="defile">
-        <table className="tableau-donnees puzzle-actions">
-          <thead>
-            <tr>
-              <th scope="col">{t('Action')}</th>
-              <th scope="col">{t('Fréquence')}</th>
-              <th scope="col">{t('EV en bb')}</th>
-              <th scope="col">{t('Perte')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ask.options.map((o, i) => (
-              <tr key={i} data-choisi={i === picked || undefined}>
-                <th scope="row">
-                  <span>{shortMove(o)}</span>
-                  {o.verdict ? (
-                    <VerdictMark verdict={o.verdict} label={TITLES[o.verdict]} />
-                  ) : (
-                    <span className="nature">{t('non notée')}</span>
-                  )}
-                  {i === picked && <span className="nature">{t('votre choix')}</span>}
-                </th>
-                <td>{pct(o.play, 0)}</td>
-                <td>{signed(o.gain / 100)}</td>
-                <td>{o.loss > 0 ? pct(o.loss) : '0'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="nature">
-        {lossBasis(step, ask)}{' '}
-        {ask.call > 0
-          ? t('L’EV se compte à partir de « se coucher ».')
-          : t('L’EV se compte à partir de maintenant.')}{' '}
-        {step.table.startsWith('sng') &&
-          t('Ici, c’est une part des prix, comptée en grosses blindes de départ.')}{' '}
-        {ask.options.some((o) => !o.verdict) &&
-          t(
-            'Suivre n’est ni proposé ni noté : ce calcul estime trop mal la suite du coup après le flop.',
+        {follow?.end && <p className="nature">{ending(follow)}</p>}
+        <div className="suite">
+          {follow?.ask && (
+            <button type="button" className="bouton" onClick={onContinue}>
+              {t('Continuer la main')}
+            </button>
           )}
-      </p>
+          {next && (
+            <button
+              type="button"
+              className={follow?.ask ? 'bouton bouton-clair' : 'bouton'}
+              onClick={next.run}
+            >
+              {next.label}
+            </button>
+          )}
+          <p role="status" className="nature">
+            {waiting ? t('Suite du coup en calcul…') : ''}
+          </p>
+        </div>
+      </div>
 
-      <h4>{SCENE_TEXTS[step.scene].name}</h4>
-      <p>{SCENE_TEXTS[step.scene].idea}</p>
-      <Figures step={step} ask={ask} />
-      <Rivals step={step} ask={ask} />
-      <p className="nature">
-        <Basis step={step} ask={ask} />
-      </p>
-      <p>
-        {t('Pour approfondir :')} <a href={href(`/apprendre/${lesson}`)}>{lessonTitle(lesson)}</a>
-      </p>
+      <Volet title={t('Pourquoi')} hint={t('équité, range adverse')}>
+        <h4>{name}</h4>
+        <p>{idea}</p>
+        <Figures step={step} ask={ask} />
+        <Rivals step={step} ask={ask} />
+        <p>
+          {t('Pour approfondir :')} <a href={href(`/apprendre/${lesson}`)}>{lessonTitle(lesson)}</a>
+        </p>
+      </Volet>
+      <Volet title={t('Détails')} hint={t('EV, pertes, méthode')}>
+        <div className="defile">
+          <table className="tableau-donnees puzzle-actions">
+            <thead>
+              <tr>
+                <th scope="col">{t('Action')}</th>
+                <th scope="col">{t('Fréquence')}</th>
+                <th scope="col">{t('EV en bb')}</th>
+                <th scope="col">{t('Perte')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ask.options.map((o, i) => (
+                <tr key={i} data-choisi={i === picked || undefined}>
+                  <th scope="row">
+                    <span>{shortMove(o)}</span>
+                    {o.verdict ? (
+                      <VerdictMark verdict={o.verdict} label={TITLES[o.verdict]} />
+                    ) : (
+                      <span className="nature">{t('non notée')}</span>
+                    )}
+                  </th>
+                  <td>{pct(o.play, 0)}</td>
+                  <td>{signed(o.gain / 100)}</td>
+                  <td>{o.loss > 0 ? pct(o.loss) : '0'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="nature">
+          {lossBasis(step, ask)}{' '}
+          {ask.call > 0
+            ? t('L’EV se compte à partir de « se coucher ».')
+            : t('L’EV se compte à partir de maintenant.')}{' '}
+          {step.table.startsWith('sng') &&
+            t('Ici, c’est une part des prix, comptée en grosses blindes de départ.')}{' '}
+          {ask.options.some((o) => !o.verdict) &&
+            t(
+              'Suivre n’est ni proposé ni noté : ce calcul estime trop mal la suite du coup après le flop.',
+            )}
+        </p>
+        <p className="nature">
+          <Basis step={step} ask={ask} />
+        </p>
+        {follow && chosen.next !== picked && (
+          <p>{t('La main suit la solution : {a}.', { a: shortMove(played).toLowerCase() })}</p>
+        )}
+        {history}
+      </Volet>
     </section>
   );
 }
 
 function summary(
   step: PuzzleStep,
-  ask: PuzzleAsk,
   chosen: PuzzleOption,
   best: PuzzleOption,
+  scale: number,
 ): string {
   if (chosen.verdict === 'best')
     return chosen.play < 0.995 && chosen.play > 0.005
@@ -150,13 +196,11 @@ function summary(
       : t('Aucune autre action proposée ne rapporte plus.');
   // Avant le flop, le pot est trop petit pour servir de mesure : la perte se dit en blindes.
   const x =
-    step.side === 'preflop'
-      ? bb(chosen.loss * ask.scale)
-      : t('{x} du pot', { x: pct(chosen.loss) });
-  const rest = { a: shortMove(best).toLowerCase(), x };
+    step.side === 'preflop' ? bb(chosen.loss * scale) : t('{x} du pot', { x: pct(chosen.loss) });
+  const a = shortMove(best).toLowerCase();
   return chosen.verdict === 'ok'
-    ? t('Une action de la solution, un peu moins bonne que « {a} » : {x} en moins.', rest)
-    : t('Le meilleur coup était « {a} ». Votre choix coûte {x} en moyenne.', rest);
+    ? t('Un peu mieux : {a}. Perte : {x}.', { a, x })
+    : t('Mieux : {a}. Perte : {x}.', { a, x });
 }
 
 function lossBasis(step: PuzzleStep, ask: PuzzleAsk): string {
@@ -171,19 +215,18 @@ function ending(p: PuzzleStep): string {
   const { end, hero, names } = p;
   const pot = bb(p.states.at(-1)!.contributed.reduce((a, b) => a + b, 0));
   if (end?.type === 'suite' && p.side === 'preflop') return t('Fin du puzzle.');
-  if (end?.type === 'suite')
-    return t('Fin du puzzle : la suite de ce coup ne peut plus être notée avec certitude.');
+  if (end?.type === 'suite') return t('Fin du puzzle : la suite est trop incertaine.');
   const winners = end?.winners ?? [];
-  if (winners.length > 1) return t('Abattage : le pot de {x} est partagé.', { x: pot });
+  if (winners.length > 1) return t('Abattage : pot de {x} partagé.', { x: pot });
   const mine = winners[0] === hero;
   const name = names[winners[0]];
   if (end?.type === 'couche')
     return mine
-      ? t('Votre adversaire se couche : vous prenez le pot de {x}.', { x: pot })
-      : t('Vous vous couchez : {nom} prend le pot de {x}.', { nom: name, x: pot });
+      ? t('L’adversaire se couche : vous gagnez {x}.', { x: pot })
+      : t('Vous vous couchez : {nom} gagne {x}.', { nom: name, x: pot });
   return mine
-    ? t('Abattage : vous gagnez le pot de {x}.', { x: pot })
-    : t('Abattage : {nom} gagne le pot de {x}.', { nom: name, x: pot });
+    ? t('Abattage : vous gagnez {x}.', { x: pot })
+    : t('Abattage : {nom} gagne {x}.', { nom: name, x: pot });
 }
 
 function Figures({ step, ask }: { step: PuzzleStep; ask: PuzzleAsk }) {

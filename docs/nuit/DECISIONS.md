@@ -34,3 +34,17 @@ Choix faits sans l'utilisateur. Règle suivie : l'option la plus sûre.
 - **Quatre découpages, aucun changement de résultat** : l'étude du solveur de table par rôle (`src/workers/study/`), les messages des workers en unions discriminées, le programme `puzzles` par commande (`solver/src/bin/puzzles/`), `exactOptionalPropertyTypes` activé. Preuve : 677 décisions de table tirées au hasard et sept commandes de `puzzles` donnent les mêmes sorties avant et après, à l'octet près hors temps de calcul.
 - **`noUncheckedIndexedAccess` n'est pas activé.** L'option signale 1 276 accès dans 120 fichiers. Ceux des règles, des leçons, de l'entraînement, du stockage et de l'interface ont été relus : aucun vrai défaut. Les corriger demanderait des centaines de `!` qui n'ajoutent aucun contrôle, dans du code de calcul déjà couvert par les tests.
 - **Le budget de poids n'a pas bougé.** Le découpage de l'étude ajoutait 0,4 Ko et dépassait les 320 Ko. Compensé par un bloc répété mis en commun dans `flops.ts`, les clés de développement des icônes retirées à la construction, et cinq petites pièces d'interface réunies en un fichier. Total : 319,4 Ko, premier chargement 86,3 Ko.
+
+## Écran de résultat
+
+Demande : [PROMPT_ECRAN.md](PROMPT_ECRAN.md). Affichage seulement : aucun calcul, note ou seuil touché.
+
+- **Sur téléphone (640 px au plus), la correction remonte en haut de l'écran et la table passe au-dessus**, à portée d'un geste. Sur iPad et ordinateur, la page ne défile que si le résultat ne se voit pas déjà.
+- **Le bouton principal n'est fixé que sur téléphone.** Ailleurs il reste dans le texte, et ne se colle au bas de l'écran que s'il en sortirait.
+- **La cote ne dit plus « préflop » ou « postflop » à l'écran sur téléphone**, faute de place sur la ligne du verdict. Les lecteurs d'écran le lisent toujours, et le détail des deux cotes reste sous les volets.
+- **« Solveur » s'affiche au même endroit qu'« Approximation »** : la règle du projet veut une étiquette sur tout nombre, donc sur les fréquences.
+- **La phrase d'explication est la première phrase de l'idée du scénario**, déjà écrite. Trois textes ont été recoupés pour que cette phrase se lise seule ; leur sens ne change pas.
+- **L'avis d'un coup disparaît quand la main finit** : la relecture le reprend, avec les autres décisions et la même précision sur l'équité.
+- **À la fin d'une main, chaque décision est une ligne qui s'ouvre.** Le verdict, ou le doute, se lit sans l'ouvrir. Les bonnes décisions donnent maintenant aussi leur explication.
+- **Le menu « Autres actions » est un bloc dépliable natif** : clavier et lecteurs d'écran fonctionnent sans code en plus.
+- **Budget de poids tenu sans le relever** : l'écran ajoutait 1,2 Ko. Quinze petits fichiers partagés sont réunis en un seul, ce qui en fait gagner deux.

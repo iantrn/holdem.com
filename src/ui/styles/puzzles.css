@@ -94,11 +94,70 @@
   margin: var(--e2) 0 0;
   font: 600 var(--t-grand) / 1.35 var(--titre);
 }
-.puzzle-correction .actions > p:empty {
-  display: none;
+.puzzle-correction {
+  gap: 0;
+}
+.puzzle-resultat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--e3);
+  scroll-margin-block: var(--e2);
+}
+.puzzle-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--e3);
 }
 .puzzle-gain {
   font-weight: 500;
+  text-align: right;
+}
+.puzzle-gain .nature {
+  display: block;
+}
+.frequences {
+  display: grid;
+  max-width: 44rem;
+  list-style: none;
+}
+.frequences li {
+  display: grid;
+  grid-template-columns: 10.5rem minmax(0, 1fr) 3rem;
+  align-items: center;
+  gap: var(--e2);
+  padding: var(--e1) var(--e2);
+  border-radius: var(--r-controle);
+}
+.frequences li > :first-child {
+  font-weight: 500;
+}
+.frequences li > :last-child {
+  text-align: right;
+}
+.frequences [data-choisi] {
+  background: var(--creux);
+}
+.frequences .verdict,
+.frequences .nature {
+  font-size: var(--t-petit);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.frequence {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--creux-fort);
+}
+.frequence > span {
+  display: block;
+  height: 100%;
+  background: var(--encre-discrete);
+}
+[data-verdict='best'] > .frequence > span {
+  background: var(--vert);
 }
 .puzzle-actions th,
 .puzzle-actions td {
@@ -214,6 +273,16 @@
   }
   .puzzle:has(.choix) {
     padding-bottom: 8rem;
+  }
+  .puzzle:has(.suite) {
+    padding-bottom: 4rem;
+  }
+  .puzzle-resultat {
+    padding-bottom: var(--e3);
+  }
+  .puzzle-gain > span:not(.nature) {
+    position: absolute;
+    clip-path: inset(50%);
   }
 }
 

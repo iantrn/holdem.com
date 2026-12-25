@@ -42,11 +42,17 @@
   color: var(--rouge);
 }
 .bilan > li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  padding-block: var(--e1);
 }
-.bilan > li > p {
-  grid-column: 1 / -1;
+.bilan details {
+  flex: 1;
+}
+.bilan summary > span {
+  float: right;
+  margin-left: var(--e2);
+}
+.bilan p {
+  padding-bottom: var(--e3);
   color: var(--encre-douce);
   font-size: var(--t-petit);
 }
@@ -134,7 +140,10 @@
   }
 }
 @media (max-width: 40rem) {
-  .jeu .actions kbd {
+  .jeu kbd {
     display: none;
+  }
+  .page:has(.suite) {
+    padding-bottom: 4.5rem;
   }
 }

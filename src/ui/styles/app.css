@@ -982,7 +982,7 @@ figcaption {
     align-content: center;
     justify-items: center;
     gap: 2px;
-    min-height: 3.5rem;
+    min-height: calc(3.5rem - 1px);
     color: var(--encre-discrete);
     font-size: 0.75rem;
     font-weight: 500;

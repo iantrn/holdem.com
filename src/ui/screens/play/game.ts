@@ -1,7 +1,9 @@
 import type { Action } from '../../../domain/hand.ts';
 import { replay, type HandSetup } from '../../../domain/record.ts';
+import type { Advice } from '../../../strategy/advice.ts';
 import { BOT_IDS, type BotId } from '../../../strategy/bots.ts';
 import { DUEL_STACKS, type DuelNote } from '../../../strategy/duel.ts';
+import { num, t } from '../../i18n.ts';
 
 /** Main en cours. Seules cette main et ses cartes sont gardées, jamais un résultat cumulé. */
 export interface Game {
@@ -91,3 +93,14 @@ const same = (a: Action, b: Action | undefined) =>
 /** Vrai si `other`, venu d'un autre onglet, n'est pas un simple début de `mine`. */
 export const movedOn = (other: readonly Action[], mine: readonly Action[]): boolean =>
   !other.every((a, i) => same(a, mine[i]));
+
+/** D'où vient l'équité d'un avis, et avec quelle précision. */
+export const equityNote = ({ equity }: Advice): string =>
+  !equity
+    ? ''
+    : equity.method === 'exact'
+      ? t('Équité exacte, mais contre une range supposée.')
+      : t('Équité estimée sur {n} tirages, ± {x} points, contre des ranges supposées.', {
+          n: num(equity.trials),
+          x: num(equity.margin * 100, 1),
+        });

@@ -52,6 +52,9 @@ const answer = async (page: Page, i = 0) => {
   await expect(page.getByText('Suite du coup en calcul…')).toBeHidden({ timeout: 20_000 });
   return (await page.locator('#puzzle-verdict').innerText()).trim();
 };
+/** Ouvre un volet de la correction. */
+const unfold = (page: Page, title: string) =>
+  page.locator('.puzzle-correction .volet > summary', { hasText: title }).click();
 /** Rien ne dépasse de l'écran, et aucun texte n'est coupé dans les boutons et les plaques. */
 const inspect = async (page: Page, where: string) => {
   const faults = await page.evaluate(() => {
@@ -127,8 +130,13 @@ try {
         );
         wrong = (await answer(page, i % 2)) === 'Erreur';
         if (wrong) {
+          const title = side === 'Préflop' ? 'correction-preflop' : 'correction-postflop';
+          // D'abord ce que l'on voit sans rien toucher, puis tout le reste, volets ouverts.
+          await expect(page.locator('.frequences li').first()).toBeInViewport();
+          await shot(title);
+          for (const panel of ['Pourquoi', 'Détails']) await unfold(page, panel);
           await expect(page.locator('.puzzle-actions tbody tr').first()).toBeVisible();
-          await shot(side === 'Préflop' ? 'correction-preflop' : 'correction-postflop', true);
+          await shot(`${title}-volets`, true);
         }
         const next = page.getByRole('button', { name: 'Puzzle suivant' });
         const more = page.getByRole('button', { name: 'Continuer la main' });
@@ -149,6 +157,7 @@ try {
     // Grille 13 × 13 de la range adverse.
     await go(page, '/puzzles/revoir/bluff-catch/3');
     await answer(page);
+    await unfold(page, 'Pourquoi');
     const grid = page.getByRole('img', { name: /^Range de .* selon la solution$/ });
     await grid.scrollIntoViewIfNeeded();
     expect(await grid.locator('> *').count()).toBeGreaterThanOrEqual(1);

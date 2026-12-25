@@ -95,6 +95,17 @@ for (const colorScheme of ['light', 'dark'] as const)
       await page.getByRole('button', { name: 'Voir un indice' }).click();
       await expect(page.locator('.conseil')).toBeVisible();
       await check(page, 'table');
+      // Les volets aussi, une fois ouverts.
+      for (const panel of await page.locator('.conseil > .volet > summary').all())
+        await panel.click();
+      await check(page, 'table, volets ouverts');
+      await page.goto('/#/puzzles/revoir/bluff-catch/3');
+      await page.locator('.choix button').first().click();
+      await expect(page.locator('.puzzle-correction')).toBeVisible();
+      await check(page, 'correction d’un puzzle');
+      for (const panel of await page.locator('.puzzle-correction > .volet > summary').all())
+        await panel.click();
+      await check(page, 'correction d’un puzzle, volets ouverts');
     });
     test('un bilan de séance, un bilan de main et une copie de charte', async ({ page }) => {
       await page.goto('/#/exercices/entrainement');
@@ -110,6 +121,8 @@ for (const colorScheme of ['light', 'dark'] as const)
       await page.getByRole('button', { name: /Se coucher/ }).click();
       await expect(page.locator('.bilan > li')).toHaveCount(1);
       await check(page, 'bilan de main');
+      for (const row of await page.locator('.jeu summary').all()) await row.click();
+      await check(page, 'bilan de main, volets ouverts');
       await page.goto('/#/etudier/chartes/bb-face-co/memoire');
       for (const i of [0, 1, 100]) await page.locator(`[data-case="${i}"]`).click();
       await page.getByRole('radio', { name: 'Suivre' }).check();
@@ -174,6 +187,8 @@ test('parcours complet au clavier seul', async ({ page }) => {
     await page.waitForTimeout(150);
   }
   await expect(outcome).toBeVisible();
+  await tabTo(page, /^Autres actions/);
+  await page.keyboard.press('Enter');
   await tabTo(page, /^Enregistrer et relire/);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Vos décisions' })).toBeVisible();

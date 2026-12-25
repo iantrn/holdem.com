@@ -72,6 +72,17 @@ function serviceWorker(): Plugin {
   };
 }
 
+const SHARED = new RegExp(
+  `[\\\\/](${[
+    'ConfirmButton|Decisions|Rate|TagsField|Verdict|Volet',
+    'ui.(clock|compute|download|study)',
+    'content.(concepts|titles)',
+    'domain.(record|text)',
+    'training.(stats|decisions)',
+    'icons.(check|minus|x|chevron-right)',
+  ].join('|')})\\.(tsx?|mjs)$`,
+);
+
 export default defineConfig({
   base: './',
   plugins: [react(), iconKeys(), csp(), serviceWorker()],
@@ -83,10 +94,10 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             // Les petites pièces que plusieurs écrans partagent, absentes du premier chargement : un seul
-            // fichier plutôt que cinq de 400 octets, qui se compriment mal et coûtent chacun une requête.
+            // fichier plutôt que quinze, qui se compriment mal et coûtent chacun une requête.
             {
               name: 'commun',
-              test: /[\\/]components[\\/](ConfirmButton|Decisions|Rate|TagsField|Verdict)\.tsx$/,
+              test: SHARED,
               includeDependenciesRecursively: false,
             },
           ],

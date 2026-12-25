@@ -36,7 +36,7 @@ export const SCENE_TEXTS: Record<SceneId, { name: string; idea: string }> = {
   },
   cbet: {
     name: 'Continuer au flop',
-    idea: 'Avoir relancé avant le flop ne suffit pas : miser dépend de qui ce flop avantage, et de ce que la main gagne à faire se coucher.',
+    idea: 'Miser dépend de qui ce flop avantage. Avoir relancé avant le flop ne suffit pas : il faut aussi que la main gagne à faire se coucher.',
   },
   'defense-cbet': {
     name: 'Défendre au flop',
@@ -68,7 +68,7 @@ export const SCENE_TEXTS: Record<SceneId, { name: string; idea: string }> = {
   },
   value: {
     name: 'Miser pour être payé',
-    idea: 'À la rivière, une mise de valeur doit battre plus de la moitié des mains qui la paient, pas plus de la moitié de la range adverse.',
+    idea: 'À la rivière, une mise de valeur doit battre plus de la moitié des mains qui la paient. Battre la moitié de toute la range adverse ne suffit pas.',
   },
   bluff: {
     name: 'Bluffer à la rivière',
@@ -84,6 +84,6 @@ export const SCENE_TEXTS: Record<SceneId, { name: string; idea: string }> = {
   },
   trois: {
     name: 'Rivière à trois joueurs',
-    idea: 'Avec deux adversaires, l’un des deux a plus souvent une bonne main : il faut bluffer moins, et demander plus à une main pour miser ou payer. Approximation, sans effet sur vos statistiques.',
+    idea: 'Avec deux adversaires, l’un des deux a plus souvent une bonne main. Il faut bluffer moins, et demander plus à une main pour miser ou payer. Approximation, sans effet sur vos statistiques.',
   },
 };

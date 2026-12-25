@@ -34,7 +34,7 @@ interface Props {
   onAnswer?: (verdict: Verdict) => void;
   /** Bouton qui suit le puzzle, et son action. Absent : le puzzle est seul. */
   next?: { label: string; run: () => void } | undefined;
-  /** Contenu sous la correction. */
+  /** Contenu sur la ligne du verdict. */
   after?: (attempt: PuzzleAttempt | undefined) => ReactNode;
 }
 
@@ -163,6 +163,14 @@ export function Player(props: Props) {
       <Icon of={icon} />
     </button>
   ));
+  const history = (
+    <div className="puzzle-coup">
+      <div className="commandes" role="group" aria-label={t('Revoir le coup')}>
+        {replayable}
+      </div>
+      <ActionLog state={state} hero={hero} names={names} />
+    </div>
+  );
 
   return (
     <article className="question puzzle" data-puzzle={`${first.scene}:${first.seed}`}>
@@ -244,6 +252,7 @@ export function Player(props: Props) {
               </p>
             )}
             {hint && <Hint step={step} />}
+            {history}
           </>
         ) : (
           <Correction
@@ -254,17 +263,12 @@ export function Player(props: Props) {
             waiting={waiting}
             onContinue={goOn}
             next={next}
+            history={history}
           >
             {after?.(saved)}
           </Correction>
         )}
         {error && <ErrorNote>{error}</ErrorNote>}
-        <div className="puzzle-coup">
-          <div className="commandes" role="group" aria-label={t('Revoir le coup')}>
-            {replayable}
-          </div>
-          <ActionLog state={state} hero={hero} names={names} />
-        </div>
       </div>
     </article>
   );

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import { positionOf, type Action, type HandState } from '../../../domain/hand.ts';
 import { replay } from '../../../domain/record.ts';
 import { conceptOf, reviewDuel, type Basis, type DuelNote } from '../../../strategy/duel.ts';
@@ -9,6 +9,7 @@ import { ErrorNote } from '../../components/Page.tsx';
 import { Cards } from '../../components/Card.tsx';
 import { actionText } from '../../components/PokerTable.tsx';
 import { VerdictMark } from '../../components/Verdict.tsx';
+import { Volet } from '../../components/Volet.tsx';
 import { useAsync } from '../../hooks.ts';
 import { bb, date, num, pct, t } from '../../i18n.ts';
 import { STREET_LABELS } from '../../labels.ts';
@@ -159,41 +160,54 @@ export function DuelReview({
       )}
       {!!data?.length && (
         <>
+          <p>
+            {bases.map((b) => (
+              <Fragment key={b}>
+                <span className="etiquette">{BASES[b][0]}</span>{' '}
+              </Fragment>
+            ))}
+          </p>
           <ol className="liste bilan">
             {data.map((n) => {
               const verdict = n.picked === null ? undefined : n.options[n.picked].verdict;
               return (
                 <li key={n.index} data-verdict={verdict}>
-                  <span>
-                    {STREET_LABELS[state.log[n.index].street]}
-                    {'\u00a0:'} {actionText(state.log[n.index], true, t('Vous'))}
-                  </span>
-                  {verdict ? (
-                    <VerdictMark
-                      verdict={verdict}
-                      label={n.basis === 'solveur' ? undefined : ROUGH[verdict]}
-                    />
-                  ) : (
-                    <span className="nature">
-                      {n.picked !== null && n.options[n.picked].loss !== null
-                        ? t('trop incertain pour trancher')
-                        : t('non notée')}
-                    </span>
-                  )}
-                  <Note note={n} />
+                  <details>
+                    <summary>
+                      {verdict ? (
+                        <VerdictMark
+                          verdict={verdict}
+                          label={n.basis === 'solveur' ? undefined : ROUGH[verdict]}
+                        />
+                      ) : (
+                        <span className="nature">
+                          {n.picked !== null && n.options[n.picked].loss !== null
+                            ? t('trop incertain pour trancher')
+                            : t('non notée')}
+                        </span>
+                      )}
+                      {STREET_LABELS[state.log[n.index].street]}
+                      {'\u00a0:'} {actionText(state.log[n.index], true, t('Vous'))}
+                    </summary>
+                    <Note note={n} />
+                  </details>
                 </li>
               );
             })}
           </ol>
-          <p className="nature">
-            {bases.map((b) => (
-              <span key={b}>
-                <strong>{BASES[b][0]}.</strong> {BASES[b][1]}{' '}
-              </span>
-            ))}
-            {t('Le résultat du coup n’entre pas dans ce jugement.')}{' '}
-            <a href={href('/puzzles/faiblesses')}>{t('Travailler mes faiblesses')}</a>
-          </p>
+          <Volet title={t('Détails')} hint={t('méthode, points faibles')}>
+            <p className="nature">
+              {bases.map((b) => (
+                <span key={b}>
+                  <strong>{BASES[b][0]}.</strong> {BASES[b][1]}{' '}
+                </span>
+              ))}
+              {t('Le résultat du coup n’entre pas dans ce jugement.')}
+            </p>
+            <p>
+              <a href={href('/puzzles/faiblesses')}>{t('Travailler mes faiblesses')}</a>
+            </p>
+          </Volet>
         </>
       )}
       {ruled.length > 0 && (

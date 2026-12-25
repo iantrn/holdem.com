@@ -70,6 +70,9 @@ test('une main contre le solveur : aucune aide pendant, chaque décision relue a
     await reviewed(page);
   }
   expect(await notes.count()).toBeGreaterThan(0);
+  // Un doute se lit sans ouvrir la décision.
+  for (const row of await notes.locator('summary').all())
+    await expect(row).toContainText(/Recommandé|Acceptable|Erreur|plutôt|incertain|non notée/);
   await expect(notes.first()).toContainText(/Le solveur|ne chiffre pas|solution n’amène/);
   await expect(review(page)).toContainText('Solveur.');
   // La relecture survit au rechargement, sans nouveau calcul.
@@ -98,6 +101,7 @@ test('se coucher trop souvent : la main coûteuse est gardée, une seule fois, e
   expect(before.every((d) => d.source === 'main' && d.position.startsWith('duel-'))).toBe(true);
 
   // La même donne, rejouée, ne compte plus.
+  await page.getByText('Autres actions').click();
   await page.getByRole('button', { name: 'Rejouer la même donne' }).click();
   await finish(page, [/Se coucher/, /Parole/]);
   await reviewed(page);

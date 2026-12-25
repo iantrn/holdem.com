@@ -1,14 +1,16 @@
+import { Fragment } from 'react';
 import type { Action, HandState } from '../../../domain/hand.ts';
 import { summarize } from '../../../strategy/review.ts';
 import { DecisionCounts, ToWork } from '../../components/Decisions.tsx';
 import { ErrorNote } from '../../components/Page.tsx';
 import { actionText } from '../../components/PokerTable.tsx';
 import { VerdictMark } from '../../components/Verdict.tsx';
+import { Volet } from '../../components/Volet.tsx';
 import { compute } from '../../compute.ts';
 import { useAsync } from '../../hooks.ts';
-import { nbsp, t } from '../../i18n.ts';
+import { firstSentence, nbsp, t } from '../../i18n.ts';
 import { BASIS_LABELS, STREET_LABELS } from '../../labels.ts';
-import type { Game } from './game.ts';
+import { equityNote, type Game } from './game.ts';
 
 /** Bilan d'une main finie : la même revue que dans « Analyser », sans rien enregistrer. */
 export function EndReview({
@@ -27,6 +29,7 @@ export function EndReview({
   // Les actions d'une situation reprise ont été données, pas choisies.
   const decisions = data?.decisions.filter((d) => d.index >= given);
   const summary = decisions && summarize(decisions);
+  const wrong = decisions?.find((d) => d.verdict === 'mistake');
   const bases = [...new Set(decisions?.map((d) => d.advice.basis))];
   return (
     <section>
@@ -45,31 +48,49 @@ export function EndReview({
       )}
       {!!decisions?.length && (
         <>
+          <p>
+            {bases.map((b) => (
+              <Fragment key={b}>
+                <span className="etiquette">{BASIS_LABELS[b].name}</span>{' '}
+              </Fragment>
+            ))}
+            {wrong && (
+              <>
+                <strong>
+                  {STREET_LABELS[wrong.street]}
+                  {'\u00a0:'}
+                </strong>{' '}
+                {firstSentence(nbsp(wrong.why))}
+              </>
+            )}
+          </p>
           <ol className="liste bilan">
             {decisions.map((d) => (
               <li key={d.index} data-verdict={d.verdict}>
-                <span>
-                  {STREET_LABELS[d.street]}
-                  {'\u00a0:'} {actionText(state.log[d.index], true, t('Vous'))}
-                </span>
-                <VerdictMark verdict={d.verdict} />
-                {(d.verdict !== 'best' || d.sizing) && (
+                <details>
+                  <summary>
+                    <VerdictMark verdict={d.verdict} />
+                    {STREET_LABELS[d.street]}
+                    {'\u00a0:'} {actionText(state.log[d.index], true, t('Vous'))}
+                  </summary>
                   <p>
-                    {d.verdict !== 'best' && nbsp(d.why)} {d.sizing && nbsp(d.sizing)}
+                    {nbsp(d.why)} {d.sizing && nbsp(d.sizing)} {equityNote(d.advice)}
                   </p>
-                )}
+                </details>
               </li>
             ))}
           </ol>
-          <ToWork concepts={summary!.toWork} />
-          <p className="nature">
-            {bases.map((b) => (
-              <span key={b}>
-                <strong>{BASIS_LABELS[b].name}.</strong> {BASIS_LABELS[b].detail}{' '}
-              </span>
-            ))}
-            {t('Le résultat du coup n’entre pas dans ce jugement.')}
-          </p>
+          <Volet title={t('Détails')} hint={t('méthode, leçons')}>
+            <ToWork concepts={summary!.toWork} />
+            <p className="nature">
+              {bases.map((b) => (
+                <span key={b}>
+                  <strong>{BASIS_LABELS[b].name}.</strong> {BASIS_LABELS[b].detail}{' '}
+                </span>
+              ))}
+              {t('Le résultat du coup n’entre pas dans ce jugement.')}
+            </p>
+          </Volet>
         </>
       )}
     </section>

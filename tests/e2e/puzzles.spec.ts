@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SCENES } from '../../src/strategy/puzzle.ts';
 
 const puzzle = (page: Page) => page.locator('[data-puzzle]');
 const choices = (page: Page) => page.locator('.choix button');
@@ -20,6 +21,12 @@ async function answer(page: Page, i = 0): Promise<string> {
   await expect(verdict(page)).toBeFocused();
   return (await verdict(page).innerText()).trim();
 }
+/** Ouvre un volet de la correction, fermé jusque-là. */
+async function unfold(page: Page, title: 'Pourquoi' | 'Détails') {
+  const panel = page.locator('.puzzle-correction .volet', { hasText: title }).first();
+  await expect(panel).not.toHaveAttribute('open');
+  await panel.locator('summary').click();
+}
 const noOverflow = async (page: Page) => {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(wide).toBeLessThanOrEqual(page.viewportSize()!.width);
@@ -33,7 +40,18 @@ test('classique : préflop puis postflop, correction chiffrée et cote gardée',
       side === 'Préflop' ? /^Préflop/ : /^(Flop|Turn|Rivière)/,
     );
     expect(await answer(page)).toMatch(/^(Meilleur coup|Acceptable|Erreur)$/);
+    // Sans ouvrir de volet : chaque action et sa fréquence, le bon coup et le choix en toutes lettres, la nature.
+    const main = page.locator('.puzzle-resultat');
+    const bars = main.locator('.frequences > li');
+    expect(await bars.count()).toBeGreaterThanOrEqual(2);
+    await expect(bars.filter({ hasText: 'Meilleur coup' }).first()).toBeVisible();
+    await expect(bars.filter({ hasText: 'vous' })).toHaveCount(1);
+    await expect(bars.first()).toHaveText(/\d+\s%$/);
+    await expect(
+      main.getByText(side === 'Préflop' ? 'Approximation' : 'Solveur', { exact: true }),
+    ).toBeVisible();
     // Le verdict se lit sans la couleur ; chaque action a sa fréquence, son EV et sa perte.
+    await unfold(page, 'Détails');
     const rows = page.locator('.puzzle-actions tbody tr');
     expect(await rows.count()).toBeGreaterThanOrEqual(2);
     await expect(rows.first()).toContainText(/Meilleur coup|Acceptable|Erreur/);
@@ -42,8 +60,10 @@ test('classique : préflop puis postflop, correction chiffrée et cote gardée',
       page.getByText(side === 'Préflop' ? 'Approximation.' : 'Solveur.', { exact: true }),
     ).toBeVisible();
     await expect(page.locator('.puzzle-gain')).toHaveText(
-      side === 'Préflop' ? /^Cote préflop\s:/ : /^Cote postflop\s:/,
+      side === 'Préflop' ? /^Cote préflop \d/ : /^Cote postflop \d/,
     );
+    await unfold(page, 'Pourquoi');
+    await expect(page.getByText('Pour approfondir :')).toBeVisible();
     if (side === 'Postflop')
       await expect(
         page.getByRole('img', { name: /^Range de .* selon la solution$/ }),
@@ -193,9 +213,13 @@ test('à trois joueurs : une approximation, sans cote ni statistique', async ({ 
   await open(page, '/puzzles/theme/trois');
   await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(/^Rivière/);
   await answer(page);
+  // L'étiquette se lit sans ouvrir de volet, la méthode dans « Détails ».
+  await expect(page.locator('.puzzle-resultat').getByText('Approximation')).toBeVisible();
+  await unfold(page, 'Détails');
   await expect(page.getByText('Approximation.', { exact: true })).toBeVisible();
   await expect(page.getByText('Fin du puzzle')).toBeVisible({ timeout: 20_000 });
   // Une grille par adversaire.
+  await unfold(page, 'Pourquoi');
   const rivals = page.getByRole('group', { name: 'Adversaire' }).getByRole('button');
   await expect(rivals).toHaveCount(2);
   const shown = page.getByRole('img', { name: /^Range de .* selon la solution$/ });
@@ -304,6 +328,65 @@ test('table pleine sur un téléphone étroit : rien ne se recouvre, à toutes l
     expect(hits, `${scene} ${seed}, ${seats} places`).toEqual([]);
   }
   expect(full).toBeGreaterThan(5);
+});
+
+test('à 360 × 740, verdict, barres et bouton principal se voient sans défiler', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 360, height: 740 });
+  // Sous la barre des boutons, rien ne se lit : c'est elle qui borne l'écran.
+  const seen = () =>
+    page.evaluate(() => {
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const bar = box('.suite');
+      const nav = box('.nav-basse');
+      return {
+        fixed: getComputedStyle(document.querySelector('.suite')!).position,
+        top: Math.min(...['#puzzle-verdict', '.puzzle-resultat > p'].map((s) => box(s).top)),
+        bottom: [...document.querySelectorAll('.puzzle-resultat > :not(.suite)')].reduce(
+          (low, e) => Math.max(low, e.getBoundingClientRect().bottom),
+          0,
+        ),
+        bar: bar.top,
+        overNav: bar.bottom - nav.top,
+      };
+    });
+  const check = async (where: string) => {
+    await answer(page, 0);
+    await expect(page.getByText('Suite du coup en calcul…')).toBeHidden({ timeout: 20_000 });
+    await expect(page.locator('.volet[open]')).toHaveCount(0);
+    const s = await seen();
+    expect(s.fixed, where).toBe('fixed');
+    expect(s.top, where).toBeGreaterThanOrEqual(0);
+    expect(s.bottom, `${where} : le résultat passe sous le bouton`).toBeLessThanOrEqual(s.bar);
+    expect(s.overNav, where).toBeLessThanOrEqual(0.5);
+    await expect(verdict(page)).toBeInViewport({ ratio: 1 });
+    for (const row of await page.locator('.frequences > li').all())
+      await expect(row).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.suite button').first()).toBeInViewport({ ratio: 1 });
+    await noOverflow(page);
+  };
+  // Tous les scénarios : le nombre d'actions et la longueur des phrases changent.
+  for (const { id } of SCENES) {
+    // Une graine sur dix environ ne donne pas de puzzle : la suivante la remplace.
+    const none = page.getByText('ne peut plus être rejoué');
+    for (let seed = 1; ; seed++) {
+      await page.goto(`/#/puzzles/revoir/${id}/${seed}`);
+      await expect(page.locator(`[data-puzzle="${id}:${seed}"] .choix`).or(none)).toBeVisible({
+        timeout: 20_000,
+      });
+      if (await none.isHidden()) break;
+    }
+    await check(id);
+  }
+  // En classique, la cote tient sur la ligne du verdict.
+  await open(page);
+  await check('classique');
+  const gain = page.locator('.puzzle-gain');
+  await expect(gain).toBeInViewport({ ratio: 1 });
+  const [a, b] = await Promise.all([gain.boundingBox(), verdict(page).boundingBox()]);
+  expect(Math.abs(a!.y + a!.height / 2 - (b!.y + b!.height / 2))).toBeLessThan(12);
 });
 
 test.describe('hors ligne', () => {
