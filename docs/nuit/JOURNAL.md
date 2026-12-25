@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 13:01 UTC.** Rivière à trois joueurs livrée en entraînement non classé (fb9327f, verify vert) ; sa table de 120 rivières se calcule encore (62 %). Audit v4 : 5 scénarios lus sur 8, 0 à 3 meilleurs coups devenus erreurs, 0,89 % du pot de perte au pire.
+**25/12 13:17 UTC.** Audits puzzles v4 en cours ; rivières à trois joueurs calculées (109 gardées sur 120), audit x10 en cours ; phase E préparée à part (étude découpée, mêmes réponses sur 677 décisions)
 
-**Prochaine action** : relire les règles testées (B3) et écrire la matrice de conformité (C) ; ensuite puzzles:pack de la vraie table, lots de 10 000 et comparaison WebAssembly.
+**Prochaine action** : Lire l’audit des trois joueurs, empaqueter la table, puis comparaison WASM complète
 <!-- fin -->
 
 ### Suite prévue
