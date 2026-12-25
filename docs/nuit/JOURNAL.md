@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 16:04 UTC.** Audit x10 de 500 mains neuves par scénario fini : 3 455 puzzles, 2 fausses erreurs, toutes deux des relances de turn. Version 5 : marge de 10 % sur ces relances. Refonte E intégrée (4 commits, sorties identiques)
+**25/12 16:52 UTC.** Budget de taille respecté (319,4 Ko sur 320), version 5 commitée ; qualification v5 en cours : audit 10 fois, 10 000 graines par scénario, WebAssembly
 
-**Prochaine action** : Contrôler la version 5, reconstruire les modules, relancer audit x10, flops neufs, 10 000 graines et comparaison WebAssembly
+**Prochaine action** : laisser finir qualif5.sh, relire les flops avec la règle v5, puis D1 complet et rapports
 <!-- fin -->
 
 ### Suite prévue
