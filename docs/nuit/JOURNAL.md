@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 17:50 UTC.** Nouvelle consigne gardée dans PROMPT_ECRAN.md : à faire après la phase finale. Banc des puzzles en contrôle
+**25/12 18:08 UTC.** Banc des puzzles réussi en version 6 (revoir : 16 / 43 ms), natif et WebAssembly identiques, parcours complet réussi aux quatre formats. Audit et 10 000 graines en cours
 
-**Prochaine action** : valider le banc, puis qualification v6 (audit 10 fois, 10 000 graines, WebAssembly, flops), D1, rapports ; ensuite PROMPT_ECRAN.md
+**Prochaine action** : suivre qualif6 ; écrire les rapports ; puis D1 final
 <!-- fin -->
 
 ### Suite prévue
