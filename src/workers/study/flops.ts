@@ -1,5 +1,5 @@
 import { followFlop, narrowBy, nearestFlop } from '../../strategy/flop-table.ts';
-import { COMBOS, distanceOf } from '../../strategy/situation.ts';
+import { COMBOS, distanceOf, type Gap } from '../../strategy/situation.ts';
 import type { SolverMove } from '../../strategy/solver.ts';
 import { sameMove } from '../../strategy/table.ts';
 import type { Pair } from './duel.ts';
@@ -8,6 +8,7 @@ import {
   forcedCheck,
   playable,
   withoutForcedCheck,
+  type Facts,
   type Ranges,
   type Stage,
   type Street,
@@ -31,6 +32,15 @@ export async function readFlop(
     return found?.path.length === line?.length ? found : null;
   };
   if (!walkTo(acts)) return null;
+  const facts = (bets: number[], gaps: Gap[]): Facts => ({
+    label: 'precalcule',
+    method: 'table-flop',
+    gap: { value: spot.gap, of: 'pot' },
+    iterations: spot.iterations,
+    abstraction: { hands: COMBOS, bets, sample: spot.sample, depth: 'fin' },
+    distance: distanceOf([...near.gaps, ...gaps]),
+    deadCards: false,
+  });
   return {
     valued: false,
     gaps: (line) => [...near.gaps, ...(walkTo(line)?.gaps ?? [])],
@@ -45,16 +55,7 @@ export async function readFlop(
       return out;
     },
     answer: (line, state) => {
-      if (silent && !line.length)
-        return forcedCheck(state, ranges[0], {
-          label: 'precalcule',
-          method: 'table-flop',
-          gap: { value: spot.gap, of: 'pot' },
-          iterations: spot.iterations,
-          abstraction: { hands: COMBOS, bets: [], sample: spot.sample, depth: 'fin' },
-          distance: distanceOf(near.gaps),
-          deadCards: false,
-        });
+      if (silent && !line.length) return forcedCheck(state, ranges[0], facts([], []));
       const found = walkTo(line);
       if (found?.node == null) return null;
       const { moves } = table.nodes[found.node];
@@ -71,13 +72,7 @@ export async function readFlop(
         seat: state.toAct,
         range,
         gains: null,
-        label: 'precalcule',
-        method: 'table-flop',
-        gap: { value: spot.gap, of: 'pot' },
-        iterations: spot.iterations,
-        abstraction: { hands: COMBOS, bets: [0.33, 0.75], sample: spot.sample, depth: 'fin' },
-        distance: distanceOf([...near.gaps, ...found.gaps]),
-        deadCards: false,
+        ...facts([0.33, 0.75], found.gaps),
       };
     },
   };

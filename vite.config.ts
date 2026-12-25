@@ -28,6 +28,18 @@ function csp(): Plugin {
   };
 }
 
+/** Enlève des icônes leurs clés React : elles ne servent qu'aux avertissements du mode développement. */
+function iconKeys(): Plugin {
+  return {
+    name: 'icon-keys',
+    apply: 'build',
+    transform: (code, id) =>
+      /lucide-react.*\/icons\//.test(id)
+        ? { code: code.replace(/,\s*key: "\w+"/g, ''), map: null }
+        : null,
+  };
+}
+
 function listFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? listFiles(join(dir, e.name)) : [join(dir, e.name)],
@@ -62,7 +74,24 @@ function serviceWorker(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [react(), csp(), serviceWorker()],
+  plugins: [react(), iconKeys(), csp(), serviceWorker()],
   worker: { format: 'es' },
-  build: { target: 'es2022' },
+  build: {
+    target: 'es2022',
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            // Les petites pièces que plusieurs écrans partagent, absentes du premier chargement : un seul
+            // fichier plutôt que cinq de 400 octets, qui se compriment mal et coûtent chacun une requête.
+            {
+              name: 'commun',
+              test: /[\\/]components[\\/](ConfirmButton|Decisions|Rate|TagsField|Verdict)\.tsx$/,
+              includeDependenciesRecursively: false,
+            },
+          ],
+        },
+      },
+    },
+  },
 });

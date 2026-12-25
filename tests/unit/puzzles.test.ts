@@ -111,6 +111,24 @@ function draw(scene: number, count: number): PuzzleStep[] {
   return out;
 }
 
+describe('fausses erreurs trouvées par l’audit', () => {
+  // Ces graines notaient « erreur » une relance de turn affichée à 6,3 à 8,4 % du pot. Un calcul dix fois
+  // plus long lui en trouve 0 à 1,9 %.
+  it.each([5_000_080, 5_000_216, 5_000_220, 5_000_353])(
+    'graine %i : une relance avant la rivière coûte presque rien, ou nettement',
+    (seed) => {
+      const text = module.open(sceneRank('defense-barrel'), seed);
+      if (typeof text !== 'string') return;
+      const { ask, states } = readPuzzle(text);
+      expect(states.at(-1)!.street).toBe('turn');
+      const raises = ask!.options.filter((o) => o.type === 'raise');
+      expect(raises.length).toBeGreaterThan(0);
+      for (const { loss } of raises)
+        expect(loss <= 0.0101 || loss >= 0.0999, `relance qui perd ${loss}`).toBe(true);
+    },
+  );
+});
+
 describe('puzzles tirés du module', () => {
   it.each(SCENES.map((s, i) => [s.id, i] as const))(
     '%s : décision jouable, correction cohérente',

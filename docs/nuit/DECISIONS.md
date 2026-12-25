@@ -10,7 +10,8 @@ Choix faits sans l'utilisateur. Règle suivie : l'option la plus sûre.
 - **« Erreur » demande au moins 6 % du pot, au lieu de 3 %** (version 3). Une action presque jamais jouée a une suite mal calculée : sa perte est surestimée. Sur cinq nouveaux flops et 2 303 puzzles de turn et de rivière résolus de nouveau, huit actions notées « erreur », pour 3,2 à 5,7 % de perte, n'en perdaient presque aucune dans le calcul long. Le puzzle aurait appris à tort à les éviter. Prix : un tiers de mains posables en moins au flop.
 - **Avant le flop, rien ne change** : le doute y vient des gains estimés, et ses marges sont calées sur des solutions avec de vrais flops.
 - **Cinquante flops par ligne au lieu de 25.** Les 39 de la liste représentative du dépôt d'abord, puis d'autres tirés selon leur fréquence réelle. Les premiers ne changent pas quand la liste s'allonge : un calcul interrompu ne se perd pas.
-- **Version 4 des puzzles** : la même graine ne donne plus le même puzzle que dans les versions précédentes. Après le flop, le niveau 5, réservé aux erreurs de moins de 5 % environ, ne sort plus.
+- **Une relance demande 10 % du pot pour compter comme erreur, tant qu'il reste des cartes à venir** (`SAFE_RAISE`, version 5). Sur 500 mains neuves par scénario résolues dix fois plus longtemps, les deux fausses erreurs étaient des relances de turn : 8,4 et 7,1 % affichés, 0,4 et 0,0 % en réalité. Mesuré ensuite sur les 44 600 mains posables de 500 situations de « Tenir face à une deuxième mise » : les fausses erreurs passent de 0,266 à 0,015 % du poids des mains, pour 31 % de mains écartées en plus. Monter aussi les autres actions à 8 % écarterait encore un tiers des mains, pour 0,006 point de gain : non retenu.
+- **Versions des puzzles** : à chaque version, la même graine peut donner un autre puzzle. Après le flop, le niveau 5, réservé aux erreurs de moins de 5 % environ, ne sort plus.
 
 ## Points faibles
 
