@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**25/12 16:52 UTC.** Budget de taille respecté (319,4 Ko sur 320), version 5 commitée ; qualification v5 en cours : audit 10 fois, 10 000 graines par scénario, WebAssembly
+**25/12 17:11 UTC.** Audit des flops neufs : une bonne réponse jouée 37 % du temps devenait une erreur (4,2 % du pot). Version 6 : une bonne réponse se joue au moins 50 % du temps. Rivières à trois en recalcul avec cette règle ; d'ici là, le test « une bonne réponse… » échoue sur la scène « trois »
 
-**Prochaine action** : laisser finir qualif5.sh, relire les flops avec la règle v5, puis D1 complet et rapports
+**Prochaine action** : réunir trois.bin (puzzles:pack), verify complet, puis qualif6.sh : audit 10 fois, 10 000 graines, WebAssembly, 5 flops neufs (rang 45)
 <!-- fin -->
 
 ### Suite prévue
