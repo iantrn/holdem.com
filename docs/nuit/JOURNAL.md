@@ -1,3 +1,4 @@
+PHASE_TERMINEE
 
 # Journal de la session de nuit
 
@@ -6,7 +7,7 @@ Branche `nuit`, partie de `puzzles`. Phase finale close le 26 décembre 2026 : b
 ## État
 
 <!-- suivi -->
-**26/12 17:40 UTC.** Phase finale terminée, aucun calcul en cours
+**26/12 18:05 UTC.** Phase finale terminée, aucun calcul en cours
 
 **Prochaine action** : aucune. Fusion et publication attendent une demande de l'utilisateur
 <!-- fin -->

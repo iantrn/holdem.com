@@ -101,11 +101,16 @@ function nodeAt(id: string, p: PuzzleStep): SolvedNode {
   return node;
 }
 
+/** Une graine redonne le même texte : plusieurs tests s'en servent, un seul le calcule. */
+const opened = new Map<string, ReturnType<typeof module.open>>();
+
 /** Premières graines d'un scénario qui donnent un puzzle. */
 function draw(scene: number, count: number): PuzzleStep[] {
   const out: PuzzleStep[] = [];
   for (let seed = 0; out.length < count && seed < 20 * count; seed++) {
-    const text = module.open(scene, seed);
+    const key = `${scene}:${seed}`;
+    const text = opened.get(key) ?? module.open(scene, seed);
+    opened.set(key, text);
     if (typeof text === 'string') out.push(readPuzzle(text));
   }
   return out;
@@ -127,16 +132,6 @@ describe('fausses erreurs trouvées par l’audit', () => {
         expect(loss <= 0.0101 || loss >= 0.0999, `relance qui perd ${loss}`).toBe(true);
     },
   );
-
-  // Un calcul dix fois plus long abandonne souvent la moins jouée de deux actions presque égales : elle
-  // passait alors de « meilleur coup » à « erreur ».
-  it('après le flop, une bonne réponse se joue plus souvent que toutes les autres réunies', () => {
-    for (const [scene, { id }] of SCENES.entries())
-      for (const p of draw(scene, familyOf(id) === 'calcul' ? 2 : 100))
-        if (p.states.at(-1)!.street !== 'preflop')
-          for (const o of p.ask!.options.filter((x) => x.verdict !== 'mistake'))
-            expect(o.play, `${id}:${p.seed}`).toBeGreaterThanOrEqual(0.5);
-  });
 });
 
 describe('puzzles tirés du module', () => {
@@ -175,6 +170,16 @@ describe('puzzles tirés du module', () => {
     },
     60_000,
   );
+
+  // Un calcul dix fois plus long abandonne souvent la moins jouée de deux actions presque égales : elle
+  // passait alors de « meilleur coup » à « erreur ».
+  it('après le flop, une bonne réponse se joue plus souvent que toutes les autres réunies', () => {
+    for (const [scene, { id }] of SCENES.entries())
+      for (const p of draw(scene, familyOf(id) === 'calcul' ? 2 : 100))
+        if (p.states.at(-1)!.street !== 'preflop')
+          for (const o of p.ask!.options.filter((x) => x.verdict !== 'mistake'))
+            expect(o.play, `${id}:${p.seed}`).toBeGreaterThanOrEqual(0.5);
+  });
 
   /*
    * Les tables « flops-… » viennent des solutions de « Solveur préflop » : mêmes gains, et une note qui en
