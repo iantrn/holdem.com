@@ -5,24 +5,23 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**26/12 02:27 UTC.** 21 scénarios sur 21 : au moins 10 000 puzzles chacun, 0 faute. Comparaison WebAssembly de toutes les graines en cours
+**26/12 02:28 UTC.** 21 scénarios sur 21 : au moins 10 000 puzzles chacun, 0 faute. Comparaison WebAssembly de toutes les graines en cours
 
 **Prochaine action** : suivre qualif6.sh (WebAssembly, puis cinq flops neufs), puis rapports
 <!-- fin -->
 
 ### Suite prévue
 
-1. Finir la nuit : audit de la version 4 sur des mains neuves (500 graines par scénario de turn et de rivière, dix fois plus d'itérations), puis cinq flops jamais contrôlés, puis 10 000 puzzles par scénario d'après flop.
-2. Ensuite seulement, la phase finale décrite dans [PROMPT_FINAL.md](PROMPT_FINAL.md), phases A à F.
+Phase finale de [PROMPT_FINAL.md](PROMPT_FINAL.md), dernière étape : finir les contrôles, puis les rapports et un clone propre.
 
-Reprendre, dans `solver/` :
+Reprendre dans `solver/`, puis à la racine. Les lots déjà faits ne sont pas refaits :
 
 ```bash
-cargo run --release --bin puzzles -- auditer --graines 500 --depuis 5000000 --fois 10
+cargo run --release --bin puzzles -- controler --lots
 ```
 
 ```bash
-cargo run --release --bin puzzles -- controler --graines 10000 --scenario cbet
+npx tsx scripts/compare-puzzles.ts --lots --fils 4
 ```
 
 ## Fait
@@ -50,3 +49,6 @@ cargo run --release --bin puzzles -- controler --graines 10000 --scenario cbet
 | 10 000 graines pour chacun des 20 scénarios, version 2 | 0 faute ; à refaire après le flop en version 4 | `puzzles controler` |
 | Natif contre WebAssembly, 20 scénarios, 100 graines, version 2 | Identiques | `npm run puzzles:compare` |
 | WebKit (ordinateur, iPad portrait et paysage, iPhone 15) et Firefox, version 2 | 128 tests sur 128 | `npm run e2e:navigateurs` |
+| Turn et rivière, version 6, 3 250 puzzles sur des graines neuves, dix fois plus d'itérations | 8 380 notes, aucune ne change | `puzzles auditer --graines 500 --depuis 7000000` |
+| 21 scénarios, version 6, par lots de 500 graines | 212 516 puzzles, au moins 10 000 par scénario, 0 faute | `puzzles controler --lots`, `puzzles bilan` |
+| Vérification finale : `verify`, Rust, délais, Firefox et WebKit | Au vert, après correction de deux tests qui dépendaient du hasard et de la barre des choix à 360 px | `npm run verify`, `npm run bench:puzzles`, `npm run e2e:navigateurs` |

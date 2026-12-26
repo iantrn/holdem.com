@@ -38,7 +38,7 @@
 | Export et import | Satisfait | « un export puis un import redonnent puzzles, cotes et séries » ; parcours, dans un second navigateur vide |
 | Hors ligne après une première visite | Satisfait | « les quatre modes se jouent sans réseau après une première visite », parcours aux quatre formats |
 | Clavier | Satisfait | « au clavier : … » |
-| Dès 360 px | Satisfait | « table pleine sur un téléphone étroit » : 36 mains, rien ne se recouvre, les cartes du joueur restent au-dessus des choix |
+| Dès 360 px | Satisfait | « table pleine sur un téléphone étroit » : 37 mains, rien ne se recouvre, les cartes du joueur restent au-dessus des choix, et son tapis aussi après le flop. « à 360 × 740, verdict, barres et bouton principal se voient sans défiler » : les 21 scénarios |
 | Résultat lisible sans la couleur | Satisfait | Le verdict s'écrit en toutes lettres : « classique : … » |
 
 ## Ce qui n'est pas satisfait
