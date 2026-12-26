@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const BUDGET_INITIAL_JS = 130_000;
-const BUDGET_TOTAL = 320_000;
+const BUDGET_TOTAL = 400_000;
 const BUDGET_SOLVER = 80_000;
 /** Module des puzzles, chargé à l'ouverture de leur écran : solveur, préflop et tables de flop. */
 const BUDGET_PUZZLES = 110_000;

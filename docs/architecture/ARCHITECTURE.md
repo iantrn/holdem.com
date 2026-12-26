@@ -71,7 +71,7 @@ Appareil cible : téléphone milieu de gamme, émulé par un ralentissement proc
 | Mesure | Budget |
 |---|---|
 | JavaScript initial (gzip) | 130 Ko |
-| Total JavaScript et CSS (gzip) | 320 Ko |
+| Total JavaScript et CSS (gzip) | 400 Ko |
 | Affichage du contenu principal, ×4 | 2,5 s |
 | Réponse à une interaction, ×4 | 200 ms |
 | Équité main contre main, exacte, préflop | 1,5 s |

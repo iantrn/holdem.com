@@ -72,3 +72,9 @@ Demande : [PROMPT_MAIN.md](PROMPT_MAIN.md). Captures avant et après, à 2, 6 et
 - **Sur un téléphone court (752 px de haut au plus), la table des puzzles remonte de 8 px.** Au doigt, les onglets sont plus hauts, et la barre des choix coupait la ligne. Rien d'autre ne change de place. Contrôlé par « table pleine sur un téléphone étroit ».
 - **De 7 à 9 joueurs, la ligne n'apparaît jamais** : l'application n'y montre mes cartes qu'avant le flop.
 - **Poids tenu sans relever le budget** : les cartes, la table et la grille rejoignent le fichier partagé. Total : 318,8 Ko.
+
+## Réalisation des propositions
+
+Demande : [PROMPT_FINAL.md](PROMPT_FINAL.md). Cahier des charges : [PROPOSITIONS.md](../plan/PROPOSITIONS.md).
+
+- **Budget total de JavaScript et de CSS relevé de 320 à 400 Ko**, sur demande explicite de l'utilisateur. C'est la seule limite touchée : le JavaScript initial reste à 130 Ko, les modules et les tables gardent les leurs, et tout nouvel écran se charge à la demande.

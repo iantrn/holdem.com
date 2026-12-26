@@ -1,16 +1,27 @@
-PHASE_TERMINEE
+# Journal
 
-# Journal de la session de nuit
-
-Branche `nuit`, partie de `puzzles`. Phase finale close le 26 décembre 2026 : bilan dans [RAPPORT.md](RAPPORT.md).
+Demande en cours : [PROMPT_FINAL.md](PROMPT_FINAL.md), réaliser les douze idées de [PROPOSITIONS.md](../plan/PROPOSITIONS.md). Branche `nuit`.
 
 ## État
 
 <!-- suivi -->
-**26/12 18:05 UTC.** Phase finale terminée, aucun calcul en cours
+**26/12 22:50 UTC.** Idée en cours : 3 (jouer en un geste)
 
-**Prochaine action** : aucune. Fusion dans `main` et publication le 26 décembre 2026, à la demande de l'utilisateur
+**Prochaine action** : écrire l'idée 3 dans `src/ui/screens/Play.tsx`
+
+**Reprise** : `git status`, `git log --oneline -5`, puis cette page
 <!-- fin -->
+
+## Idées
+
+Poids : JavaScript et CSS compressés, avant puis après. Départ : 318,8 Ko.
+
+| Idée | État | Preuve | Poids |
+|---|---|---|---|
+
+# Journal de la session de nuit, close
+
+Branche `nuit`, partie de `puzzles`. Phase finale close le 26 décembre 2026 : bilan dans [RAPPORT.md](RAPPORT.md).
 
 ## Fait
 
