@@ -1,6 +1,6 @@
 # Rapport de la session de nuit
 
-25 et 26 décembre 2026, branche `nuit`, ni fusionnée ni publiée. Mesures faites dans une machine cloud, Xeon 2,1 GHz à 4 cœurs, sans affichage. **Elles ne valent pas pour un iPad** : aucun iPad réel n'a servi, seulement WebKit 26.6 aux formats iPad Pro 11 (portrait et paysage) et iPhone 15.
+25 et 26 décembre 2026, branche `nuit`, fusionnée dans `main` et publiée le 26 décembre à la demande de l'utilisateur. Mesures faites dans une machine cloud, Xeon 2,1 GHz à 4 cœurs, sans affichage. **Elles ne valent pas pour un iPad** : aucun iPad réel n'a servi, seulement WebKit 26.6 aux formats iPad Pro 11 (portrait et paysage) et iPhone 15.
 
 ## État des objectifs
 
