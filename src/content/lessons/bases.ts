@@ -78,7 +78,7 @@ export const BASES: Course = {
       quiz: [
         {
           prompt:
-            'Le CO relance à 2,5 bb. Le bouton et la grosse blinde suivent, la petite blinde se couche. Combien contient le pot au flop ?',
+            'Le joueur assis juste avant le bouton relance à 2,5 bb. Le bouton et la grosse blinde suivent, la petite blinde se couche. Combien contient le pot au flop ?',
           choices: ['5,5 bb', '6 bb', '7,5 bb', '8 bb'],
           answer: 3,
           why: 'Trois joueurs ont engagé 2,5 bb, soit 7,5 bb. Les 0,5 bb de la petite blinde restent au pot : 8 bb.',
@@ -288,14 +288,14 @@ export const BASES: Course = {
       blocks: [
         {
           type: 'text',
-          text: 'Votre place par rapport au bouton fixe le moment où vous parlez. C’est une donnée aussi importante que vos cartes : une même main peut s’ouvrir depuis le bouton et se coucher depuis UTG.',
+          text: 'Votre place par rapport au bouton fixe le moment où vous parlez. C’est une donnée aussi importante que vos cartes : une même main peut s’ouvrir depuis le bouton et se coucher depuis la première place à parler.',
         },
         {
           type: 'table',
           head: ['Position', 'Joueurs après vous préflop', 'Mains ouvertes'],
           rows: [
             ['UTG, premier à parler', '5', '16 %'],
-            ['HJ', '4', '19 %'],
+            ['HJ, deux sièges avant le bouton', '4', '19 %'],
             ['CO, juste avant le bouton', '3', '28 %'],
             ['BTN, le bouton', '2', '44 %'],
             ['SB, petite blinde', '1', '40 %'],

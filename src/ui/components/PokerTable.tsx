@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Card } from '../../domain/cards.ts';
 import {
   positionOf,
@@ -12,6 +12,7 @@ import { bb, t } from '../i18n.ts';
 import { STREET_LABELS } from '../labels.ts';
 import { myHand } from '../my-hand.ts';
 import { Cards, PlayingCard } from './Card.tsx';
+import { Sigles } from './Sigle.tsx';
 
 interface Props {
   state: HandState;
@@ -125,7 +126,8 @@ export function PokerTable({ state, hero, names, positions, revealed = [], winne
                 )}
               </div>
             )}
-            <div className="place-plaque">
+            {/* Au doigt ou à la souris seulement : les mêmes sigles s'ouvrent au clavier dans les textes. */}
+            <div className="place-plaque" data-sigle={position}>
               <span className="place-nom">
                 <span className="place-position">{position}</span>
                 {name !== position && <span>{name}</span>}
@@ -219,7 +221,13 @@ export function ActionLog({
                 if (run.length > 1)
                   return (
                     <li key={i}>
-                      {t('{noms} se couchent', { noms: run.map((x) => nameOf(x.seat)).join(', ') })}
+                      {run.map((x, k) => (
+                        <Fragment key={k}>
+                          {k > 0 && ', '}
+                          <Sigles text={nameOf(x.seat)} />
+                        </Fragment>
+                      ))}{' '}
+                      {t('se couchent')}
                     </li>
                   );
               }
@@ -235,7 +243,7 @@ export function ActionLog({
                       {text}
                     </button>
                   ) : (
-                    text
+                    <Sigles text={text} />
                   )}
                 </li>
               );

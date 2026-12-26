@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LESSON_IDS } from '../../src/content/catalog.ts';
 import { LESSON_SCENE, SCENE_LESSON } from '../../src/content/concepts.ts';
-import { GLOSSARY } from '../../src/content/glossary.ts';
+import { GLOSSARY, termFor } from '../../src/content/glossary.ts';
 import { COURSES, LESSONS } from '../../src/content/lessons/index.ts';
 import { SCENARIOS } from '../../src/content/scenarios/index.ts';
 import { lessonSteps } from '../../src/content/steps.ts';
@@ -14,6 +14,8 @@ import { chartById } from '../../src/strategy/charts.ts';
 import { computeEquity } from '../../src/strategy/equity.ts';
 import { isRanked, SCENES } from '../../src/strategy/puzzle.ts';
 import { parseHolding, parseRange } from '../../src/strategy/ranges.ts';
+import { allSpots } from '../../src/training/bank.ts';
+import { GENERATED_KINDS, generateQuestion } from '../../src/training/generators.ts';
 
 const equity = (hero: string, villain: string, board: string) => {
   const cards = parseCards(board);
@@ -143,6 +145,68 @@ describe('passerelles entre leçons et puzzles', () => {
       'mental-et-jeu-responsable',
     ]);
     for (const scene of Object.values(LESSON_SCENE)) if (scene) expect(isRanked(scene)).toBe(true);
+  });
+});
+
+describe('sigles', () => {
+  const PLACES = ['UTG', 'UTG+1', 'MP', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB'];
+  /** Leçon qui explique chaque sigle. */
+  const TAUGHT: [marks: string[], lesson: (typeof LESSON_IDS)[number]][] = [
+    [['bb'], 'deroulement-d-une-main'],
+    [PLACES, 'positions'],
+    [['AKs', 'AKo'], 'choisir-ses-mains'],
+    [['3-bet', '4-bet'], 'sur-relancer'],
+    [['SPR'], 'rapport-tapis-pot'],
+    [['MDF'], 'attraper-un-bluff'],
+    [['ICM'], 'theorie-des-tournois'],
+  ];
+  const known = new Set(TAUGHT.flatMap(([marks]) => marks));
+  // Deux capitales ou plus, hors mains comme AK ou KQs.
+  const marksIn = (text: string) =>
+    [...text.matchAll(/(?<![\p{L}\d+])(\d-bet|bb|AK[so]|\p{Lu}{2,}(?:\+1)?)(?![\p{L}\d])/gu)]
+      .map((m) => m[1])
+      .filter((m) => !/^[AKQJT]{2}$/.test(m));
+
+  it('aucun n’apparaît avant la leçon qui l’explique', () => {
+    const seen: string[] = [];
+    LESSONS.forEach((lesson, i) => {
+      const texts = JSON.stringify([lesson.title, lesson.summary, lesson.blocks, lesson.quiz]);
+      for (const mark of marksIn(texts)) {
+        const taught = TAUGHT.find(([marks]) => marks.includes(mark));
+        expect(taught, `${mark} dans ${lesson.id}`).toBeDefined();
+        const at = LESSON_IDS.indexOf(taught![1]);
+        expect(at, `${mark} dans ${lesson.id}`).toBeLessThanOrEqual(i);
+        seen.push(mark);
+      }
+    });
+    expect(new Set(seen).size).toBeGreaterThan(8);
+  });
+
+  it('les premières questions nomment chaque place en toutes lettres', () => {
+    const first = [
+      ...allSpots(),
+      ...GENERATED_KINDS.flatMap((k) =>
+        Array.from({ length: 200 }, (_, i) => generateQuestion(k, `sigle-${i}`)),
+      ),
+    ].filter((q) => q.difficulty === 1);
+    expect(first.length).toBeGreaterThan(50);
+    for (const q of first) {
+      const texts = [q.title, q.prompt, q.explanation, ...q.assumptions].concat(
+        q.choices.flatMap((c) => [c.label, c.why]),
+        q.scenario?.villain?.why ?? [],
+      );
+      // « juste avant le bouton (CO) » et « la main assortie AKs » expliquent leur sigle.
+      for (const text of texts)
+        for (const mark of marksIn(
+          text.replace(/\((UTG|HJ|CO)\)|(assortie|dépareillée) AK[so]/g, ''),
+        ))
+          expect(mark, `${q.id} : ${text}`).toBe('bb');
+    }
+  });
+
+  it('chacun a sa définition au glossaire', () => {
+    for (const mark of [...known, 'EV', 'GTO'].filter((m) => !/^AK/.test(m)))
+      expect(termFor(mark), mark).toBeDefined();
   });
 });
 

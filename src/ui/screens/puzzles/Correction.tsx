@@ -10,6 +10,7 @@ import {
   type PuzzleStep,
 } from '../../../strategy/puzzle.ts';
 import { RangeGrid } from '../../components/RangeGrid.tsx';
+import { Sigles } from '../../components/Sigle.tsx';
 import { VerdictMark } from '../../components/Verdict.tsx';
 import { Volet } from '../../components/Volet.tsx';
 import { bb, firstSentence, num, pct, t } from '../../i18n.ts';
@@ -140,7 +141,9 @@ export function Correction(props: Props) {
               <tr>
                 <th scope="col">{t('Action')}</th>
                 <th scope="col">{t('Fréquence')}</th>
-                <th scope="col">{t('EV en bb')}</th>
+                <th scope="col">
+                  <Sigles text={t('EV en bb')} />
+                </th>
                 <th scope="col">{t('Perte')}</th>
               </tr>
             </thead>

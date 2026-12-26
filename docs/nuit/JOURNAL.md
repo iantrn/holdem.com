@@ -5,9 +5,9 @@ Demande en cours : [PROMPT_FINAL.md](PROMPT_FINAL.md), réaliser les douze idée
 ## État
 
 <!-- suivi -->
-**26/12 22:57 UTC.** Idée en cours : 6 (abréviations)
+**26/12 23:09 UTC.** Idée en cours : 7 (exercices dans l'écran)
 
-**Prochaine action** : places en toutes lettres dans les premières questions, définition au toucher, test
+**Prochaine action** : réponses fixées en bas sur téléphone, composeur et défis passés repliés, test à 360 × 740
 
 **Reprise** : `git status`, `git log --oneline -5`, puis cette page
 <!-- fin -->
@@ -23,6 +23,7 @@ Poids : JavaScript et CSS compressés, avant puis après. Départ : 318,8 Ko.
 | 5. Refaire ses erreurs de table | Abandonnée avec la 1 | N'admet que des notes sûres : voir la 1 | inchangé |
 | 2. Séance du jour | Livrée | Composition testée (`daily.test.ts`), séance entière à 360 × 740, reprise et bilan (`seance.spec.ts`, 30 passages de suite) ; après trois puzzles, accueil et Statistiques les comptent | 319,2 → 325,9 Ko |
 | 4. Passerelles leçon ↔ puzzle | Livrée, constat corrigé | Les 21 scénarios ont leur leçon, 19 leçons sur 25 ont leur puzzle (`content.test.ts`) ; aller et retour dans `puzzles.spec.ts` | 325,9 → 326,2 Ko |
+| 6. Abréviations expliquées | Livrée | Aucun sigle avant sa leçon ni dans les questions de niveau 1 (`content.test.ts`) ; définition au doigt et au clavier (`sigles.spec.ts`) ; 219 tests de bout en bout passent | 326,2 → 327,7 Ko |
 
 # Journal de la session de nuit, close
 

@@ -11,6 +11,7 @@ import { now } from '../../clock.ts';
 import { Icon } from '../../components/Icon.tsx';
 import { ErrorNote } from '../../components/Page.tsx';
 import { ActionLog, PokerTable } from '../../components/PokerTable.tsx';
+import { Sigles } from '../../components/Sigle.tsx';
 import { focusOnMount, useKeys } from '../../hooks.ts';
 import { bb, pct, t } from '../../i18n.ts';
 import { puzzleService } from '../../puzzles.ts';
@@ -219,7 +220,9 @@ export function Player(props: Props) {
         <dl className="donnees puzzle-situation">
           <div>
             <dt>{t('Votre position')}</dt>
-            <dd>{names[hero]}</dd>
+            <dd>
+              <Sigles text={names[hero]} />
+            </dd>
           </div>
           <div>
             <dt>{t('Pot')}</dt>

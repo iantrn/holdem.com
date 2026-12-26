@@ -131,7 +131,7 @@ export const GLOSSARY: Term[] = [
   {
     term: 'Équilibre',
     also: ['GTO', 'Nash'],
-    text: 'Ensemble de stratégies où aucun joueur ne gagne à changer la sienne seul. Ici, seul le jeu tapis ou fold en tête-à-tête est calculé à l’équilibre.',
+    text: 'Ensemble de stratégies où aucun joueur ne gagne à changer la sienne seul. Ici, les solveurs et les puzzles s’en approchent ; les chartes et les conseils à la table restent des règles simples.',
     lesson: 'jouer-un-tapis-court',
   },
   {
@@ -145,6 +145,11 @@ export const GLOSSARY: Term[] = [
     also: ['fold equity'],
     text: "Valeur que votre mise tire de la probabilité que l'adversaire se couche.",
     lesson: 'bluffer',
+  },
+  {
+    term: 'EV',
+    also: ['espérance de gain', 'expected value'],
+    text: 'Gain moyen d’une action si la même situation se répétait un grand nombre de fois, en bb. L’écart entre deux actions dit ce que coûte la moins bonne.',
   },
   {
     term: 'Flop',
@@ -181,6 +186,12 @@ export const GLOSSARY: Term[] = [
     lesson: 'classement-des-mains',
   },
   {
+    term: 'LJ',
+    also: ['lojack'],
+    text: 'Place trois sièges avant le bouton, aux tables de sept joueurs et plus.',
+    lesson: 'positions',
+  },
+  {
     term: 'MDF',
     also: ['fréquence minimale de défense'],
     text: 'Part de sa range qu’il faut continuer pour qu’un bluff adverse ne soit pas rentable d’office : pot divisé par pot plus mise.',
@@ -191,6 +202,12 @@ export const GLOSSARY: Term[] = [
     also: ['c-bet'],
     text: 'Mise au flop du joueur qui a relancé en dernier avant le flop.',
     lesson: 'mise-de-continuation',
+  },
+  {
+    term: 'MP',
+    also: ['middle position'],
+    text: 'Place quatre sièges avant le bouton, aux tables de huit et neuf joueurs.',
+    lesson: 'positions',
   },
   {
     term: 'Nuts',
@@ -268,8 +285,8 @@ export const GLOSSARY: Term[] = [
   },
   {
     term: 'Sur-relance',
-    also: ['3-bet'],
-    text: 'Relance d’une relance. Avant le flop, la grosse blinde compte comme première mise, d’où le nom de 3-bet.',
+    also: ['3-bet', '4-bet'],
+    text: 'Relance d’une relance. Avant le flop, la grosse blinde compte comme première mise, d’où le nom de 3-bet. La relance suivante est un 4-bet.',
     lesson: 'sur-relancer',
   },
   {
@@ -331,6 +348,11 @@ export const GLOSSARY: Term[] = [
     lesson: 'positions',
   },
   {
+    term: 'UTG+1',
+    text: 'Deuxième joueur à parler avant le flop, aux tables de neuf.',
+    lesson: 'positions',
+  },
+  {
     term: 'Valeur',
     also: ['value bet'],
     text: 'Miser pour la valeur : miser en espérant être payé par des mains moins bonnes.',
@@ -343,3 +365,7 @@ export const GLOSSARY: Term[] = [
     lesson: 'defendre-sa-blinde',
   },
 ];
+
+/** Entrée qui explique un sigle, sous son nom ou parmi ses autres noms. */
+export const termFor = (sigle: string): Term | undefined =>
+  GLOSSARY.find((g) => g.term === sigle || g.also?.includes(sigle));

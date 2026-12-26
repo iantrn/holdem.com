@@ -9,6 +9,7 @@ import { BASIS_LABELS, CONCEPT_LABELS } from '../labels.ts';
 import { href } from '../router.ts';
 import { Cards } from './Card.tsx';
 import { ActionLog, PokerTable } from './PokerTable.tsx';
+import { Sigles } from './Sigle.tsx';
 import { VerdictMark } from './Verdict.tsx';
 
 interface Props {
@@ -99,20 +100,26 @@ export function QuestionView({ question, onAnswer, after, takeFocus }: Props) {
       )}
 
       <div className="question-reponse">
-        <p className="question-enonce">{question.prompt}</p>
+        <p className="question-enonce">
+          <Sigles text={question.prompt} />
+        </p>
         {(question.facts.length > 0 || spot) && (
           <dl className="donnees">
             {question.facts.map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>
-                <dd>{value}</dd>
+                <dd>
+                  <Sigles text={value} />
+                </dd>
               </div>
             ))}
             {spot && (
               <>
                 <div>
                   <dt>{t('Votre position')}</dt>
-                  <dd>{spot.position}</dd>
+                  <dd>
+                    <Sigles text={spot.position} />
+                  </dd>
                 </div>
                 <div>
                   <dt>{t('Pot')}</dt>
@@ -156,7 +163,11 @@ export function QuestionView({ question, onAnswer, after, takeFocus }: Props) {
                   </span>
                 )}
               </button>
-              {chosen && <p>{c.why}</p>}
+              {chosen && (
+                <p>
+                  <Sigles text={c.why} />
+                </p>
+              )}
             </li>
           ))}
         </ol>
@@ -170,7 +181,9 @@ export function QuestionView({ question, onAnswer, after, takeFocus }: Props) {
             <h3 id="correction-titre" ref={verdictRef} tabIndex={-1}>
               {TITLES[chosen.verdict]}
             </h3>
-            <p>{question.explanation}</p>
+            <p>
+              <Sigles text={question.explanation} />
+            </p>
             {spot?.requiredEquity != null && (
               <EquityCheck spot={spot} required={spot.requiredEquity} />
             )}
@@ -257,7 +270,7 @@ function EquityCheck({
           <dd>
             <code>{villain.range}</code>
             <br />
-            {villain.why}
+            <Sigles text={villain.why} />
           </dd>
         </div>
       )}

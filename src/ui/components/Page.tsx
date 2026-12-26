@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { t, nbsp } from '../i18n.ts';
 import { href } from '../router.ts';
 import { Icon } from './Icon.tsx';
+import { Sigles } from './Sigle.tsx';
 
 let firstPage = true;
 
@@ -103,13 +104,15 @@ export function Loading() {
   );
 }
 
-/** Texte de contenu : `**gras**` seulement. */
-export function Rich({ text }: { text: string }) {
+/** Texte de contenu : `**gras**`, et sigles expliqués au toucher sauf dans un bouton (`plain`). */
+export function Rich({ text, plain }: { text: string; plain?: boolean }) {
   return (
     <>
       {nbsp(text)
         .split(/\*\*(.+?)\*\*/g)
-        .map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
+        .map((part, i) =>
+          i % 2 ? <strong key={i}>{part}</strong> : plain ? part : <Sigles key={i} text={part} />,
+        )}
     </>
   );
 }

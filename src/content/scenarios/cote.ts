@@ -47,7 +47,7 @@ export const COTE = [
       seat: 5,
       range:
         'AA, KK, QQ:0.5, JJ, TT, 99, 66, AKs, AKo, AQs, AQo, KQs, KQo, QJs, QTs, Q9s, QJo, QTo, A9s, T9s, KJs, KTs, JTs, AJs, A5s, A4s',
-      why: 'Petite mise de continuation du CO : dames, paires servies, brelans, mais aussi des hauteurs as ou roi.',
+      why: 'Petite mise de continuation du joueur placé juste avant le bouton : dames, paires servies, brelans, mais aussi des hauteurs as ou roi.',
     },
     objective: 'Compter vos cartes utiles, puis comparer avec le prix.',
     options: [
@@ -64,11 +64,11 @@ export const COTE = [
       [
         'r7',
         'ok',
-        'Relancer en semi-bluff se défend : le CO mise ici avec beaucoup de hauteurs qui se coucheront. Vous risquez en revanche une sur-relance qui vous chasserait de votre tirage.',
+        'Relancer en semi-bluff se défend : votre adversaire mise ici avec beaucoup de hauteurs qui se coucheront. Vous risquez en revanche une sur-relance qui vous chasserait de votre tirage.',
       ],
     ],
     explanation:
-      'Le pot fait 6,5 bb, le CO mise 2,2 bb. Vous payez 2,2 bb pour un pot final de 10,9 bb : il faut 20 % d’équité. Avec huit cartes utiles et deux cartes à venir, vous avez environ 34 % contre la range supposée. Une autre range changerait ce chiffre, mais la marge est large.',
+      'Le pot fait 6,5 bb, votre adversaire mise 2,2 bb. Vous payez 2,2 bb pour un pot final de 10,9 bb : il faut 20 % d’équité. Avec huit cartes utiles et deux cartes à venir, vous avez environ 34 % contre la range supposée. Une autre range changerait ce chiffre, mais la marge est large.',
     lessons: ['outs-et-tirages', 'cote-du-pot'],
   }),
   spot({

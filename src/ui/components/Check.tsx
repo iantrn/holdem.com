@@ -60,7 +60,7 @@ export function Check({
               }}
             >
               <span>
-                <Rich text={c} />
+                <Rich text={c} plain />
               </span>
               {done && i === question.answer && (
                 <span className="choix-verdict">

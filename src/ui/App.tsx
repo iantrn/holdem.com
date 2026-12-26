@@ -18,6 +18,7 @@ import { getSettings } from '../storage/repo.ts';
 import { Pip } from './components/Card.tsx';
 import { Icon } from './components/Icon.tsx';
 import { ErrorNote, Loading, Page } from './components/Page.tsx';
+import { Definition } from './components/Sigle.tsx';
 import { useData } from './hooks.ts';
 import { t } from './i18n.ts';
 import { href, parseHash, useHash, type Location } from './router.ts';
@@ -215,6 +216,7 @@ export function App() {
           </Suspense>
         </Boundary>
       </main>
+      <Definition />
       <nav className="nav-basse" aria-label={t('Rubriques principales')}>
         {AREAS.filter((a) => MOBILE.includes(a.path)).map(link)}
         <a

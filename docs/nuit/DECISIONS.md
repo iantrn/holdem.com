@@ -120,3 +120,12 @@ Méthode : 1 607 mains à six simulées entre bots (`playHand`, graines `mesure0
 - **Constat corrigé** : la correction citait déjà une leçon, repliée dans « Pourquoi » et choisie par thème. Restait vrai : aucun lien visible après une erreur, une leçon parfois à côté (la pression des places payées menait aux tapis courts), et aucun lien de leçon à puzzle.
 - **Une leçon par scénario** (`SCENE_LESSON`) au lieu d'une par thème. Après une erreur, le lien est dans la phrase d'explication : le résultat garde sa structure à un seul bouton.
 - **Six leçons sans puzzle** : le déroulement d'une main, le classement, les actions, le rapport tapis-pot, l'adaptation aux profils et le mental. Aucun scénario ne les travaille ; un lien forcé enverrait un débutant devant une question sans rapport.
+
+### Idée 6, abréviations expliquées
+
+- **Constat confirmé** : « CO » dans le premier quiz, avant la leçon sur les positions. « UTG » s'y trouvait aussi avant d'être expliqué.
+- **Premières questions** : celles de niveau 1, écrites ou tirées. Les places y sont en toutes lettres, avec le sigle entre parenthèses pour l'apprendre. Les questions tirées suivent la même tournure à tous les niveaux : un seul texte à maintenir.
+- **Sur la table**, les plaques gardent leur sigle, faute de place, mais le toucher ouvre la définition.
+- **« bb » n'est pas touchable** : il est partout, et la première leçon l'explique dès son deuxième paragraphe.
+- **Un seul sigle touchable par texte** : au clavier, dix arrêts par paragraphe rendraient la lecture pénible.
+- **Glossaire** : EV, LJ, MP, UTG+1 et 4-bet ajoutés. La définition d'« Équilibre » était périmée depuis l'arrivée des solveurs ; elle est corrigée.

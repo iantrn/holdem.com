@@ -32,7 +32,7 @@ export const PREFLOP_SPOTS = [
       ],
     ],
     explanation:
-      'Le pot ne contient que 1,5 bb de blindes. Pour le gagner tout de suite, il faudrait faire coucher cinq joueurs. La charte ouvre environ 16 % des mains depuis UTG, et parmi les rois dépareillés seulement KJo et mieux. K7o en est loin : se coucher ne coûte rien et évite des pots difficiles.',
+      'Le pot ne contient que 1,5 bb de blindes. Pour le gagner tout de suite, il faudrait faire coucher cinq joueurs. La charte ouvre environ 16 % des mains depuis la première place, et parmi les rois dépareillés seulement KJo et mieux. K7o en est loin : se coucher ne coûte rien et évite des pots difficiles.',
     lessons: ['choisir-ses-mains', 'positions'],
   }),
   spot({

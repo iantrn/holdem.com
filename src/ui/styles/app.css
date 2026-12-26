@@ -378,6 +378,36 @@ label > :is(input, select, textarea) {
   border-radius: var(--r-controle);
   background: var(--creux);
 }
+/* Sigle qui s'explique au toucher, et sa définition. */
+.sigle {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline dotted var(--trait-fort);
+  text-underline-offset: 0.2em;
+  cursor: help;
+}
+[data-sigle] {
+  cursor: help;
+}
+.definition {
+  position: absolute;
+  inset: auto;
+  width: 20rem;
+  max-width: calc(100vw - 2rem);
+  margin: var(--e2) 0;
+  padding: var(--e3) var(--e4);
+  border: 1px solid var(--trait);
+  border-radius: var(--r-panneau);
+  background: var(--creux);
+  color: var(--encre);
+}
+.definition[data-dessus] {
+  transform: translateY(calc(-100% - var(--e4)));
+}
+.definition > p + p {
+  margin-top: var(--e2);
+}
 .note-erreur {
   background: var(--rouge-pale);
   color: var(--encre);

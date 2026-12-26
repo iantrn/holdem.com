@@ -259,6 +259,13 @@ function bestHand(rng: Rng): Draft {
   }
 }
 
+/** « la main assortie AKs » : le suffixe s ou o ne s'apprend qu'avec les ranges. */
+function namedHand(cell: number): string {
+  const { high, low, suited } = cellInfo(cell);
+  const kind = high === low ? 'la paire' : suited ? 'la main assortie' : 'la main dépareillée';
+  return `${kind} ${cellName(cell)}`;
+}
+
 function combos(rng: Rng): Draft {
   for (;;) {
     const cell = rng.int(CELLS);
@@ -274,7 +281,7 @@ function combos(rng: Rng): Draft {
     const n = countCombos(range, seen);
     if (!n) continue;
     const full = cellCombos(cell);
-    const kind = high === low ? 'la paire' : suited ? 'la main assortie' : 'la main dépareillée';
+    const named = namedHand(cell);
     const removed = (r: number) => seen.filter((c) => c >> 2 === r).length;
     const working =
       high === low
@@ -285,7 +292,7 @@ function combos(rng: Rng): Draft {
       difficulty: blocked === 0 ? 1 : high === low ? 2 : suited ? 3 : 4,
       concepts: ['bluff-catch'],
       title: 'Compter les combinaisons',
-      prompt: `Vous voyez vos cartes${board.length ? ' et le tableau' : ''}. Combien de combinaisons de ${cellName(cell)} votre adversaire peut-il encore avoir ?`,
+      prompt: `Vous voyez vos cartes${board.length ? ' et le tableau' : ''}. Combien de combinaisons de ${named} votre adversaire peut-il encore avoir ?`,
       hole: cardsToString(hole),
       board: cardsToString(board),
       street: board.length === 0 ? 'preflop' : board.length === 3 ? 'flop' : 'turn',
@@ -300,7 +307,7 @@ function combos(rng: Rng): Draft {
               ? 'C’est le compte sans retirer les cartes visibles.'
               : 'Comptez les cartes restantes de chaque rang, puis les paires possibles.',
       ),
-      explanation: `Sans carte visible, ${kind} ${cellName(cell)} compte ${full} combinaisons. ${working}`,
+      explanation: `Sans carte visible, ${named} compte ${full} combinaisons. ${working}`,
       lessons: ['compter-les-combos'],
       basis: 'exact',
     };
@@ -345,6 +352,16 @@ function interestingCell(
   }
 }
 
+/** Chaque place en toutes lettres : « votre place : … », puis comme sujet d'une phrase. */
+const PLACES: Record<Position, [place: string, who: string]> = {
+  UTG: ['première à parler (UTG)', 'Le premier à parler (UTG)'],
+  HJ: ['deux sièges avant le bouton (HJ)', 'Le joueur assis deux sièges avant le bouton (HJ)'],
+  CO: ['juste avant le bouton (CO)', 'Le joueur assis juste avant le bouton (CO)'],
+  BTN: ['le bouton', 'Le bouton'],
+  SB: ['la petite blinde', 'La petite blinde'],
+  BB: ['la grosse blinde', 'La grosse blinde'],
+};
+
 function preflopChart(rng: Rng): Draft {
   const seats = 6;
   const order = [3, 4, 5, 0, 1, 2];
@@ -365,16 +382,20 @@ function preflopChart(rng: Rng): Draft {
     fold: 'Se coucher',
   };
   const moves: Move[] = opener ? ['fold', 'call', 'raise'] : ['fold', 'raise'];
-  const name = cellName(cell);
-  const phrase = { raise: chart.raiseLabel.toLowerCase(), call: 'suivre', fold: 'se coucher' };
+  const name = namedHand(cell);
+  const advice = {
+    raise: opener ? 'de sur-relancer' : 'd’ouvrir',
+    call: 'de suivre',
+    fold: 'de se coucher',
+  }[move];
   return {
     ...base,
     difficulty: edge ? (opener ? 4 : 3) : opener ? 2 : 1,
     concepts: [opener ? (position === 'BB' ? 'defense-blindes' : 'sur-relance') : 'ouverture'],
     title: opener ? 'Face à une ouverture' : 'Ouvrir ou se coucher',
     prompt: opener
-      ? `Vous êtes ${position}. ${opener} ouvre à ${fr(size)} bb, les autres se couchent. Que faites-vous avec ${name} ?`
-      : `Vous êtes ${position} et tout le monde s’est couché avant vous. Que faites-vous avec ${name} ?`,
+      ? `Votre place : ${PLACES[position][0]}. ${PLACES[opener][1]} ouvre à ${fr(size)} bb, les autres se couchent. Que faites-vous avec ${name} ?`
+      : `Votre place : ${PLACES[position][0]}. ${position === 'UTG' ? 'Personne n’a encore parlé' : 'Tout le monde s’est couché avant vous'}. Que faites-vous avec ${name} ?`,
     hole: cardsToString(dealCell(cell, rng)),
     facts: [
       ['Position', position],
@@ -391,10 +412,11 @@ function preflopChart(rng: Rng): Draft {
             ? 'C’est l’action de la charte.'
             : verdict === 'ok'
               ? 'La charte préfère une autre action, mais cette main est à la frontière : l’écart est faible.'
-              : `Loin de la frontière : la charte recommande de ${phrase[move]}.`,
+              : `Loin de la frontière : la charte recommande ${advice}.`,
       };
     }),
-    explanation: `${chart.title} : la charte recommande de ${phrase[move]} avec ${name}. ${chart.note}`,
+    // Le titre d'une charte nomme les places par leur sigle ; à l'ouverture, l'énoncé a déjà dit laquelle.
+    explanation: `${opener ? `${chart.title} : la` : 'La'} charte recommande ${advice} avec cette main. ${chart.note}`,
     assumptions: [
       CHART_ASSUMPTIONS,
       'Charte heuristique écrite pour ce projet, pas une sortie de solveur.',
