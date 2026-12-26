@@ -48,7 +48,7 @@ Mesures du 24 décembre 2026, après T4, 95e centile, Xeon 2,1 GHz à 4 cœurs, 
 | Mesure | Résultat | Budget |
 |---|---|---|
 | JavaScript initial (gzip), 25 décembre | 86,2 Ko | 130 Ko |
-| Total JavaScript et CSS (gzip), 25 décembre | 318,6 Ko | 320 Ko |
+| Total JavaScript et CSS (gzip), 25 décembre | 318,5 Ko | 320 Ko |
 | Module du solveur (gzip), 25 décembre | 77,4 Ko | 80 Ko |
 | Module des puzzles (gzip), 25 décembre | 106,5 Ko | 110 Ko |
 | Première visite, sans les tables, 25 décembre | 2,1 Mo | 10 Mo |
@@ -79,7 +79,7 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Le sens des erreurs dépend des exercices choisis, et ne compte pas les décisions prises à la table.
 - Conseils, revues et bots sont heuristiques. Sont résolus : le tapis ou fold en tête-à-tête, jusqu'à 12 bb, et ce que montrent « Solveur » et « Solveur préflop ».
 - Solveur de table : au-delà de deux joueurs, approximation ou heuristique, jamais un équilibre certifié. Cinq situations de flop résolues d'avance ; ailleurs, calcul en direct avec 5 % d'écart médian. Le reste est dans `docs/solver/RAPPORT-FINAL.md`.
-- Le module du solveur pèse 77,4 Ko pour 80 permis, et l'ensemble du JavaScript et du CSS 318,6 Ko pour 320 : le prochain ajout devra d'abord alléger.
+- Le module du solveur pèse 77,4 Ko pour 80 permis, et l'ensemble du JavaScript et du CSS 318,5 Ko pour 320 : le prochain ajout devra d'abord alléger.
 - Puzzles : aucun flop ni turn à trois joueurs, rien après le flop à quatre et plus (`docs/puzzles/CONFORMITE.md`). Après le flop, les décisions où deux actions se valent ne sont pas posées. Revoir un puzzle de turn demande jusqu'à cinq secondes.
 - Mains contre le solveur : après le flop, les notes sont indicatives et n'entrent pas dans les points faibles.
 - Écrans « Solveur » et « Solveur préflop » : deux joueurs, pas de pot à trois. La solution vaut pour les ranges et les tailles saisies.
