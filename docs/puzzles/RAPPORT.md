@@ -56,32 +56,38 @@ Quand la réserve de turns et de rivières se vide, un puzzle de flop prend la p
 
 ## Scénarios
 
-Les 20 scénarios sont actifs. 10 000 graines chacun, en natif, sur les tables à 50 flops : cartes, pot, tapis et tailles légaux, somme des fréquences, notes conformes aux règles. **Aucune faute.** Un puzzle sur dix est joué jusqu'au bout.
+Les 21 scénarios sont actifs, dont un hors classement, la rivière à trois joueurs. Au moins 10 000 puzzles pour chacun, fabriqués en natif avec la version 6 sur les tables à 50 flops : cartes, pot, tapis et tailles légaux, somme des fréquences, notes conformes aux règles. **Aucune faute.** Un puzzle sur dix est joué jusqu'au bout.
 
-| Scénario | Rue | Puzzles posés | Tirages écartés | Cause principale |
-|---|---|---|---|---|
-| Ouvrir ou se coucher | Préflop | 10 000 | 0,00 % | aucune |
-| Défendre une blinde | Préflop | 10 000 | 0,00 % | aucune |
-| Sur-relancer | Préflop | 10 000 | 0,00 % | aucune |
-| Squeeze | Préflop | 10 000 | 0,00 % | aucune |
-| Face à une sur-relance | Préflop | 10 000 | 0,00 % | aucune |
-| Face à un 4-bet | Préflop | 10 000 | 0,00 % | aucune |
-| Jouer un tapis court | Préflop | 10 000 | 0,00 % | aucune |
-| Pression des places payées | Préflop | 10 000 | 0,00 % | aucune |
-| Continuer au flop | Flop | 10 000 | 49,50 % | aucune erreur ne coûte assez |
-| Défendre au flop | Flop | 10 000 | 1,33 % | ligne trop rare |
-| Relancer après avoir dit parole | Flop | 10 000 | 15,35 % | aucune erreur ne coûte assez |
-| Face à une relance au flop | Flop | 10 000 | 33,78 % | ligne trop rare |
-| Miser encore à la turn | Turn | 10 000 | 5,24 % | ligne trop rare |
-| Tenir face à une deuxième mise | Turn | 9 999 | 7,35 % | ligne trop rare |
-| Semi-bluff | Turn | 8 672 | 55,65 % | aucune erreur ne coûte assez |
-| Prendre l’initiative à la turn | Turn | 9 997 | 35,82 % | ligne trop rare |
-| Miser pour être payé | Rivière | 9 468 | 44,01 % | aucune erreur ne coûte assez |
-| Bluffer à la rivière | Rivière | 9 632 | 39,75 % | aucune erreur ne coûte assez |
-| Attraper un bluff | Rivière | 9 776 | 35,44 % | ligne trop rare |
-| Choisir la taille | Rivière | 9 155 | 49,43 % | ligne trop rare |
+| Scénario | Rue | Graines | Puzzles | Tirages écartés | Loin de l'équilibre | Trop plate | Ligne improbable | Hors range | Doublons | Fautes | Calcul |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Ouvrir ou se coucher | Préflop | 10 000 | 10 000 | 0,0 % | 0 | 0 | 0 | 0 | 3 106 | 0 | < 1 min |
+| Défendre une blinde | Préflop | 10 000 | 10 000 | 0,0 % | 0 | 0 | 0 | 0 | 2 394 | 0 | < 1 min |
+| Répondre à une ouverture | Préflop | 10 000 | 10 000 | 0,0 % | 0 | 0 | 0 | 0 | 4 520 | 0 | < 1 min |
+| Squeeze | Préflop | 10 000 | 10 000 | 0,0 % | 0 | 0 | 0 | 0 | 2 562 | 0 | < 1 min |
+| Face à une sur-relance | Préflop | 10 000 | 10 000 | 0,0 % | 0 | 0 | 0 | 0 | 3 344 | 0 | < 1 min |
+| Face à un 4-bet | Préflop | 10 000 | 10 000 | 0,0 % | 0 | 0 | 0 | 0 | 5 908 | 0 | < 1 min |
+| Jouer un tapis court | Préflop | 10 000 | 10 000 | 0,0 % | 0 | 0 | 0 | 0 | 2 054 | 0 | < 1 min |
+| Pression des places payées | Préflop | 10 000 | 10 000 | 0,0 % | 0 | 0 | 0 | 0 | 4 353 | 0 | < 1 min |
+| Continuer au flop | Flop | 11 000 | 10 121 | 90,0 % | 415 | 90 540 | 0 | 0 | 8 529 | 0 | 4 min |
+| Défendre au flop | Flop | 10 000 | 10 000 | 18,4 % | 65 | 1 109 | 1 086 | 0 | 2 129 | 0 | 2 min |
+| Relancer après avoir dit parole | Flop | 10 000 | 10 000 | 52,5 % | 120 | 8 638 | 2 274 | 0 | 3 905 | 0 | 2 min |
+| Face à une relance au flop | Flop | 10 000 | 10 000 | 42,8 % | 103 | 1 672 | 5 699 | 0 | 2 214 | 0 | 1 min |
+| Miser encore à la turn | Turn | 10 500 | 10 495 | 16,4 % | 64 | 688 | 1 312 | 0 | 40 | 0 | 43 min |
+| Tenir face à une deuxième mise | Turn | 10 500 | 10 498 | 16,1 % | 63 | 196 | 1 758 | 0 | 29 | 0 | 43 min |
+| Semi-bluff | Turn | 15 500 | 10 242 | 76,9 % | 199 | 21 461 | 10 440 | 1 949 | 252 | 0 | 192 min |
+| Prendre l’initiative à la turn | Turn | 10 500 | 10 390 | 69,7 % | 196 | 2 834 | 20 878 | 0 | 235 | 0 | 230 min |
+| Miser pour être payé | Rivière | 17 000 | 10 246 | 79,8 % | 208 | 25 424 | 14 823 | 89 | 1 | 0 | 218 min |
+| Bluffer à la rivière | Rivière | 15 000 | 10 243 | 75,7 % | 187 | 19 260 | 12 338 | 189 | 2 | 0 | 180 min |
+| Attraper un bluff | Rivière | 11 000 | 10 025 | 57,5 % | 113 | 1 126 | 12 352 | 0 | 2 | 0 | 98 min |
+| Choisir la taille | Rivière | 15 000 | 10 256 | 75,6 % | 189 | 11 821 | 13 523 | 6 232 | 3 | 0 | 212 min |
+| Rivière à trois joueurs | Rivière | 10 000 | 10 000 | 0,0 % | 0 | 0 | 0 | 0 | 283 | 0 | < 1 min |
 
-Avant le flop, le tri se fait à la fabrication des tables, d'où 0 % : 40 % des mains y sont gardées. Une graine essaie jusqu'à 24 tirages ; quand tous sont écartés, l'application passe à la suivante.
+- **Tirages écartés** : une graine essaie jusqu'à 24 tirages. Quand tous sont écartés, elle ne donne rien et l'application passe à la suivante.
+- **Loin de l'équilibre** : le calcul finit à plus de 0,5 % du pot de l'équilibre. **Trop plate** : pour aucune main, se tromper ne coûte assez, ou la bonne réponse n'est pas assez nette. **Ligne improbable** : un geste trop rare y mène. **Hors range** : aucune main du bon genre n'arrive là, par exemple aucun tirage pour un semi-bluff. Aucune table n'a manqué.
+- **Doublons** : graines qui redonnent un puzzle déjà vu. Avant la turn, les puzzles viennent de tables, donc leur nombre est limité. « Continuer au flop » est le plus pauvre : environ 1 600 questions différentes sur 10 121, car la version 6 y écarte neuf tirages sur dix.
+- **Calcul** : temps d'un cœur, en natif, estimé par le lot médian de 500 graines.
+
+Avant le flop, le tri se fait à la fabrication des tables, d'où 0 % : 40 % des mains y sont gardées.
 
 ## Scénarios masqués
 

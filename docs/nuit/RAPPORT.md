@@ -63,7 +63,7 @@ Le chemin jusque-là, même contrôle à chaque version : 9 puzzles instables su
 
 ## Scénarios
 
-Un scénario ajouté, la rivière à trois joueurs, hors classement. Aucun retiré : les règles plus sévères écartent les mains douteuses une par une, et aucun scénario ne garde de taux qui justifie de le sortir. Chacun des 20 a donné au moins 10 000 puzzles, sans aucune faute de cartes, de pot, de tapis, de tailles ou de note. Taux de rejet : [rapport des puzzles](../puzzles/RAPPORT.md#scénarios).
+Un scénario ajouté, la rivière à trois joueurs, hors classement. Aucun retiré : les règles plus sévères écartent les mains douteuses une par une, et aucun scénario ne garde de taux qui justifie de le sortir. Chacun des 21 a donné au moins 10 000 puzzles en version 6, sans aucune faute de cartes, de pot, de tapis, de tailles ou de note. Taux de rejet : [rapport des puzzles](../puzzles/RAPPORT.md#scénarios).
 
 Restent masqués : le flop et la turn à trois joueurs, tout ce qui suit le flop à quatre et plus ([pourquoi](../puzzles/CONFORMITE.md#ce-qui-nest-pas-satisfait)), la bataille de blindes après le flop, le tête-à-tête à 100 bb avant le flop.
 
