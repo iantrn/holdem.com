@@ -39,7 +39,7 @@
 | `npm run solver:compare`, natif contre WebAssembly | PASS |
 | `npm run e2e:navigateurs`, Firefox et WebKit | PASS, voir `docs/puzzles/RAPPORT.md` |
 | `npm run bench:table`, quatre configurations | PASS, voir `docs/solver/BASELINE.md` |
-| `npm run puzzles:compare`, natif contre WebAssembly | PASS |
+| `npm run puzzles:compare -- --lots`, natif contre WebAssembly, 236 000 graines | PASS |
 | `npm run bench:puzzles`, trois navigateurs | PASS, voir `docs/solver/BASELINE.md` |
 | `npx tsx scripts/parcours-puzzles.ts`, site construit, quatre formats | PASS |
 | `npm run bench` | PASS, voir ci-dessous |

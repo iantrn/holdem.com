@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**26/12 15:39 UTC.** Qualification version 6 en cours : audit 10 fois, 8 scénarios sur 8 ; lots de 500 graines, 472 en natif, 465 en WebAssembly
+**26/12 16:00 UTC.** WebAssembly contre natif fini : 236 000 graines, aucune différence ; cinq flops neufs en calcul
 
-**Prochaine action** : suivre qualif6.sh, puis D1 final et rapports
+**Prochaine action** : attendre flops-finis, puis rapports, clone propre et verify
 <!-- fin -->
 
 ### Suite prévue
@@ -16,17 +16,11 @@ L'écran de résultat et la main en clair sur la table ([PROMPT_MAIN.md](PROMPT_
 
 | Vérification | Fait | Reste |
 |---|---|---|
-| WebAssembly contre natif, 472 lots de 500 graines | 385 lots, 0 graine différente | **Incomplet** : 87 lots |
+| WebAssembly contre natif, 472 lots de 500 graines | 472 lots, 236 000 graines, aucune différence | Rien |
 | Cinq flops neufs, dix fois plus d'itérations | Rien | **Incomplet** : tout |
 | Rapports définitifs, clone propre | Rien | Tout |
 
-Reprise à la racine ; les lots déjà comparés ne sont pas refaits :
-
-```bash
-npx tsx scripts/compare-puzzles.ts --lots --fils 4
-```
-
-Puis, dans `solver/`, les cinq flops :
+Reprise dans `solver/`, les cinq flops :
 
 ```bash
 cargo run --release --bin puzzles -- auditer --flops 1 --rang 45 --fils 4 --suffixe long
@@ -59,6 +53,7 @@ cargo run --release --bin puzzles -- auditer --flops 1 --rang 45 --fils 4 --suff
 | WebKit (ordinateur, iPad portrait et paysage, iPhone 15) et Firefox, version 2 | 128 tests sur 128 | `npm run e2e:navigateurs` |
 | Turn et rivière, version 6, 3 250 puzzles sur des graines neuves, dix fois plus d'itérations | 8 380 notes, aucune ne change | `puzzles auditer --graines 500 --depuis 7000000` |
 | 21 scénarios, version 6, par lots de 500 graines | 212 516 puzzles, au moins 10 000 par scénario, 0 faute | `puzzles controler --lots`, `puzzles bilan` |
+| Natif contre WebAssembly, les mêmes 236 000 graines une par une, version 6 | Aucune différence | `npm run puzzles:compare -- --lots --fils 4` |
 | Vérification finale : `verify`, Rust, délais, Firefox et WebKit | Au vert, après correction de deux tests qui dépendaient du hasard et de la barre des choix à 360 px | `npm run verify`, `npm run bench:puzzles`, `npm run e2e:navigateurs` |
 | Comparaison par lots : un verdict d'une version antérieure comptait comme fait | 12 lots de la version 6 étaient sautés ; la reprise compare maintenant les versions, et ces lots sont refaits | `npx tsx scripts/compare-puzzles.ts --lots --fils 4` |
 | Écran de résultat, deuxième passe : un seul bouton, fin du coup et cotes dans « Détails », menu complet en fin de main | 145 tests concernés sur 145, six captures ouvertes | `npx playwright test puzzles duel jouer ipad faiblesses accessibilite --trace off` |

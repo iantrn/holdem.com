@@ -109,6 +109,7 @@ Avant le flop, le tri se fait à la fabrication des tables, d'où 0 % : 40 % des
 | Turn et rivière résolues de nouveau, dix fois plus d'itérations, 3 250 puzzles sur des graines jamais vues | **Aucune des 8 380 notes ne change.** Le montant d'une perte affichée, lui, bouge : 0 à 0,2 % du pot en médiane, 3 à 5 % au 99e centile, 12 % au pire, sur des actions qui restent des erreurs |
 | 20 flops déjà résolus en 1 000 itérations, relus avec les règles actuelles, 2 474 mains posables | Aucune note ne change |
 _Contrôle en cours._
+| Natif contre WebAssembly, les 236 000 graines de la qualification une par une | **Aucune différence** : même texte, cartes, actions, fréquences, EV et notes, ou même refus. Une graine sur dix est jouée jusqu'au bout |
 | Ouvertures à 100 bb contre les chartes du dépôt, 145 mains | Aucun désaccord |
 | Autres décisions préflop contre les solutions avec vrais flops, 220 mains | Un écart au-dessus de 2 %, de 0,15 bb |
 
@@ -150,10 +151,20 @@ npm run solver:test
 cd solver && cargo run --release --bin puzzles -- controler --graines 10000
 ```
 
-Mêmes puzzles en natif et en WebAssembly :
+Mêmes puzzles en natif et en WebAssembly, 100 graines par scénario :
 
 ```bash
 npm run puzzles:compare
+```
+
+Les mêmes, sur toutes les graines de la qualification. La seconde commande lit les lots écrits par la première ; compter une journée sur quatre cœurs :
+
+```bash
+cd solver && cargo run --release --bin puzzles -- controler --lots
+```
+
+```bash
+npm run puzzles:compare -- --lots --fils 4
 ```
 
 Délais dans le navigateur, puis calculs de base :
