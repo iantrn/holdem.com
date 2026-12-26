@@ -5,7 +5,7 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**26/12 04:52 UTC.** Qualification version 6 en cours : audit 10 fois, 8 scénarios sur 8 ; lots de 500 graines, 472 en natif, 65 en WebAssembly
+**26/12 05:20 UTC.** Qualification version 6 en cours : audit 10 fois, 8 scénarios sur 8 ; lots de 500 graines, 472 en natif, 75 en WebAssembly
 
 **Prochaine action** : suivre qualif6.sh, puis D1 final et rapports
 <!-- fin -->
