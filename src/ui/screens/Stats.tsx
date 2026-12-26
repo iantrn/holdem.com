@@ -3,16 +3,27 @@ import { LESSONS } from '../../content/lessons/index.ts';
 import { lessonTitle } from '../../content/titles.ts';
 import { CONCEPTS, type Concept } from '../../domain/scenario.ts';
 import {
+  allDecisions,
   allLessonProgress,
   allRushes,
   attemptsSince,
+  getPuzzleRatings,
   getRating,
   recentPuzzles,
 } from '../../storage/repo.ts';
-import { HISTORY, puzzleTally } from '../../training/puzzles.ts';
+import {
+  DIMENSIONS,
+  measure,
+  MIN_DECISIONS,
+  split,
+  weaknesses,
+  type By,
+  type Decision,
+} from '../../training/decisions.ts';
+import { HISTORY } from '../../training/puzzles.ts';
 import { questionById } from '../../training/bank.ts';
 import { QUESTION_KINDS, type QuestionKind } from '../../training/question.ts';
-import { PROVISIONAL_COUNT } from '../../training/rating.ts';
+import { PROVISIONAL_COUNT, type Rating } from '../../training/rating.ts';
 import {
   bestRush,
   byWeek,
@@ -32,7 +43,7 @@ import { LoadError, Loading, Page } from '../components/Page.tsx';
 import { enough, RateBar, rateText } from '../components/Rate.tsx';
 import { useData } from '../hooks.ts';
 import { num, plural, t } from '../i18n.ts';
-import { CONCEPT_LABELS, KIND_LABELS, STREET_LABELS } from '../labels.ts';
+import { CONCEPT_LABELS, decisionLabel, KIND_LABELS, STREET_LABELS } from '../labels.ts';
 import { drillPath, lessonPath } from '../paths.ts';
 import { href, navigate } from '../router.ts';
 
@@ -115,23 +126,35 @@ export function Stats({ location }: ScreenProps) {
     lessons: await allLessonProgress(),
     rushes: await allRushes(),
     puzzles: (await recentPuzzles(HISTORY)).filter((p) => p.at >= from),
+    sides: await getPuzzleRatings(),
+    decisions: (await allDecisions()).filter((d) => d.at >= from),
   }));
   if (error) return <LoadError detail={error} />;
   if (!data) return <Loading />;
-  const { attempts, recent, rating, lessons, rushes, puzzles } = data;
+  const { attempts, recent, rating, lessons, rushes, puzzles, sides, decisions } = data;
   const all = tally(attempts);
   const known = new Set(LESSONS.map((l) => l.id));
   const done = lessons.filter((l) => l.completedAt && known.has(l.id)).length;
   const best = bestRush(rushes);
-  const weak = weakConcepts(attempts);
+  const played = decisions.filter((d) => d.source === 'puzzle');
+  const duels = decisions.filter((d) => d.source === 'main');
   const breakdown = (r: (typeof ROWS)[number]) => (
-    <Breakdown key={r.dimension} {...r} groups={groupBy(attempts, r.dimension)} />
+    <Breakdown
+      key={r.dimension}
+      {...r}
+      groups={groupBy(attempts, r.dimension)}
+      graded={
+        decisions.length && DIMENSIONS.includes(r.dimension as By)
+          ? split(decisions, r.dimension as By)
+          : undefined
+      }
+    />
   );
   return (
     <Page
       title={t('Statistiques')}
       intro={t(
-        'Vos réponses aux exercices, sur cet appareil. Les quiz des leçons n’y comptent pas.',
+        'Tout ce que vous avez joué sur cet appareil, chaque source à part. Les quiz des leçons n’y comptent pas.',
       )}
       actions={
         <label>
@@ -151,31 +174,13 @@ export function Stats({ location }: ScreenProps) {
     >
       <dl className="donnees bandeau">
         <div>
-          <dt>{t('Réponses')}</dt>
-          <dd>{num(all.count)}</dd>
-        </div>
-        {(all.count > 0 || !puzzles.length) && (
-          <div>
-            <dt>{t('Réussite')}</dt>
-            <dd>{rateText(all)}</dd>
-          </div>
-        )}
-        <div>
-          <dt>{rating.count < PROVISIONAL_COUNT ? t('Cote provisoire') : t('Cote')}</dt>
-          <dd>
-            {num(rating.value)} ± {num(1.96 * rating.deviation)}
-          </dd>
-        </div>
-        <div>
           <dt>{t('Leçons terminées')}</dt>
           <dd>{t('{a} sur {b}', { a: done, b: LESSONS.length })}</dd>
         </div>
-        {puzzles.length > 0 && (
-          <div>
-            <dt>{t('Puzzles joués')}</dt>
-            <dd>{num(puzzles.length)}</dd>
-          </div>
-        )}
+        <div>
+          <dt>{t('Puzzles joués')}</dt>
+          <dd>{num(puzzles.length)}</dd>
+        </div>
         {best > 0 && (
           <div>
             <dt>{t('Meilleur Rush')}</dt>
@@ -184,53 +189,61 @@ export function Stats({ location }: ScreenProps) {
         )}
       </dl>
 
-      {all.count === 0 ? (
+      {!attempts.length && !puzzles.length && !decisions.length ? (
         <section className="vide">
           <p>
-            {puzzles.length > 0
-              ? t('Vous avez joué des puzzles : {x} réussis. Aucun exercice sur cette période.', {
-                  x: t('{a} sur {b}', { a: puzzleTally(puzzles).good, b: puzzles.length }),
-                })
-              : recent.length > 0 || period !== 'tout'
-                ? t('Aucune réponse sur cette période.')
-                : t('Aucune réponse pour l’instant. Vos résultats apparaîtront après un exercice.')}
+            {recent.length > 0 || period !== 'tout'
+              ? t('Aucune réponse sur cette période.')
+              : t('Aucune réponse pour l’instant. Vos résultats apparaîtront après un exercice.')}
           </p>
           <a className="bouton" href={href('/exercices/entrainement')}>
             {t('Faire un exercice')}
           </a>
-          {puzzles.length > 0 && (
-            <a className="bouton bouton-clair" href={href('/puzzles/bilan')}>
-              {t('Voir le bilan des puzzles')}
-            </a>
-          )}
         </section>
       ) : (
         <>
           <div className="stats-principal">
-            <Trend weeks={byWeek(recent, at, WEEKS)} />
-            <section>
-              <h2>{t('À travailler')}</h2>
-              {weak.length ? (
-                <ul className="stats-travail">
-                  {weak.slice(0, 3).map(({ concept, tally: x }) => (
-                    <li key={concept}>
-                      <a href={href(drillPath({ concepts: [concept] }))}>
-                        {CONCEPT_LABELS[concept]}
-                      </a>
-                      <span>{rateText(x)}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>
-                  {all.count < MIN_SAMPLE
-                    ? t('Répondez à {n} questions pour obtenir un premier diagnostic.', {
-                        n: MIN_SAMPLE,
-                      })
-                    : t('Aucun thème assez pratiqué n’est nettement en retrait sur cette période.')}
-                </p>
-              )}
-            </section>
+            <div>
+              <section>
+                <h2>{t('Par source')}</h2>
+                <table className="tableau-donnees stats-sources">
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('Source')}</th>
+                      <th scope="col">{t('Réussite')}</th>
+                      <th scope="col">{t('Réponses')}</th>
+                      <th scope="col">{t('Cote')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <SourceRow
+                      name={t('Exercices')}
+                      text={t('réponses relues à la main, chartes ou calcul exact')}
+                      x={all}
+                      ratings={[['', rating]]}
+                    />
+                    <SourceRow
+                      name={t('Puzzles')}
+                      text={t('décisions notées par un calcul')}
+                      x={tallyOf(played)}
+                      ratings={[
+                        [t('préflop'), sides.preflop],
+                        [t('postflop'), sides.postflop],
+                      ]}
+                    />
+                    {duels.length > 0 && (
+                      <SourceRow
+                        name={t('Tête-à-tête')}
+                        text={t('décisions notées par le solveur')}
+                        x={tallyOf(duels)}
+                      />
+                    )}
+                  </tbody>
+                </table>
+              </section>
+              {attempts.length > 0 && <Trend weeks={byWeek(recent, at, WEEKS)} />}
+            </div>
+            <Work attempts={attempts} decisions={decisions} />
           </div>
           <Tendencies attempts={attempts} />
           <div className="stats-colonnes">
@@ -241,11 +254,108 @@ export function Stats({ location }: ScreenProps) {
       )}
       <p className="nature">
         {t(
-          'Réussite : part des réponses recommandées ou acceptables. Entre parenthèses, l’intervalle de confiance à 95 % (méthode de Wilson). Sous {n} réponses, aucun taux n’est affiché. Une question refaite compte dans la réussite, mais ne change plus la cote. La cote mesure ces exercices, pas votre niveau à une vraie table.',
+          'Réussite : part des réponses recommandées ou acceptables. Les notes relues à la main et les notes calculées ne s’additionnent pas. Un puzzle refait ou joué avec l’indice ne compte pas dans la réussite. Entre parenthèses, l’intervalle de confiance à 95 % (méthode de Wilson). Sous {n} réponses, aucun taux n’est affiché. Une question refaite compte dans la réussite, mais ne change plus la cote. La cote mesure ces exercices, pas votre niveau à une vraie table.',
           { n: MIN_SAMPLE },
         )}
       </p>
     </Page>
+  );
+}
+
+/** Les décisions notées par un calcul, comptées comme les réponses aux exercices. */
+function tallyOf(list: readonly Decision[]): Tally {
+  const { count, mistakes } = measure(list);
+  const best = list.filter((d) => d.verdict === 'best').length;
+  return { count, good: count - mistakes, best, mistakes };
+}
+
+function SourceRow({
+  name,
+  text,
+  x,
+  ratings = [],
+}: {
+  name: string;
+  text: string;
+  x: Tally;
+  ratings?: [side: string, rating: Rating][];
+}) {
+  return (
+    <tr>
+      <th scope="row">
+        {name}
+        <span className="stats-precision">{text}</span>
+      </th>
+      <td data-nom={t('Réussite')}>{rateText(x)}</td>
+      <td data-nom={t('Réponses')}>{num(x.count)}</td>
+      <td data-nom={t('Cote')}>
+        {!ratings.some(([, r]) => r.count > 0) && '–'}
+        {ratings
+          .filter(([, r]) => r.count > 0)
+          .map(([side, r]) => (
+            <span key={side} className="stats-cote">
+              {num(r.value)} ± {num(1.96 * r.deviation)} {side}{' '}
+              {r.count < PROVISIONAL_COUNT && <span className="nature">{t('provisoire')}</span>}
+            </span>
+          ))}
+      </td>
+    </tr>
+  );
+}
+
+/** Au-delà, la liste ne dit plus par où commencer. */
+const MOST_WEAK = 3;
+
+/** Où le joueur perd, toutes sources confondues mais chacune nommée. */
+function Work({
+  attempts,
+  decisions,
+}: {
+  attempts: readonly Attempt[];
+  decisions: readonly Decision[];
+}) {
+  const weak = weakConcepts(attempts).slice(0, MOST_WEAK);
+  const costly = weaknesses(decisions).slice(0, MOST_WEAK);
+  return (
+    <section>
+      <h2>{t('À travailler')}</h2>
+      {weak.length + costly.length > 0 ? (
+        <ul className="stats-travail">
+          {weak.map(({ concept, tally: x }) => (
+            <li key={concept}>
+              <a href={href(drillPath({ concepts: [concept] }))}>{CONCEPT_LABELS[concept]}</a>
+              <span>{t('Exercices : {x}', { x: rateText(x) })}</span>
+            </li>
+          ))}
+          {costly.map(({ by, key, measure: m }) => (
+            <li key={by + key}>
+              <a href={href('/puzzles/faiblesses')}>{decisionLabel(by, key)}</a>
+              <span>
+                {t('Puzzles et tête-à-tête : {e} erreurs sur {n}, {x} par décision', {
+                  e: m.mistakes,
+                  n: m.count,
+                  x: `−${num(m.loss / 100, 2)} bb`,
+                })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>
+          {attempts.length < MIN_SAMPLE && decisions.length < MIN_DECISIONS
+            ? t('Un premier diagnostic demande {n} réponses aux exercices ou {m} aux puzzles.', {
+                n: MIN_SAMPLE,
+                m: MIN_DECISIONS,
+              })
+            : t('Aucun thème assez pratiqué n’est nettement en retrait sur cette période.')}
+        </p>
+      )}
+      {decisions.length > 0 && (
+        <p>
+          <a href={href('/puzzles/bilan')}>{t('Détail des décisions calculées')}</a>
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -353,7 +463,7 @@ function Trend({ weeks }: { weeks: ReturnType<typeof byWeek> }) {
   if (weeks.filter((w) => enough(w.tally)).length < 2)
     return (
       <section>
-        <h2>{t('Évolution')}</h2>
+        <h2>{t('Évolution aux exercices')}</h2>
         <p>
           {t('Visible après deux semaines d’au moins {n} réponses chacune.', { n: MIN_SAMPLE })}
         </p>
@@ -361,7 +471,7 @@ function Trend({ weeks }: { weeks: ReturnType<typeof byWeek> }) {
     );
   return (
     <section>
-      <h2>{t('Évolution de la réussite par semaine')}</h2>
+      <h2>{t('Réussite aux exercices par semaine')}</h2>
       {table ? (
         <table className="tableau-donnees">
           <thead>
@@ -469,51 +579,70 @@ function WeekMark({ x, alone }: { x: Tally; alone: boolean }) {
   );
 }
 
+const CALCULATED = t('Puzzles et tête-à-tête');
+
+/** Réussite d'une ligne pour une source. */
+function Cell({ source, x }: { source: string; x: Tally | undefined }) {
+  if (!x?.count)
+    return (
+      <td className="nature" data-nom={source}>
+        {t('aucune réponse')}
+      </td>
+    );
+  return (
+    <td data-nom={source}>
+      {enough(x) ? (
+        <>
+          <RateBar x={x} />
+          {rateText(x)}
+        </>
+      ) : (
+        t('{a} sur {b}', { a: x.good, b: x.count })
+      )}
+      <span className="stats-precision">
+        {enough(x) ? plural(x.count, '{n} réponse', '{n} réponses') : t('trop peu pour conclure')}
+      </span>
+    </td>
+  );
+}
+
 function Breakdown({
+  dimension,
   title,
   column,
   rows,
   groups,
-}: {
-  title: string;
-  column: string;
-  rows: Row[];
+  graded,
+}: (typeof ROWS)[number] & {
   groups: Map<string, Tally>;
+  /** Décisions notées par un calcul, là où elles se rangent pareil. */
+  graded: Map<string, Decision[]> | undefined;
 }) {
-  const present = rows.flatMap((r) => {
-    const x = groups.get(r.key);
-    return x ? [{ ...r, x }] : [];
-  });
+  const known = new Set(rows.map((r) => r.key));
+  // Le tête-à-tête et les grandes tables ont des places que les exercices n'ont pas.
+  const extra = [...(graded?.keys() ?? [])]
+    .filter((key) => !known.has(key))
+    .sort()
+    .map((key): Row => ({ key, label: decisionLabel(dimension as By, key), to: '' }));
+  const present = [...rows, ...extra].filter((r) => groups.has(r.key) || graded?.has(r.key));
   if (!present.length) return null;
   return (
     <section>
       <h2>{title}</h2>
-      <table className="tableau-donnees stats-tableau">
+      <table className="tableau-donnees stats-sources">
         <thead>
           <tr>
             <th scope="col">{column}</th>
-            <th scope="col">{t('De 0 à 100 %')}</th>
-            <th scope="col">{t('Réussite')}</th>
-            <th scope="col">{t('Réponses')}</th>
+            <th scope="col">{t('Exercices')}</th>
+            {graded && <th scope="col">{CALCULATED}</th>}
           </tr>
         </thead>
         <tbody>
           {present.map((r) => (
             <tr key={r.key}>
-              <th scope="row">
-                <a href={href(r.to)}>{r.label}</a>
-              </th>
-              <td>
-                {enough(r.x) ? (
-                  <RateBar x={r.x} />
-                ) : (
-                  <span className="nature">{t('trop peu pour conclure')}</span>
-                )}
-              </td>
-              <td>
-                {enough(r.x) ? rateText(r.x) : t('{a} sur {b}', { a: r.x.good, b: r.x.count })}
-              </td>
-              <td>{num(r.x.count)}</td>
+              <th scope="row">{r.to ? <a href={href(r.to)}>{r.label}</a> : r.label}</th>
+              <Cell source={t('Exercices')} x={groups.get(r.key)} />
+              {graded && <Cell source={CALCULATED} x={tallyOf(graded.get(r.key) ?? [])} />}
             </tr>
           ))}
         </tbody>

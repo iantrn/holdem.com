@@ -34,9 +34,9 @@
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
   gap: var(--e5);
-  align-items: stretch;
+  align-items: start;
 }
-.stats-principal > section,
+.stats-principal section,
 .stats-tendances,
 .stats-colonnes section {
   display: grid;
@@ -54,6 +54,7 @@
   gap: var(--e5);
   align-items: start;
 }
+.stats-principal > div,
 .stats-colonnes > div {
   display: grid;
   gap: var(--e5);
@@ -62,6 +63,7 @@
 .stats-tableau td:nth-child(2) {
   width: 30%;
 }
+.stats-sources th a,
 .stats-tableau th a {
   color: inherit;
 }
@@ -185,6 +187,13 @@
   left: 0;
   transform: none;
 }
+.stats-sources .taux {
+  margin-left: auto;
+  max-width: 9rem;
+}
+.stats-cote {
+  display: block;
+}
 .stats-precision {
   display: block;
   color: var(--encre-discrete);
@@ -238,5 +247,42 @@
   }
   .stats-tableau tbody tr:last-child {
     border: 0;
+  }
+  /* Une ligne pour le nom, puis une case par source, qui se nomme elle-même. */
+  .stats-sources thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .stats-sources tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--e2) var(--e4);
+    padding-block: var(--e3);
+    border-bottom: 1px solid var(--trait);
+  }
+  .stats-sources tbody tr:last-child {
+    border: 0;
+  }
+  .stats-sources tbody tr > * {
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .stats-sources tbody th {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+  .stats-sources tbody td::before {
+    content: attr(data-nom);
+    display: block;
+    color: var(--encre-discrete);
+    font-size: var(--t-mini);
+  }
+  .stats-sources .stats-precision {
+    font-weight: 400;
+  }
+  .stats-sources .taux {
+    margin-left: 0;
   }
 }

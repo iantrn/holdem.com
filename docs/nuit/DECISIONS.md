@@ -138,3 +138,11 @@ Méthode : 1 607 mains à six simulées entre bots (`playHand`, graines `mesure0
 - **L'énoncé d'un spot reste sous la table** : à quatre choix, une ligne de plus au-dessus pousserait la main du joueur sous la barre. L'énoncé d'une question tirée, lui, est toujours visible.
 - **Composeur et défis précédents** repliés, sans rien retirer.
 - **Corrigé au passage** : un tableau de cinq cartes sortait du drap sur téléphone.
+
+### Idée 8, un seul tableau de progrès
+
+- **Trois sources nommées** : exercices (relus à la main, chartes, calcul exact), puzzles (notés par un calcul), tête-à-tête (noté par le solveur). Une colonne par source, jamais de total : les notes ne se valent pas.
+- **« À travailler » réunit tout** : les thèmes ratés aux exercices, puis les points faibles des décisions calculées, avec leur source.
+- **Deux seuils gardés** : dix réponses pour afficher un taux, vingt décisions pour un point faible calculé. Ils répondent à deux questions différentes, et l'écran les dit.
+- **Le Bilan garde le détail** des puzzles : perte en bb, sortes d'erreurs, rappels, réussite par scénario. Il renvoie à Statistiques en tête.
+- **Une main jouée à la table n'y figure pas** : ses décisions ne sont pas notées par un calcul sûr, et rien n'en est gardé sans que le joueur l'enregistre.

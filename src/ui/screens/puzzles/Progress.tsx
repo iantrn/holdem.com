@@ -1,6 +1,4 @@
 import { useState } from 'react';
-import type { Street } from '../../../domain/hand.ts';
-import type { Concept } from '../../../domain/scenario.ts';
 import { allDecisions } from '../../../storage/repo.ts';
 import {
   DIMENSIONS,
@@ -23,7 +21,7 @@ import { now } from '../../clock.ts';
 import { ErrorNote } from '../../components/Page.tsx';
 import { useData } from '../../hooks.ts';
 import { date, num, pct, t } from '../../i18n.ts';
-import { CONCEPT_LABELS, STREET_LABELS } from '../../labels.ts';
+import { decisionLabel } from '../../labels.ts';
 import { href } from '../../router.ts';
 import '../../styles/stats.css';
 
@@ -41,11 +39,6 @@ const VIEWS = {
 };
 const WEEKS = 8;
 
-const label = (by: By, key: string): string => {
-  if (by === 'concept') return CONCEPT_LABELS[key as Concept];
-  if (by === 'street') return STREET_LABELS[key as Street];
-  return key.startsWith('duel-') ? t('{p}, tête-à-tête', { p: key.slice(5) }) : key;
-};
 const lossText = (m: Measure): string =>
   t('{x} bb ± {d}', { x: num(m.loss / 100, 2), d: num(m.margin / 100, 2) });
 function rate(m: Measure): string {
@@ -72,7 +65,7 @@ export function Progress({ choice }: { choice: Choice }) {
   const all = measure(mine);
   const rows = DIMENSIONS.includes(view as By)
     ? [...split(mine, view as By)]
-        .map(([key, list]) => ({ key, name: label(view as By, key), m: measure(list) }))
+        .map(([key, list]) => ({ key, name: decisionLabel(view as By, key), m: measure(list) }))
         .sort((a, b) => b.m.count - a.m.count)
     : weekly(mine, at, WEEKS)
         .map(({ from, measure: m }) => ({
@@ -83,6 +76,10 @@ export function Progress({ choice }: { choice: Choice }) {
         .filter((r) => r.m.count);
   return (
     <>
+      <p>
+        {t('Ici, les seules décisions notées par un calcul.')}{' '}
+        <a href={href('/statistiques')}>{t('Tous vos résultats, exercices compris')}</a>
+      </p>
       <section>
         <div className="section-tete">
           <h2>{t('Vos points faibles')}</h2>
@@ -95,7 +92,7 @@ export function Progress({ choice }: { choice: Choice }) {
             {weak.map(({ by, key, measure: m }) => (
               <li key={by + key}>
                 <div className="liste-texte">
-                  <strong>{label(by, key)}</strong>
+                  <strong>{decisionLabel(by, key)}</strong>
                   <p>
                     {t('{e} erreurs sur {n} décisions, le plus souvent : {k}.', {
                       e: m.mistakes,
@@ -126,8 +123,8 @@ export function Progress({ choice }: { choice: Choice }) {
             {due
               .map((c) =>
                 c.due <= at
-                  ? t('{c} dès maintenant', { c: label('concept', c.questionId) })
-                  : t('{c} le {d}', { c: label('concept', c.questionId), d: date(c.due) }),
+                  ? t('{c} dès maintenant', { c: decisionLabel('concept', c.questionId) })
+                  : t('{c} le {d}', { c: decisionLabel('concept', c.questionId), d: date(c.due) }),
               )
               .join(', ')}
             .

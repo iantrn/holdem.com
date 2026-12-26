@@ -92,8 +92,11 @@ test('après des puzzles, ni l’accueil ni les statistiques ne disent que rien 
     await expect(page.locator('[data-puzzle]')).not.toHaveAttribute('data-puzzle', before!);
   }
   await page.goto('/#/statistiques');
-  await expect(page.getByText(/Vous avez joué des puzzles\s: \d sur 3 réussis/)).toBeVisible();
-  await expect(page.getByText('Aucune réponse')).toHaveCount(0);
+  await expect(page.locator('.bandeau')).toContainText(/Puzzles joués\s*3/);
+  const row = page.getByRole('row', { name: /^Puzzles/ });
+  await expect(row).toContainText(/\d sur \d, trop peu pour conclure/);
+  await expect(row).toContainText(/± \d+ préflop/);
+  await expect(page.getByText(/^Aucune réponse (sur|pour)/)).toHaveCount(0);
   await page.goto('/');
   await expect(page.getByText('Réussite sur vos 3 derniers puzzles')).toBeVisible();
   await expect(page.getByText(/^9 puzzles, 1 défi$/)).toBeVisible();

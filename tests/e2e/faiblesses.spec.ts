@@ -83,6 +83,33 @@ test('un point faible ressort, et ses puzzles sont proposés', async ({ page }) 
   await expect(page.locator('[data-puzzle]')).toHaveAttribute('data-puzzle', /^bluff:/);
 });
 
+test('Statistiques montre les deux sources, nommées et jamais additionnées', async ({ page }) => {
+  await page.goto('/#/exercices/question/spot:riviere-tirage-pique-manque');
+  await choices(page).first().click();
+  await expect(page.locator('.correction')).toBeVisible();
+  await remember(page, [
+    { concept: 'bluff', bad: 14, good: 10 },
+    { concept: 'ouverture', bad: 0, good: 5 },
+  ]);
+  // Le Bilan y mène.
+  await page.getByRole('link', { name: 'Tous vos résultats, exercices compris' }).click();
+  const sources = section(page, 'Par source');
+  await expect(sources.getByRole('row', { name: /^Exercices/ })).toContainText('sur 1, trop peu');
+  await expect(sources.getByRole('row', { name: /^Puzzles/ })).toContainText(
+    /52\s% \(34 à 69\s%\)/,
+  );
+  await expect(sources.getByRole('row', { name: /^Puzzles/ })).toContainText('29');
+  const work = section(page, 'À travailler');
+  await expect(work.getByRole('listitem').filter({ hasText: 'Bluff' })).toContainText(
+    /Puzzles et tête-à-tête\s: 14 erreurs sur 24/,
+  );
+  // Une colonne par source : la réponse aux exercices ne change pas le taux des puzzles.
+  const row = section(page, 'Par thème').getByRole('row', { name: /^Bluff/ });
+  await expect(row.getByRole('cell').nth(0)).toContainText('sur 1');
+  await expect(row.getByRole('cell').nth(1)).toContainText(/42\s% \(24 à 61\s%\)/);
+  await expect(row.getByRole('cell').nth(1)).toContainText('24 réponses');
+});
+
 test('un puzzle joué s’ajoute aux statistiques ; refait ou avec l’indice, non', async ({
   page,
 }) => {

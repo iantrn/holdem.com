@@ -2,6 +2,7 @@ import type { Street } from '../domain/hand.ts';
 import type { Concept, Verdict } from '../domain/scenario.ts';
 import type { MadeHand, Draw } from '../strategy/strength.ts';
 import type { Basis, QuestionKind } from '../training/question.ts';
+import type { By } from '../training/decisions.ts';
 import { t } from './i18n.ts';
 
 export const CONCEPT_LABELS: Record<Concept, string> = {
@@ -95,3 +96,10 @@ const SUIT_NAMES = ['pique', 'cœur', 'carreau', 'trèfle'];
 export const rankName = (r: number): string => t(RANK_NAMES[r]);
 export const suitName = (s: number): string => t(SUIT_NAMES[s]);
 export const cardLabel = (c: number): string => t(`${RANK_NAMES[c >> 2]} de ${SUIT_NAMES[c & 3]}`);
+
+/** Nom d'une ligne des décisions notées par un calcul. */
+export const decisionLabel = (by: By, key: string): string => {
+  if (by === 'concept') return CONCEPT_LABELS[key as Concept];
+  if (by === 'street') return STREET_LABELS[key as Street];
+  return key.startsWith('duel-') ? t('{p}, tête-à-tête', { p: key.slice(5) }) : key;
+};
