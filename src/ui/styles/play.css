@@ -62,6 +62,17 @@
   gap: var(--e6);
   align-items: start;
 }
+.table-depart {
+  display: grid;
+  gap: var(--e5);
+}
+.table-depart > section:not(.porte-forte) {
+  display: grid;
+  gap: var(--e3);
+}
+.table-depart > .porte-forte .bouton {
+  margin-top: 0;
+}
 .profils {
   display: grid;
   gap: var(--e4);

@@ -22,6 +22,7 @@ async function others(page: Page) {
 
 test('jouer une main guidée, la relire, passer à la suivante', async ({ page }) => {
   await page.goto('/#/jouer');
+  await page.getByText('Régler la table').click();
   await page.locator('select').first().selectOption('2');
   await page.getByLabel('Adversaires rapides').check();
   await page.getByRole('button', { name: 'Distribuer une main' }).click();
@@ -77,6 +78,7 @@ test('le mode défi ne montre aucune aide', async ({ page }) => {
 
 test('en défi, le bilan arrive à la fin et dit la même chose que la revue', async ({ page }) => {
   await page.goto('/#/jouer');
+  await page.getByText('Régler la table').click();
   await page.locator('select').first().selectOption('2');
   await page.getByLabel('Adversaires rapides').check();
   await page.getByLabel(/^Défi/).check();
@@ -131,6 +133,7 @@ test('une situation reprise ne juge que les décisions prises à la table', asyn
 
 test('Espace passe à la main suivante, sans voler la touche aux boutons', async ({ page }) => {
   await page.goto('/#/jouer');
+  await page.getByText('Régler la table').click();
   await page.locator('select').first().selectOption('2');
   await page.getByLabel('Adversaires rapides').check();
   await page.getByRole('button', { name: 'Distribuer une main' }).click();
@@ -168,4 +171,65 @@ test('Espace passe à la main suivante, sans voler la touche aux boutons', async
   await page.keyboard.press('Space');
   await finish(page);
   expect(await board.innerText()).toBe(cards);
+});
+
+test.describe('jouer en un geste', () => {
+  const stored = (page: Page) =>
+    page.evaluate(
+      () =>
+        new Promise<Record<string, unknown>>((resolve) => {
+          const open = indexedDB.open('holdem-solo');
+          open.onsuccess = () => {
+            const get = open.result.transaction('kv').objectStore('kv').get('table');
+            get.onsuccess = () => resolve(get.result as Record<string, unknown>);
+          };
+        }),
+    );
+
+  test('sur téléphone, la première main commence en un geste, face à deux bots faciles', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/#/jouer');
+    const deal = page.getByRole('button', { name: 'Distribuer une main' });
+    await expect(page.getByText('Contre 2 bots, 100 bb, guidé')).toBeVisible();
+    const button = (await deal.boundingBox())!;
+    const nav = (await page
+      .getByRole('navigation', { name: 'Rubriques principales' })
+      .boundingBox())!;
+    expect(button.y + button.height).toBeLessThan(nav.y);
+    await expect(page.getByRole('combobox')).toHaveCount(0);
+    await deal.click();
+    await expect(page.locator('.jeu-table')).toContainText('Débutant');
+    await expect(page.locator('.jeu-table')).toContainText('Payeur');
+  });
+
+  test('une table prête distribue aussitôt et devient la table proposée', async ({ page }) => {
+    await page.goto('/#/jouer');
+    await page.getByRole('button', { name: 'Table de six' }).click();
+    await page.getByRole('button', { name: 'Abandonner la main' }).click();
+    await expect(page.getByText('Contre 5 bots, 100 bb, guidé')).toBeVisible();
+    await page.getByRole('button', { name: 'Le solveur, tête-à-tête' }).click();
+    await page.getByRole('button', { name: 'Abandonner la main' }).click();
+    await expect(page.getByText('Contre le solveur, 100 bb, noté à la fin')).toBeVisible();
+  });
+
+  test('des réglages enregistrés restent les mêmes', async ({ page }) => {
+    await page.goto('/#/jouer');
+    await page.getByText('Régler la table').click();
+    await page.getByRole('combobox', { name: 'Adversaires' }).selectOption('3');
+    await page.getByRole('combobox', { name: 'Bot 3' }).selectOption('agressif');
+    await page.getByRole('combobox', { name: 'Tapis au départ' }).selectOption('50');
+    await page.getByLabel(/^Défi/).check();
+    await page.getByLabel('Adversaires rapides').check();
+    await page.getByRole('button', { name: 'Jouer avec ces réglages' }).click();
+    await page.getByRole('button', { name: 'Abandonner la main' }).click();
+    const saved = await stored(page);
+    await page.reload();
+    await expect(page.getByText('Contre 3 bots, 50 bb, défi sans aide')).toBeVisible();
+    await page.getByRole('button', { name: 'Distribuer une main' }).click();
+    await page.getByRole('button', { name: 'Abandonner la main' }).click();
+    expect(await stored(page)).toEqual(saved);
+    expect(saved).toMatchObject({ stack: 50, mode: 'defi', fast: true, duel: false });
+  });
 });

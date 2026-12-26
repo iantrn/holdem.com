@@ -68,6 +68,7 @@ for (const path of ['puzzles/faiblesses', 'puzzles/bilan', 'jouer'])
 test('au doigt, une main contre le solveur se joue et se relit', async ({ page }) => {
   test.slow();
   await page.goto('/#/jouer');
+  await page.getByText('Régler la table').tap();
   await page.getByRole('combobox', { name: 'Adversaires' }).selectOption('0');
   expect(await small(page)).toEqual([]);
   await page.getByRole('button', { name: 'Distribuer une main' }).tap();

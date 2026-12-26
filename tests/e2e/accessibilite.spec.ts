@@ -174,6 +174,8 @@ test('parcours complet au clavier seul', async ({ page }) => {
   await page.evaluate(() => document.getElementById('contenu')?.focus());
   await page.goto('/#/jouer');
   await expect(page.getByRole('heading', { level: 1, name: 'Jouer' })).toBeFocused();
+  await tabTo(page, /^Régler la table/);
+  await page.keyboard.press('Enter');
   await tabTo(page, /^Adversaires rapides/);
   await page.keyboard.press('Space');
   await tabTo(page, /^Distribuer une main/);

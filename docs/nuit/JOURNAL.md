@@ -5,9 +5,9 @@ Demande en cours : [PROMPT_FINAL.md](PROMPT_FINAL.md), réaliser les douze idée
 ## État
 
 <!-- suivi -->
-**26/12 22:50 UTC.** Idée en cours : 3 (jouer en un geste)
+**26/12 22:31 UTC.** Idée en cours : 1 (un seul correcteur)
 
-**Prochaine action** : écrire l'idée 3 dans `src/ui/screens/Play.tsx`
+**Prochaine action** : mesurer la part de décisions postflop notées par le solveur sur au moins 200 mains à six
 
 **Reprise** : `git status`, `git log --oneline -5`, puis cette page
 <!-- fin -->
@@ -18,6 +18,7 @@ Poids : JavaScript et CSS compressés, avant puis après. Départ : 318,8 Ko.
 
 | Idée | État | Preuve | Poids |
 |---|---|---|---|
+| 3. Jouer en un geste | Livrée | Bouton visible sans défiler à 360 × 740, première main en un geste, réglages enregistrés inchangés : `npx playwright test jouer duel accessibilite robustesse mobile styles` (188 tests) | 318,8 → 319,2 Ko |
 
 # Journal de la session de nuit, close
 

@@ -3,7 +3,7 @@ import { replay, type HandSetup } from '../../../domain/record.ts';
 import type { Advice } from '../../../strategy/advice.ts';
 import { BOT_IDS, type BotId } from '../../../strategy/bots.ts';
 import { DUEL_STACKS, type DuelNote } from '../../../strategy/duel.ts';
-import { num, t } from '../../i18n.ts';
+import { num, plural, t } from '../../i18n.ts';
 
 /** Main en cours. Seules cette main et ses cartes sont gardées, jamais un résultat cumulé. */
 export interface Game {
@@ -38,14 +38,46 @@ export interface TableOptions {
   fast: boolean;
 }
 export const STACKS = [10, 20, 50, 100, 200];
+/** Tables prêtes, la plus facile d'abord : c'est aussi celle d'une première visite. */
+export const TABLES: { title: string; text: string; options: Partial<TableOptions> }[] = [
+  {
+    title: t('Débuter'),
+    text: t('Deux bots faciles, avec un avis après chaque décision'),
+    options: { opponents: ['debutant', 'payeur'], stack: 100, duel: false, mode: 'guide' },
+  },
+  {
+    title: t('Table de six'),
+    text: t('Les cinq profils de bots, du plus facile au plus dur'),
+    options: {
+      opponents: ['equilibre', 'prudent', 'payeur', 'agressif', 'debutant'],
+      stack: 100,
+      duel: false,
+      mode: 'guide',
+    },
+  },
+  {
+    title: t('Le solveur, tête-à-tête'),
+    text: t('Aucune aide pendant la main, chaque décision notée à la fin'),
+    options: { duel: true, duelStack: 100 },
+  },
+];
 const DEFAULTS: TableOptions = {
-  opponents: ['equilibre', 'prudent', 'payeur', 'agressif', 'debutant'],
+  opponents: ['debutant', 'payeur'],
   stack: 100,
   duel: false,
   duelStack: 100,
   mode: 'guide',
   fast: false,
 };
+/** Réglages en une ligne. */
+export const tableText = (o: TableOptions): string =>
+  o.duel
+    ? t('Contre le solveur, {n} bb, noté à la fin', { n: o.duelStack })
+    : t('{bots}, {n} bb, {aide}', {
+        bots: plural(o.opponents.length, 'Contre {n} bot', 'Contre {n} bots'),
+        n: o.stack,
+        aide: o.mode === 'guide' ? t('guidé') : t('défi sans aide'),
+      });
 
 const isBot = (x: unknown) => BOT_IDS.includes(x as BotId);
 const isMode = (x: unknown) => x === 'guide' || x === 'defi';

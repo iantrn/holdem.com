@@ -7,6 +7,7 @@ const review = (page: Page) =>
 
 async function start(page: Page, stack = '100') {
   await page.goto('/#/jouer');
+  await page.getByText('Régler la table').click();
   await page.getByRole('combobox', { name: 'Adversaires' }).selectOption('0');
   await page.getByRole('combobox', { name: 'Tapis au départ' }).selectOption(stack);
   await page.getByRole('button', { name: 'Distribuer une main' }).click();
@@ -61,7 +62,7 @@ test('une main contre le solveur : aucune aide pendant, chaque décision relue a
   }
   await finish(page, PASSIVE);
   await reviewed(page);
-  const notes = review(page).locator('li');
+  const notes = review(page).locator('.bilan > li');
   // Le bot s'est couché d'entrée : la main suivante donne la parole.
   for (let n = 0; n < 5 && !(await notes.count()); n++) {
     await page.getByRole('button', { name: /Main suivante/ }).click();
@@ -140,6 +141,6 @@ test.describe('hors ligne', () => {
     await expect(after(page)).toBeHidden();
     await finish(page, PASSIVE);
     await reviewed(page);
-    expect(await review(page).locator('li').count()).toBeGreaterThan(0);
+    expect(await review(page).locator('.bilan > li').count()).toBeGreaterThan(0);
   });
 });

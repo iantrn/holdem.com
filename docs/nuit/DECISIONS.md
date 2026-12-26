@@ -78,3 +78,9 @@ Demande : [PROMPT_MAIN.md](PROMPT_MAIN.md). Captures avant et après, à 2, 6 et
 Demande : [PROMPT_FINAL.md](PROMPT_FINAL.md). Cahier des charges : [PROPOSITIONS.md](../plan/PROPOSITIONS.md).
 
 - **Budget total de JavaScript et de CSS relevé de 320 à 400 Ko**, sur demande explicite de l'utilisateur. C'est la seule limite touchée : le JavaScript initial reste à 130 Ko, les modules et les tables gardent les leurs, et tout nouvel écran se charge à la demande.
+
+### Idée 3, jouer en un geste
+
+- **La table par défaut ne change que pour une première visite** : deux bots faciles, avis après chaque décision. Tout réglage enregistré est repris tel quel.
+- **Une table prête distribue aussitôt** et devient la table proposée ensuite. « Adversaires rapides » garde son réglage : c'est un confort, pas un niveau.
+- **Dans les réglages repliés, le bouton s'appelle « Jouer avec ces réglages »** : deux boutons au même nom sur un écran gênent un lecteur d'écran.

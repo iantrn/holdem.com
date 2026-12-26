@@ -10,6 +10,7 @@ import { getCostly, getItem, getValue, setValue, type CostlyHand } from '../../s
 import type { ScreenProps } from '../App.tsx';
 import { randomRng, randomSeed } from '../clock.ts';
 import { ErrorNote, LoadError, Loading, Page } from '../components/Page.tsx';
+import { Volet } from '../components/Volet.tsx';
 import { compute } from '../compute.ts';
 import { useData } from '../hooks.ts';
 import { t } from '../i18n.ts';
@@ -18,7 +19,15 @@ import { openStudy } from '../study.ts';
 import '../styles/play.css';
 import { BotCards, BotSelect } from './play/Bots.tsx';
 import { Costly } from './play/Duel.tsx';
-import { readGame, readOptions, STACKS, type Game, type TableOptions } from './play/game.ts';
+import {
+  readGame,
+  readOptions,
+  STACKS,
+  TABLES,
+  tableText,
+  type Game,
+  type TableOptions,
+} from './play/game.ts';
 import { Table } from './play/Table.tsx';
 
 const GAME = 'partie';
@@ -137,10 +146,10 @@ function Setup({ initial, costly }: { initial: TableOptions; costly: CostlyHand[
       mode: 'defi',
       counted: true,
     } satisfies Game);
-  const start = async () => {
+  const start = async (o: TableOptions) => {
     try {
-      await setValue(OPTIONS, options);
-      await setValue(GAME, newGame(options));
+      await setValue(OPTIONS, o);
+      await setValue(GAME, newGame(o));
     } catch (e) {
       setError((e as Error).message);
     }
@@ -153,72 +162,108 @@ function Setup({ initial, costly }: { initial: TableOptions; costly: CostlyHand[
       )}
     >
       <div className="table-reglages">
-        <form
-          className="formulaire"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void start();
-          }}
-        >
-          <label>
-            {t('Adversaires')}
-            <select
-              value={duel ? 0 : opponents.length}
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                if (!n) return patch({ duel: true });
-                patch({
-                  duel: false,
-                  opponents: Array.from({ length: n }, (_, i) => opponents[i] ?? BOT_IDS[i % 5]),
-                });
-              }}
-            >
-              <option value={0}>{t('Le solveur, tête-à-tête')}</option>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <option key={n} value={n}>
-                  {n === 1 ? t('1 bot, tête-à-tête') : t('{n} bots', { n })}
-                </option>
-              ))}
-            </select>
-          </label>
-          {!duel &&
-            opponents.map((b, i) => (
-              <BotSelect
-                key={i}
-                label={t('Bot {n}', { n: i + 1 })}
-                value={b}
-                onChange={(id) => patch({ opponents: opponents.map((x, k) => (k === i ? id : x)) })}
-              />
-            ))}
-          <label>
-            {t('Tapis au départ de chaque main')}
-            <select
-              value={duel ? options.duelStack : options.stack}
-              onChange={(e) => patch({ [duel ? 'duelStack' : 'stack']: Number(e.target.value) })}
-            >
-              {(duel ? DUEL_STACKS : STACKS).map((s) => (
-                <option key={s} value={s}>
-                  {s} bb
-                </option>
-              ))}
-            </select>
-          </label>
-          {duel ? (
-            <p className="nature">
-              {t(
-                'Il joue la stratégie du solveur et tire ses actions selon leurs fréquences, sans voir vos cartes. Aucune aide pendant la main : chaque décision est notée à la fin. Hors de ce que le solveur couvre, il joue par règles, et c’est signalé.',
-              )}
-            </p>
-          ) : (
-            <ModeFields options={options} patch={patch} />
-          )}
-          {error && <ErrorNote>{error}</ErrorNote>}
-          <div className="actions">
-            <button type="submit" className="bouton">
+        <div className="table-depart">
+          <section className="porte-forte">
+            <p>{tableText(options)}</p>
+            {error && <ErrorNote>{error}</ErrorNote>}
+            <button type="button" className="bouton" onClick={() => void start(options)}>
               {t('Distribuer une main')}
             </button>
-          </div>
-        </form>
+          </section>
+          <section>
+            <h2>{t('Tables prêtes')}</h2>
+            <ul className="liste">
+              {TABLES.map((x) => (
+                <li key={x.title}>
+                  <div className="liste-texte">
+                    <button
+                      type="button"
+                      className="lien-ligne"
+                      onClick={() => void start({ ...options, ...x.options })}
+                    >
+                      {x.title}
+                    </button>
+                    <p>{x.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <Volet title={t('Régler la table')} hint={t('adversaires, tapis, aide')}>
+            <form
+              className="formulaire"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void start(options);
+              }}
+            >
+              <label>
+                {t('Adversaires')}
+                <select
+                  value={duel ? 0 : opponents.length}
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    if (!n) return patch({ duel: true });
+                    patch({
+                      duel: false,
+                      opponents: Array.from(
+                        { length: n },
+                        (_, i) => opponents[i] ?? BOT_IDS[i % 5],
+                      ),
+                    });
+                  }}
+                >
+                  <option value={0}>{t('Le solveur, tête-à-tête')}</option>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <option key={n} value={n}>
+                      {n === 1 ? t('1 bot, tête-à-tête') : t('{n} bots', { n })}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {!duel &&
+                opponents.map((b, i) => (
+                  <BotSelect
+                    key={i}
+                    label={t('Bot {n}', { n: i + 1 })}
+                    value={b}
+                    onChange={(id) =>
+                      patch({ opponents: opponents.map((x, k) => (k === i ? id : x)) })
+                    }
+                  />
+                ))}
+              <label>
+                {t('Tapis au départ de chaque main')}
+                <select
+                  value={duel ? options.duelStack : options.stack}
+                  onChange={(e) =>
+                    patch({ [duel ? 'duelStack' : 'stack']: Number(e.target.value) })
+                  }
+                >
+                  {(duel ? DUEL_STACKS : STACKS).map((s) => (
+                    <option key={s} value={s}>
+                      {s} bb
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {duel ? (
+                <p className="nature">
+                  {t(
+                    'Il joue la stratégie du solveur et tire ses actions selon leurs fréquences, sans voir vos cartes. Aucune aide pendant la main : chaque décision est notée à la fin. Hors de ce que le solveur couvre, il joue par règles, et c’est signalé.',
+                  )}
+                </p>
+              ) : (
+                <ModeFields options={options} patch={patch} />
+              )}
+              <div className="actions">
+                <button type="submit" className="bouton bouton-clair">
+                  {t('Jouer avec ces réglages')}
+                </button>
+              </div>
+            </form>
+          </Volet>
+        </div>
         {duel ? <Costly hands={costly} onOpen={reread} /> : <BotCards />}
       </div>
     </Page>

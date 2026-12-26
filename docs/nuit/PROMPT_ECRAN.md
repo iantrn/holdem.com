@@ -1,6 +1,6 @@
 # Consigne : résultat d'une décision, lisible sur téléphone
 
-Reçue le 25 décembre 2026. À faire **après** la [phase finale](PROMPT_FINAL.md). Texte de la demande, tel quel :
+Reçue le 25 décembre 2026. À faire **après** la [phase finale](PROMPT_QUALIFICATION.md). Texte de la demande, tel quel :
 
 > NE COMMENCE QU'APRÈS AVOIR TERMINÉ ET COMMITTÉ LE TRAVAIL EN COURS.
 > Dépôt iantrn/holdem.com, branche nuit. Autonomie totale : aucune question, choisis l'option la plus simple et note-la dans docs/nuit/DECISIONS.md.
