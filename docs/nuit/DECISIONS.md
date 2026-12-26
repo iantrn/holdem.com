@@ -114,3 +114,9 @@ Méthode : 1 607 mains à six simulées entre bots (`playHand`, graines `mesure0
 - **« Revient dans une prochaine séance »** pour un puzzle raté, sans date : l'ordre dépend des autres erreurs. Une question ratée a une date, celle de sa révision.
 - **La ligne « point faible »** quitte l'accueil : la séance le travaille, et Statistiques le nomme.
 - **La table reste sur l'accueil**, comme image de la question du jour, sans lien.
+
+### Idée 4, passerelles entre leçons et puzzles
+
+- **Constat corrigé** : la correction citait déjà une leçon, repliée dans « Pourquoi » et choisie par thème. Restait vrai : aucun lien visible après une erreur, une leçon parfois à côté (la pression des places payées menait aux tapis courts), et aucun lien de leçon à puzzle.
+- **Une leçon par scénario** (`SCENE_LESSON`) au lieu d'une par thème. Après une erreur, le lien est dans la phrase d'explication : le résultat garde sa structure à un seul bouton.
+- **Six leçons sans puzzle** : le déroulement d'une main, le classement, les actions, le rapport tapis-pot, l'adaptation aux profils et le mental. Aucun scénario ne les travaille ; un lien forcé enverrait un débutant devant une question sans rapport.

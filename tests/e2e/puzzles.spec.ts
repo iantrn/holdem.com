@@ -87,6 +87,36 @@ test('classique : préflop puis postflop, correction chiffrée et cote gardée',
   await expect(page.locator('.puzzle-cote')).toHaveText(rating, { timeout: 20_000 });
 });
 
+test('une erreur mène à sa leçon, et la leçon à son puzzle', async ({ page }) => {
+  await open(page, '/puzzles/theme/ouverture');
+  for (let i = 0; (await answer(page, i % 2)) !== 'Erreur'; i++) {
+    expect(i).toBeLessThan(20);
+    await skip(page);
+    await expect(choices(page).first()).toBeVisible();
+  }
+  // Sans ouvrir de volet.
+  await page.locator('.puzzle-resultat').getByRole('link').click();
+  await expect(page).toHaveURL(/apprendre\/choisir-ses-mains$/);
+  await page.goto('/#/apprendre/choisir-ses-mains/quiz');
+  const checks = page.locator('.controle');
+  await expect(checks.first()).toBeVisible();
+  for (let i = 0; i < (await checks.count()); i++)
+    await checks.nth(i).locator('.choix button').first().click();
+  const good = await checks.evaluateAll((list) =>
+    list.map((c) =>
+      [...c.querySelectorAll('.choix li')].findIndex(
+        (li) => li.getAttribute('data-verdict') === 'best',
+      ),
+    ),
+  );
+  await page.getByRole('button', { name: 'Refaire le quiz' }).click();
+  for (const [i, choice] of good.entries())
+    await checks.nth(i).locator('.choix button').nth(choice).click();
+  await page.getByRole('link', { name: /^S’exercer en puzzle/ }).click();
+  await expect(page).toHaveURL(/puzzles\/theme\/ouverture$/);
+  await expect(choices(page).first()).toBeVisible({ timeout: 20_000 });
+});
+
 test('la main continue sur la ligne solution après une réponse', async ({ page }) => {
   // Un peu plus d'une mise de continuation sur quatre a une suite à jouer : on en cherche une.
   await open(page, '/puzzles/theme/cbet');

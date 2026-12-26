@@ -5,9 +5,9 @@ Demande en cours : [PROMPT_FINAL.md](PROMPT_FINAL.md), réaliser les douze idée
 ## État
 
 <!-- suivi -->
-**26/12 22:52 UTC.** Idée en cours : 4 (passerelles leçon ↔ puzzle)
+**26/12 22:57 UTC.** Idée en cours : 6 (abréviations)
 
-**Prochaine action** : lien de leçon dans la correction d'un puzzle, « S'exercer en puzzle » en fin de leçon, test de couverture
+**Prochaine action** : places en toutes lettres dans les premières questions, définition au toucher, test
 
 **Reprise** : `git status`, `git log --oneline -5`, puis cette page
 <!-- fin -->
@@ -22,6 +22,7 @@ Poids : JavaScript et CSS compressés, avant puis après. Départ : 318,8 Ko.
 | 1. Un seul correcteur | Abandonnée, règle fixée d'avance | 8,3 % de notes sûres sur 683 décisions postflop, il en fallait 33 % : [mesure](DECISIONS.md) | inchangé |
 | 5. Refaire ses erreurs de table | Abandonnée avec la 1 | N'admet que des notes sûres : voir la 1 | inchangé |
 | 2. Séance du jour | Livrée | Composition testée (`daily.test.ts`), séance entière à 360 × 740, reprise et bilan (`seance.spec.ts`, 30 passages de suite) ; après trois puzzles, accueil et Statistiques les comptent | 319,2 → 325,9 Ko |
+| 4. Passerelles leçon ↔ puzzle | Livrée, constat corrigé | Les 21 scénarios ont leur leçon, 19 leçons sur 25 ont leur puzzle (`content.test.ts`) ; aller et retour dans `puzzles.spec.ts` | 325,9 → 326,2 Ko |
 
 # Journal de la session de nuit, close
 

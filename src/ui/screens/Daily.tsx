@@ -1,15 +1,13 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { CONCEPT_LESSON } from '../../content/concepts.ts';
+import { CONCEPT_LESSON, SCENE_LESSON } from '../../content/concepts.ts';
 import { lessonById } from '../../content/lessons/index.ts';
 import { SCENE_TEXTS } from '../../content/puzzles.ts';
-import type { Concept, Verdict } from '../../domain/scenario.ts';
+import type { Verdict } from '../../domain/scenario.ts';
 import { recordAttempt, setValue } from '../../storage/repo.ts';
-import { SCENES, sceneRank } from '../../strategy/puzzle.ts';
 import { questionById } from '../../training/bank.ts';
 import type { DailySession, Step, StepResult } from '../../training/daily.ts';
 import { worst } from '../../training/puzzles.ts';
 import { now } from '../clock.ts';
-import { ToWork } from '../components/Decisions.tsx';
 import { ErrorNote, LoadError, Loading, Page } from '../components/Page.tsx';
 import { QuestionView } from '../components/QuestionView.tsx';
 import { VerdictMark } from '../components/Verdict.tsx';
@@ -227,28 +225,31 @@ function Question({
 
 interface Line {
   title: string;
-  concepts: readonly Concept[];
+  /** Leçons à relire si l'étape est ratée. */
+  lessons: readonly string[];
   to: string | null;
 }
 function lineOf(step: Step): Line {
   if (step.type === 'lecon')
-    return { title: lessonById(step.id)?.title ?? '', concepts: [], to: lessonPath(step.id) };
+    return { title: lessonById(step.id)?.title ?? '', lessons: [], to: lessonPath(step.id) };
   if (step.type === 'question') {
     const q = questionById(step.id);
     return {
       title: q?.title ?? t('Exercice'),
-      concepts: q?.concepts ?? [],
+      lessons: q?.concepts.map((c) => CONCEPT_LESSON[c]) ?? [],
       to: `/exercices/question/${step.id}`,
     };
   }
-  if (step.mode === 'jour')
-    return { title: t('Puzzle du jour'), concepts: [], to: '/puzzles/jour' };
+  if (step.mode === 'jour') return { title: t('Puzzle du jour'), lessons: [], to: '/puzzles/jour' };
   return {
     title: SCENE_TEXTS[step.scene].name,
-    concepts: [SCENES[sceneRank(step.scene)].concept],
+    lessons: [SCENE_LESSON[step.scene]],
     to: step.mode === 'erreurs' ? `/puzzles/revoir/${step.scene}/${step.seed}` : null,
   };
 }
+
+/** Au-delà, la liste ne dit plus par où commencer. */
+const MAX_LESSONS = 3;
 
 /** Ce qui est réussi, ce qui reviendra et quand, et la leçon des thèmes ratés. */
 function Summary({ session: { steps, results } }: { session: DailySession }) {
@@ -257,8 +258,7 @@ function Summary({ session: { steps, results } }: { session: DailySession }) {
   const missed = graded.filter((l) => l.result!.verdict === 'mistake');
   const good = graded.length - missed.length;
   const again = lines.filter((l) => backText(l.step, l.result)).length;
-  // Deux thèmes peuvent mener à la même leçon.
-  const lessons = new Map(missed.flatMap((l) => l.concepts).map((c) => [CONCEPT_LESSON[c], c]));
+  const lessons = [...new Set(missed.flatMap((l) => l.lessons))].slice(0, MAX_LESSONS);
   return (
     <section className="recapitulatif">
       <div role="status">
@@ -273,7 +273,17 @@ function Summary({ session: { steps, results } }: { session: DailySession }) {
             : t('Rien à revoir de cette séance.')}
         </p>
       </div>
-      <ToWork concepts={[...lessons.values()].slice(0, 3)} />
+      {lessons.length > 0 && (
+        <p>
+          {t('À relire :')}{' '}
+          {lessons.map((id, i) => (
+            <span key={id}>
+              {i > 0 && ', '}
+              <a href={href(lessonPath(id))}>{lessonById(id)!.title}</a>
+            </span>
+          ))}
+        </p>
+      )}
       <div className="actions">
         <a className="bouton" href={href('/')}>
           {t('Revenir à l’accueil')}

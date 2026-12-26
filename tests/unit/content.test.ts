@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LESSON_IDS } from '../../src/content/catalog.ts';
+import { LESSON_SCENE, SCENE_LESSON } from '../../src/content/concepts.ts';
 import { GLOSSARY } from '../../src/content/glossary.ts';
 import { COURSES, LESSONS } from '../../src/content/lessons/index.ts';
 import { SCENARIOS } from '../../src/content/scenarios/index.ts';
@@ -11,6 +12,7 @@ import { potTotal, visibleBoard } from '../../src/domain/hand.ts';
 import { resolveScenario } from '../../src/domain/scenario.ts';
 import { chartById } from '../../src/strategy/charts.ts';
 import { computeEquity } from '../../src/strategy/equity.ts';
+import { isRanked, SCENES } from '../../src/strategy/puzzle.ts';
 import { parseHolding, parseRange } from '../../src/strategy/ranges.ts';
 
 const equity = (hero: string, villain: string, board: string) => {
@@ -116,6 +118,31 @@ describe('leçons', () => {
         Math.abs(equity(f.hero, f.villain, f.board) - f.equity),
         `${l.id} : ${f.claim}`,
       ).toBeLessThanOrEqual(f.tolerance ?? 0.01);
+  });
+});
+
+describe('passerelles entre leçons et puzzles', () => {
+  it('chaque scénario a sa leçon, qui parle de son thème', () => {
+    for (const { id, concept } of SCENES) {
+      const lesson = LESSONS.find((l) => l.id === SCENE_LESSON[id]);
+      expect(lesson, id).toBeDefined();
+      // Deux leçons traitent leur scénario sans en porter le thème : elles sont vérifiées à la main.
+      if (!['barrel', 'probe'].includes(id)) expect(lesson!.concepts, id).toContain(concept);
+    }
+  });
+
+  it('chaque leçon mène à un puzzle coté, ou dit qu’aucun ne la travaille', () => {
+    expect(Object.keys(LESSON_SCENE)).toEqual([...LESSON_IDS]);
+    const without = LESSON_IDS.filter((id) => LESSON_SCENE[id] === null);
+    expect(without).toEqual([
+      'deroulement-d-une-main',
+      'classement-des-mains',
+      'actions-et-relances',
+      'rapport-tapis-pot',
+      's-adapter-aux-profils',
+      'mental-et-jeu-responsable',
+    ]);
+    for (const scene of Object.values(LESSON_SCENE)) if (scene) expect(isRanked(scene)).toBe(true);
   });
 });
 

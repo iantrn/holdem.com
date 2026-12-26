@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CONCEPT_LESSON } from '../../../content/concepts.ts';
+import { SCENE_LESSON } from '../../../content/concepts.ts';
 import { SCENE_TEXTS } from '../../../content/puzzles.ts';
 import { lessonTitle } from '../../../content/titles.ts';
 import type { Verdict } from '../../../domain/scenario.ts';
 import {
   isRanked,
-  sceneRank,
-  SCENES,
   type PuzzleAsk,
   type PuzzleOption,
   type PuzzleStep,
@@ -51,8 +49,7 @@ export function Correction(props: Props) {
   const played = ask.options[chosen.next];
   // Seules les actions notées ont été proposées.
   const verdict = chosen.verdict!;
-  const { concept } = SCENES[sceneRank(step.scene)];
-  const lesson = CONCEPT_LESSON[concept];
+  const lesson = SCENE_LESSON[step.scene];
   const { name, idea } = SCENE_TEXTS[step.scene];
   // Un seul bouton à la fois. Pendant le calcul, aucun : il changerait de rôle sous le doigt.
   const main = follow?.ask
@@ -66,6 +63,7 @@ export function Correction(props: Props) {
     const phone = matchMedia('(max-width: 40rem)').matches;
     result.current?.scrollIntoView({ block: phone ? 'start' : 'nearest' });
   }, []);
+  const lessonLink = <a href={href(`/apprendre/${lesson}`)}>{lessonTitle(lesson)}</a>;
   return (
     <section
       className="correction puzzle-correction"
@@ -106,6 +104,13 @@ export function Correction(props: Props) {
             {step.side === 'preflop' || !isRanked(step.scene) ? t('Approximation') : t('Solveur')}
           </span>{' '}
           {firstSentence(idea)}
+          {/* Après une erreur, la leçon se voit d'emblée ; elle reste aussi dans « Pourquoi ». */}
+          {verdict === 'mistake' && (
+            <>
+              {' '}
+              {t('Leçon :')} {lessonLink}
+            </>
+          )}
         </p>
         <div className="suite">
           {main && (
@@ -125,7 +130,7 @@ export function Correction(props: Props) {
         <Figures step={step} ask={ask} />
         <Rivals step={step} ask={ask} />
         <p>
-          {t('Pour approfondir :')} <a href={href(`/apprendre/${lesson}`)}>{lessonTitle(lesson)}</a>
+          {t('Pour approfondir :')} {lessonLink}
         </p>
       </Volet>
       <Volet title={t('Détails')} hint={t('EV, pertes, méthode')}>

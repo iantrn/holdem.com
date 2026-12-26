@@ -48,7 +48,7 @@ test('première visite : leçon, cinq questions, reprise le même jour, bilan', 
   await expect(page.locator('.recapitulatif .liste > li')).toHaveCount(6);
   const missed = await page.locator('.recapitulatif li[data-verdict="mistake"]').count();
   await expect(page.getByText(/^Revient le /)).toHaveCount(missed);
-  await expect(page.getByText('À travailler :')).toHaveCount(missed ? 1 : 0);
+  await expect(page.getByText('À relire :')).toHaveCount(missed ? 1 : 0);
   await page.getByRole('link', { name: 'Revenir à l’accueil' }).click();
   await expect(page.getByText('Faite aujourd’hui. Une autre vous attend demain.')).toBeVisible();
 });

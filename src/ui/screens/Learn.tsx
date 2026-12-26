@@ -1,6 +1,8 @@
 import { Bookmark as BookmarkIcon, BookmarkCheck, Check as CheckIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { GLOSSARY } from '../../content/glossary.ts';
+import type { LessonId } from '../../content/catalog.ts';
+import { LESSON_SCENE } from '../../content/concepts.ts';
 import { courseOf, COURSES, lessonById, LESSONS } from '../../content/lessons/index.ts';
 import { lessonSteps, lessonText } from '../../content/steps.ts';
 import { lessonTitle } from '../../content/titles.ts';
@@ -349,6 +351,7 @@ function Quiz({ lesson }: { lesson: Lesson }) {
   const good = Object.values(answers).filter(Boolean).length;
   const passed = good / total >= PASS_SCORE;
   const course = courseOf(lesson.id)!;
+  const scene = LESSON_SCENE[lesson.id as LessonId];
   const next = LESSONS[LESSONS.indexOf(lesson) + 1] as Lesson | undefined;
 
   const answer = (i: number, correct: boolean) => {
@@ -417,6 +420,11 @@ function Quiz({ lesson }: { lesson: Lesson }) {
                     href={href(drillPath({ concepts: lesson.concepts }))}
                   >
                     {t('S’exercer sur ce thème')}
+                  </a>
+                )}
+                {passed && scene && (
+                  <a className="bouton bouton-clair" href={href(`/puzzles/theme/${scene}`)}>
+                    {t('S’exercer en puzzle')}
                   </a>
                 )}
                 {passed && next && (
