@@ -5,16 +5,16 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**26/12 10:23 UTC.** Vérifications en pause (385 lots WebAssembly sur 472, 0 écart). Écran de résultat en cours
+**26/12 10:32 UTC.** Écran de résultat poussé. Comparaison WebAssembly et contrôles d'interface en cours
 
-**Prochaine action** : implémenter PROMPT_UI.md, pousser, puis reprendre les vérifications
+**Prochaine action** : suivre qualif6.sh, refaire verify, Firefox et WebKit, parcours, puis cinq flops et rapports
 <!-- fin -->
 
 ### Suite prévue
 
-Tâche en cours : l'écran de résultat, [PROMPT_UI.md](PROMPT_UI.md). Les vérifications de la [phase finale](PROMPT_FINAL.md) sont en pause depuis le 26/12 à 10:22 UTC.
+L'écran de résultat de [PROMPT_UI.md](PROMPT_UI.md) est fait et poussé (`1bcefe6`). Les vérifications de la [phase finale](PROMPT_FINAL.md) ont repris le 26/12 à 10:35 UTC. État au moment de la pause :
 
-| Vérification en pause | Fait | Reste |
+| Vérification | Fait | Reste |
 |---|---|---|
 | WebAssembly contre natif, 472 lots de 500 graines | 385 lots, 0 graine différente | **Incomplet** : 87 lots (`semi-bluff` 3, `taille` 30, `trois` 20, `value` 34) |
 | Cinq flops neufs, dix fois plus d'itérations | Rien | **Incomplet** : tout |
