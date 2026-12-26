@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**26/12 16:40 UTC.** Qualification version 6 en cours : audit 10 fois, 8 scénarios sur 8 ; lots de 500 graines, 472 en natif, 472 en WebAssembly
+**26/12 16:41 UTC.** Cinq flops neufs finis, aucune note ne change ; contrôles finaux des navigateurs en cours
 
-**Prochaine action** : suivre qualif6.sh, puis D1 final et rapports
+**Prochaine action** : lire les délais et les tests Firefox et WebKit, puis clone propre et verify
 <!-- fin -->
 
 ### Suite prévue
@@ -16,15 +16,10 @@ L'écran de résultat et la main en clair sur la table ([PROMPT_MAIN.md](PROMPT_
 
 | Vérification | Fait | Reste |
 |---|---|---|
-| WebAssembly contre natif, 472 lots de 500 graines | 472 lots, 236 000 graines, aucune différence | Rien |
-| Cinq flops neufs, dix fois plus d'itérations | Rien | **Incomplet** : tout |
-| Rapports définitifs, clone propre | Rien | Tout |
-
-Reprise dans `solver/`, les cinq flops :
-
-```bash
-cargo run --release --bin puzzles -- auditer --flops 1 --rang 45 --fils 4 --suffixe long
-```
+| WebAssembly contre natif, 472 lots de 500 graines | 236 000 graines, aucune différence | Rien |
+| Cinq flops neufs, dix fois plus d'itérations | 769 mains, aucune note changée | Rien |
+| Rapports définitifs | Complétés | Relire les mesures du navigateur après le dernier passage |
+| Code final : délais, Firefox, WebKit, clone propre, `npm run verify` | En calcul | À lire, puis clore |
 
 ## Fait
 
@@ -54,6 +49,7 @@ cargo run --release --bin puzzles -- auditer --flops 1 --rang 45 --fils 4 --suff
 | Turn et rivière, version 6, 3 250 puzzles sur des graines neuves, dix fois plus d'itérations | 8 380 notes, aucune ne change | `puzzles auditer --graines 500 --depuis 7000000` |
 | 21 scénarios, version 6, par lots de 500 graines | 212 516 puzzles, au moins 10 000 par scénario, 0 faute | `puzzles controler --lots`, `puzzles bilan` |
 | Natif contre WebAssembly, les mêmes 236 000 graines une par une, version 6 | Aucune différence | `npm run puzzles:compare -- --lots --fils 4` |
+| Cinq flops neufs, version 6, un par ligne, 1 000 itérations | 769 mains posables, aucune note ne change | `puzzles auditer --flops 1 --rang 45` |
 | Vérification finale : `verify`, Rust, délais, Firefox et WebKit | Au vert, après correction de deux tests qui dépendaient du hasard et de la barre des choix à 360 px | `npm run verify`, `npm run bench:puzzles`, `npm run e2e:navigateurs` |
 | Comparaison par lots : un verdict d'une version antérieure comptait comme fait | 12 lots de la version 6 étaient sautés ; la reprise compare maintenant les versions, et ces lots sont refaits | `npx tsx scripts/compare-puzzles.ts --lots --fils 4` |
 | Écran de résultat, deuxième passe : un seul bouton, fin du coup et cotes dans « Détails », menu complet en fin de main | 145 tests concernés sur 145, six captures ouvertes | `npx playwright test puzzles duel jouer ipad faiblesses accessibilite --trace off` |

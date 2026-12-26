@@ -1,6 +1,6 @@
 # Mode Puzzles : conformité au cahier des charges
 
-25 décembre 2026, branche `nuit`. Chaque ligne donne la preuve qui se relance. « Parcours » désigne `npx tsx scripts/parcours-puzzles.ts` : il construit le site dans un dossier neuf et joue tout le mode sur ordinateur, téléphone de 360 px, iPad en portrait et en paysage, dans Chromium. Les noms entre guillemets sont ceux des tests.
+25 et 26 décembre 2026, branche `nuit`. Chaque ligne donne la preuve qui se relance. « Parcours » désigne `npx tsx scripts/parcours-puzzles.ts` : il construit le site dans un dossier neuf et joue tout le mode sur ordinateur, téléphone de 360 px, iPad en portrait et en paysage, dans Chromium. Les noms entre guillemets sont ceux des tests.
 
 ## Contenu
 

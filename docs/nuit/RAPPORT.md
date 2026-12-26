@@ -1,10 +1,21 @@
 # Rapport de la session de nuit
 
-25 décembre 2026, branche `nuit`. Mesures faites dans une machine cloud, Xeon 2,1 GHz à 4 cœurs, sans affichage. **Elles ne valent pas pour un iPad** : aucun iPad réel n'a servi, seulement WebKit 26.6 aux formats iPad Pro 11 (portrait et paysage) et iPhone 15.
+25 et 26 décembre 2026, branche `nuit`, ni fusionnée ni publiée. Mesures faites dans une machine cloud, Xeon 2,1 GHz à 4 cœurs, sans affichage. **Elles ne valent pas pour un iPad** : aucun iPad réel n'a servi, seulement WebKit 26.6 aux formats iPad Pro 11 (portrait et paysage) et iPhone 15.
 
 ## État des objectifs
 
-_Contrôle en cours._
+| Objectif | État | Preuve |
+|---|---|---|
+| Des puzzles sans réponse fausse | Satisfait dans les limites mesurées | Aucune note changée par un calcul dix fois plus long : 3 250 puzzles de turn et de rivière, 769 mains sur cinq flops neufs |
+| 10 000 puzzles par scénario | Satisfait | 21 scénarios, 212 516 puzzles, aucune faute |
+| Même résultat en natif et dans le navigateur | Satisfait | 236 000 graines comparées une par une au module WebAssembly, dans Node, aucune différence |
+| Règles, pots, commission, ICM | Satisfait | Références écrites à part, plus bas |
+| Points faibles et « Mes faiblesses » | Satisfait | `tests/unit/decisions.test.ts`, `tests/e2e/faiblesses.spec.ts` |
+| Mains complètes contre le solveur | Satisfait, notes indicatives après le flop | 100 000 mains simulées, `tests/e2e/duel.spec.ts` |
+| Écran de résultat lisible sur téléphone, main en clair sur la table | Satisfait | « à 360 × 740, verdict, barres et bouton principal se voient sans défiler », `tests/e2e/main.spec.ts` |
+| Postflop à trois joueurs et plus | **Satisfait en partie** | Rivière à trois joueurs seulement, hors classement. Le reste est masqué |
+| `noUncheckedIndexedAccess` | **Non satisfait** | 1 276 accès signalés, aucun vrai défaut dans ceux relus : [décision](DECISIONS.md) |
+| Essai sur un vrai iPad | **Non satisfait** | Aucun appareil Apple ici |
 
 ## Bugs trouvés, preuve et correction
 
@@ -43,7 +54,17 @@ Contrôles qui n'ont rien trouvé : règles, pots annexes et tapis incomplets su
 |---|---|---|
 | Flop, 10 flops résolus de nouveau en 1 000 itérations au lieu d'une centaine | 1,60 % des mains posables, 36 % du pot au pire | 0 sur ces flops et dix autres, 2 474 mains posables |
 | Turn et rivière, dix fois plus d'itérations | 9 puzzles sur 1 457, soit 0,62 % | 0 sur 3 250, graines jamais vues |
-_Contrôle en cours._
+| Cinq flops neufs, un par ligne, 1 000 itérations | Non mesuré : ces flops n'ont servi à aucun réglage | 0 sur 769 mains posables |
+
+Les cinq flops, résolus à 0,05 à 0,13 % du pot de l'équilibre au lieu de 0,29 à 0,35 % :
+
+| Ligne | Flop | Mains posables | Notes changées |
+|---|---|---|---|
+| Bouton contre grosse blinde, 100 bb | 3♣ 6♣ 9♦ | 189 | 0 |
+| Bouton contre grosse blinde, 30 bb | 6♣ 8♦ T♥ | 418 | 0 |
+| Milieu contre grosse blinde, 100 bb | 2♣ 5♣ T♦ | 83 | 0 |
+| Pot sur-relancé face au bouton | 6♣ J♣ Q♦ | 33 | 0 |
+| Pot sur-relancé face au cutoff | 6♣ Q♦ K♣ | 46 | 0 |
 
 Détail à la turn et à la rivière, version 6, 500 graines par scénario à partir de 7 000 000 :
 
@@ -83,7 +104,10 @@ Origine des 486 344 décisions : 38 % solveur (avant le flop), 60 % approximatio
 ## Ce qui reste non vérifié
 
 - **Aucun iPad réel** : ni Safari, ni sa mémoire, ni sa vitesse.
-_Contrôle en cours._
+- **Les autres flops** : 25 sur 250 ont été résolus de nouveau en 1 000 itérations. Les 225 autres suivent les mêmes règles, sans ce contrôle.
+- **Avant le flop à trois joueurs et plus** : aucune solution certifiée n'existe. Les notes de six formats ont été relues dans une stratégie apprise dix fois plus longtemps : une a changé sur 1 662 mains, aucun bon coup n'est devenu une erreur. Les autres formats n'ont pas eu ce contrôle.
+- **Le coût exact d'une erreur** à la turn et à la rivière : la note tient, mais le montant peut bouger de plusieurs points de pot.
+- **La calibration du « Solveur de table »** déjà publié garde le défaut décrit dans le [rapport des puzzles](../puzzles/RAPPORT.md#défaut-trouvé-pas-corrigé-ailleurs).
 
 ## Tout revérifier
 
@@ -117,7 +141,7 @@ Turns et rivières résolues de nouveau, dix fois plus longtemps :
 cd solver && cargo run --release --bin puzzles -- auditer --graines 300 --fois 10
 ```
 
-Flops résolus de nouveau, une demi-heure et plus :
+Flops résolus de nouveau, une demi-heure et plus. Les cinq flops neufs sont ceux de `--flops 1 --rang 45` :
 
 ```bash
 cd solver && cargo run --release --bin puzzles -- auditer --flops 2 --rang 25

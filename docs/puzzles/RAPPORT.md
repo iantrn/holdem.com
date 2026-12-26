@@ -1,6 +1,6 @@
 # Mode Puzzles : rapport
 
-Écran : « Puzzles » (`#/puzzles`). Les choix sont expliqués dans [DECISIONS.md](DECISIONS.md), toutes les mesures sont dans [BASELINE.md](../solver/BASELINE.md#mesures-des-puzzles). 25 décembre 2026, Xeon 2,1 GHz à 4 cœurs, sans affichage. Aucun vrai téléphone, ni Safari, n'a été essayé. Points faibles et mains contre le solveur : [rapport de la nuit](../nuit/RAPPORT.md).
+Écran : « Puzzles » (`#/puzzles`). Les choix sont expliqués dans [DECISIONS.md](DECISIONS.md), toutes les mesures sont dans [BASELINE.md](../solver/BASELINE.md#mesures-des-puzzles). 25 et 26 décembre 2026, Xeon 2,1 GHz à 4 cœurs, sans affichage. Aucun vrai téléphone, ni Safari, n'a été essayé. Points faibles et mains contre le solveur : [rapport de la nuit](../nuit/RAPPORT.md).
 
 ## Ce qui marche
 
@@ -108,7 +108,7 @@ Avant le flop, le tri se fait à la fabrication des tables, d'où 0 % : 40 % des
 |---|---|
 | Turn et rivière résolues de nouveau, dix fois plus d'itérations, 3 250 puzzles sur des graines jamais vues | **Aucune des 8 380 notes ne change.** Le montant d'une perte affichée, lui, bouge : 0 à 0,2 % du pot en médiane, 3 à 5 % au 99e centile, 12 % au pire, sur des actions qui restent des erreurs |
 | 20 flops déjà résolus en 1 000 itérations, relus avec les règles actuelles, 2 474 mains posables | Aucune note ne change |
-_Contrôle en cours._
+| Cinq flops neufs, un par ligne, résolus de nouveau en 1 000 itérations, 769 mains posables | Aucune note ne change |
 | Natif contre WebAssembly, les 236 000 graines de la qualification une par une | **Aucune différence** : même texte, cartes, actions, fréquences, EV et notes, ou même refus. Une graine sur dix est jouée jusqu'au bout |
 | Ouvertures à 100 bb contre les chartes du dépôt, 145 mains | Aucun désaccord |
 | Autres décisions préflop contre les solutions avec vrais flops, 220 mains | Un écart au-dessus de 2 %, de 0,15 bb |
