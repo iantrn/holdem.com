@@ -305,6 +305,12 @@
     margin-top: 0;
   }
 }
+/* Au doigt, les onglets sont plus hauts : le nom de la main passerait sous la barre des choix. */
+@media (max-width: 40rem) and (max-height: 47rem) {
+  .puzzle .table:is([data-seats='2'], [data-seats='6']) {
+    margin-top: calc(-1 * var(--e2));
+  }
+}
 @media (max-width: 40rem) {
   .progression :is(th, td) {
     padding-inline: var(--e1);

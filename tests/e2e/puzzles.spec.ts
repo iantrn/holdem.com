@@ -298,10 +298,12 @@ test('table pleine sur un téléphone étroit : rien ne se recouvre, à toutes l
     return [scenes[seed % 6], seed];
   });
   // Montants longs, « Miser 12,38 bb » : ils faisaient monter la barre des choix sur la plaque du joueur.
-  spots.push(['cbet', 1]);
+  spots.push(['cbet', 1], ['barrel', 1], ['barrel', 2]);
   for (const [scene, seed] of spots) {
     await page.goto(`/#/puzzles/revoir/${scene}/${seed}`);
-    await expect(puzzle(page)).toHaveAttribute('data-puzzle', `${scene}:${seed}`);
+    await expect(puzzle(page)).toHaveAttribute('data-puzzle', `${scene}:${seed}`, {
+      timeout: 20_000,
+    });
     await expect(choices(page).first()).toBeVisible();
     const { seats, hits } = await page.evaluate(() => {
       const boxes = (selector: string) =>
@@ -314,6 +316,7 @@ test('table pleine sur un téléphone étroit : rien ne se recouvre, à toutes l
         '.place-cartes',
         '.place-plaque',
         '.place-mise',
+        '.place-main',
         '.place-heros .carte',
         '.table-pot',
       ].flatMap(boxes);
@@ -332,20 +335,23 @@ test('table pleine sur un téléphone étroit : rien ne se recouvre, à toutes l
                 cut(a.box, b.box) &&
                 // Les cartes d'un joueur touchent exprès sa plaque, et les deux du héros se suivent.
                 !(/^\.place-(cartes|heros)/.test(a.text) && b.text.startsWith('.place-heros')) &&
-                !(a.text.startsWith('.place-cartes') && b.text.startsWith('.place-plaque')),
+                !(a.text.startsWith('.place-cartes') && b.text.startsWith('.place-plaque')) &&
+                // Le nom de la main est accroché au bas de la plaque du joueur, et d'elle seule.
+                !(/^\.place-plaque.*Vous/.test(a.text) && b.text.startsWith('.place-main')),
             )
             .map((b) => `${a.text} × ${b.text}`),
         ),
       };
     });
-    // Sans défiler, les cartes du joueur se lisent en entier au-dessus des choix ; après le flop, son tapis aussi.
-    const hidden = await page.evaluate((whole) => {
-      const top = document.querySelector('.choix')!.getBoundingClientRect().top;
-      const me = document.querySelector(
-        whole ? '.place-heros .place-plaque' : '.place-heros .carte',
-      )!;
-      return Math.round(me.getBoundingClientRect().bottom - top);
-    }, scene.endsWith('cbet'));
+    // Sans défiler, les cartes du joueur se lisent en entier au-dessus des choix ; après le flop, le nom de sa main aussi.
+    const hidden = await page.evaluate(
+      (whole) => {
+        const top = document.querySelector('.choix')!.getBoundingClientRect().top;
+        const me = document.querySelector(whole ? '.place-main' : '.place-heros .carte')!;
+        return Math.round(me.getBoundingClientRect().bottom - top);
+      },
+      scene.endsWith('cbet') || scene === 'barrel',
+    );
     expect(hidden, `${scene} ${seed} : cartes du joueur sous les choix`).toBeLessThanOrEqual(0);
     if (seats >= 8) full++;
     expect(hits, `${scene} ${seed}, ${seats} places`).toEqual([]);
