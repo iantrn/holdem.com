@@ -30,7 +30,8 @@ test('résoudre une rivière, lire une main et suivre une ligne', async ({ page 
 
   // La solution survit à un aller-retour, et signale une question modifiée.
   await page.goto('/#/etudier');
-  await page.getByRole('link', { name: 'Solveur', exact: true }).click();
+  await page.getByRole('link', { name: 'Résoudre une situation' }).click();
+  await page.getByRole('link', { name: 'Au flop', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Solution' })).toBeVisible();
   await expect(page.getByText('La question a changé depuis.')).toBeVisible();
 });
@@ -111,7 +112,8 @@ test('répondre en une seconde au flop, puis à chaque carte', async ({ page }) 
 
 test('partir du préflop et arriver sur un flop résolu', async ({ page }) => {
   await page.goto('/#/etudier');
-  await page.getByRole('link', { name: 'Solveur préflop' }).click();
+  await page.getByRole('link', { name: 'Résoudre une situation' }).click();
+  await page.getByRole('link', { name: 'En tête-à-tête' }).click();
   await expect(page.getByRole('heading', { name: 'Petite blinde parle' })).toBeVisible();
   await page.getByRole('button', { name: /^AA/ }).click();
   await expect(page.getByRole('table', { name: 'AA' }).getByRole('row')).toHaveCount(4);
@@ -161,4 +163,39 @@ test('enregistrer une solution, la rouvrir après rechargement, la supprimer', a
   await page.getByRole('button', { name: 'Supprimer Rivière polarisée' }).click();
   await page.getByRole('button', { name: 'Supprimer définitivement Rivière polarisée' }).click();
   await expect(page.getByRole('link', { name: 'Rivière polarisée' })).toHaveCount(0);
+});
+
+test('une seule porte : chaque situation ouvre le bon solveur, prérempli, en deux gestes', async ({
+  page,
+}) => {
+  const from = async (name: string) => {
+    await page.goto('/#/etudier');
+    await page.getByRole('link', { name: 'Résoudre une situation' }).click();
+    await page.getByRole('link', { name, exact: true }).click();
+  };
+  await from('En tête-à-tête');
+  await expect(page.getByRole('heading', { name: 'Petite blinde parle' })).toBeVisible();
+  await from('À une table de six');
+  await expect(page.getByLabel('Situation')).toHaveValue('bb-face-btn');
+  await expect(page.getByRole('heading', { name: /parle$/ })).toBeVisible();
+  await from('En tournoi');
+  await expect(page.getByLabel('Format')).toHaveValue('mtt');
+  await from('À la rivière');
+  await expect(page.getByRole('heading', { name: 'Solveur', level: 1 })).toBeVisible();
+  await expect(page.locator('form .cartes .carte, form .carte')).toHaveCount(5);
+  // Trois joueurs voient le flop à une table de six.
+  await from('Au flop, au turn ou à la rivière');
+  await expect(page.getByLabel('Joueurs')).toHaveValue('6');
+  await expect(page.getByRole('heading', { name: 'SB parle' })).toBeVisible();
+  // Le retour mène au choix de la situation, et les anciennes adresses répondent toujours.
+  await page.getByRole('link', { name: 'Résoudre une situation' }).click();
+  await expect(page.getByRole('heading', { name: 'Avant le flop' })).toBeVisible();
+  for (const [path, title] of [
+    ['preflop', 'Solveur préflop'],
+    ['solveur', 'Solveur'],
+    ['table', 'Solveur de table, de 2 à 9 joueurs'],
+  ]) {
+    await page.goto(`/#/etudier/${path}`);
+    await expect(page.getByRole('heading', { name: title, level: 1, exact: true })).toBeVisible();
+  }
 });

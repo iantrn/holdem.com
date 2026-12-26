@@ -13,6 +13,7 @@ import { Odds } from './study/Odds.tsx';
 import { Preflop } from './study/Preflop.tsx';
 import { PushFold } from './study/PushFold.tsx';
 import { Ranges } from './study/Ranges.tsx';
+import { Situations } from './study/Situations.tsx';
 import { Solver } from './study/Solver.tsx';
 import { TableSolver } from './study/TableSolver.tsx';
 
@@ -21,6 +22,8 @@ const TOOLS: {
   title: string;
   intro: string;
   render: (p: ScreenProps) => ReactNode;
+  /** Absent de la liste : on y arrive par « Résoudre une situation ». */
+  solver?: true;
 }[] = [
   {
     path: 'chartes',
@@ -45,13 +48,21 @@ const TOOLS: {
     render: ({ location }) => <Equity query={location.query} />,
   },
   {
+    path: 'resoudre',
+    title: t('Résoudre une situation'),
+    intro: t('Préflop, flop, turn ou rivière, de 2 à 9 joueurs : le bon solveur s’ouvre prérempli'),
+    render: () => <Situations />,
+  },
+  {
     path: 'preflop',
+    solver: true,
     title: t('Solveur préflop'),
     intro: t('Les décisions d’avant le flop, déjà résolues, puis la suite en une seconde'),
     render: ({ location }) => <Preflop query={location.query} />,
   },
   {
     path: 'solveur',
+    solver: true,
     title: t('Solveur'),
     intro: t('L’équilibre d’un flop, d’un turn ou d’une rivière, range contre range'),
     render: ({ location }) => (
@@ -60,6 +71,7 @@ const TOOLS: {
   },
   {
     path: 'table',
+    solver: true,
     title: t('Solveur de table, de 2 à 9 joueurs'),
     intro: t('Un coup complet, décision par décision, avec la méthode et la fiabilité de chacune'),
     render: ({ location }) => <TableSolver query={location.query} />,
@@ -91,7 +103,15 @@ export function Study(props: ScreenProps) {
   const tool = TOOLS.find((x) => x.path === section);
   if (tool)
     return (
-      <Page title={tool.title} intro={tool.intro} back={{ to: '/etudier', label: t('Étudier') }}>
+      <Page
+        title={tool.title}
+        intro={tool.intro}
+        back={
+          tool.solver
+            ? { to: '/etudier/resoudre', label: t('Résoudre une situation') }
+            : { to: '/etudier', label: t('Étudier') }
+        }
+      >
         {tool.render(props)}
       </Page>
     );
@@ -115,9 +135,11 @@ export function Study(props: ScreenProps) {
           </a>
         </section>
         <ul className="liste">
-          {others.map((x) => (
-            <Row key={x.path} to={`/etudier/${x.path}`} title={x.title} text={x.intro} as="h2" />
-          ))}
+          {others
+            .filter((x) => !x.solver)
+            .map((x) => (
+              <Row key={x.path} to={`/etudier/${x.path}`} title={x.title} text={x.intro} as="h2" />
+            ))}
         </ul>
       </div>
     </Page>

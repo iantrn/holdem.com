@@ -9,7 +9,8 @@ test('suivre un coup de neuf joueurs jusqu’à la rivière, avec la fiabilité 
   page,
 }) => {
   await page.goto('/#/etudier');
-  await page.getByRole('link', { name: 'Solveur de table, de 2 à 9 joueurs' }).click();
+  await page.getByRole('link', { name: 'Résoudre une situation' }).click();
+  await page.getByRole('link', { name: 'À une autre table' }).click();
   await expect(page.getByRole('heading', { name: 'UTG parle' })).toBeVisible();
   await expect(reliability(page)).toContainText('Approximation.');
   await page.getByText('Comment cette réponse est obtenue').click();

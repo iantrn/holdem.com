@@ -5,9 +5,9 @@ Demande en cours : [PROMPT_FINAL.md](PROMPT_FINAL.md), réaliser les douze idée
 ## État
 
 <!-- suivi -->
-**26/12 23:27 UTC.** Idée en cours : 9 (une porte pour les solveurs)
+**26/12 23:30 UTC.** Idée en cours : 10 (choisir sa place)
 
-**Prochaine action** : une entrée dans Étudier demande la situation puis ouvre le bon solveur prérempli
+**Prochaine action** : place fixe et option « passer les mains que la charte couche » dans Régler la table
 
 **Reprise** : `git status`, `git log --oneline -5`, puis cette page
 <!-- fin -->
@@ -26,6 +26,7 @@ Poids : JavaScript et CSS compressés, avant puis après. Départ : 318,8 Ko.
 | 6. Abréviations expliquées | Livrée | Aucun sigle avant sa leçon ni dans les questions de niveau 1 (`content.test.ts`) ; définition au doigt et au clavier (`sigles.spec.ts`) ; 219 tests de bout en bout passent | 326,2 → 327,7 Ko |
 | 7. Exercices dans l'écran | Livrée | Table et toutes les réponses visibles à 360 × 740 pour chaque type de question, 30 passages de suite (`exercices.spec.ts`) ; page Exercices sous trois écrans, contre six | 327,7 → 327,9 Ko |
 | 8. Un seul tableau de progrès | Livrée | Deux sources côte à côte, jamais additionnées (`faiblesses.spec.ts`) ; le Bilan y renvoie ; 50 tests de bout en bout concernés passent | 327,9 → 329,0 Ko |
+| 9. Une porte pour les solveurs | Livrée, sans la baisse de poids supposée | Chaque situation atteint le bon solveur prérempli en deux gestes (`solveur.spec.ts`) ; anciennes adresses valides ; 67 tests des écrans d'étude passent | 329,0 → 329,5 Ko |
 
 # Journal de la session de nuit, close
 

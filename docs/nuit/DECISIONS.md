@@ -146,3 +146,9 @@ Méthode : 1 607 mains à six simulées entre bots (`playHand`, graines `mesure0
 - **Deux seuils gardés** : dix réponses pour afficher un taux, vingt décisions pour un point faible calculé. Ils répondent à deux questions différentes, et l'écran les dit.
 - **Le Bilan garde le détail** des puzzles : perte en bb, sortes d'erreurs, rappels, réussite par scénario. Il renvoie à Statistiques en tête.
 - **Une main jouée à la table n'y figure pas** : ses décisions ne sont pas notées par un calcul sûr, et rien n'en est gardé sans que le joueur l'enregistre.
+
+### Idée 9, une porte pour les solveurs
+
+- **« Résoudre une situation »** remplace trois lignes d'Étudier. On y choisit la rue et le nombre de joueurs ; le bon solveur s'ouvre avec un exemple prérempli, qui se modifie sur place.
+- **Les trois écrans restent**, avec leurs adresses : ils ne répondent pas à la même question (solution préflop déjà calculée, équilibre range contre range, coup complet à plusieurs).
+- **Le poids ne baisse pas**, contrairement à ce que la fiche supposait [S]. Les trois écrans partagent déjà la grille, les cartes et le lecteur de solution ; il ne reste pas de code en double à retirer. La page ajoute 0,5 Ko.

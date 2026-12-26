@@ -19,6 +19,7 @@ for (const route of [
   'analyser',
   'analyser/saisir',
   'etudier',
+  'etudier/resoudre',
   'etudier/solveur',
   'etudier/table',
   'puzzles',
