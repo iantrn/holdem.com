@@ -5,23 +5,31 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**26/12 10:16 UTC.** Qualification version 6 en cours : audit 10 fois, 8 scénarios sur 8 ; lots de 500 graines, 472 en natif, 343 en WebAssembly
+**26/12 10:23 UTC.** Vérifications en pause (385 lots WebAssembly sur 472, 0 écart). Écran de résultat en cours
 
-**Prochaine action** : suivre qualif6.sh, puis D1 final et rapports
+**Prochaine action** : implémenter PROMPT_UI.md, pousser, puis reprendre les vérifications
 <!-- fin -->
 
 ### Suite prévue
 
-Phase finale de [PROMPT_FINAL.md](PROMPT_FINAL.md), dernière étape : finir les contrôles, puis les rapports et un clone propre.
+Tâche en cours : l'écran de résultat, [PROMPT_UI.md](PROMPT_UI.md). Les vérifications de la [phase finale](PROMPT_FINAL.md) sont en pause depuis le 26/12 à 10:22 UTC.
 
-Reprendre dans `solver/`, puis à la racine. Les lots déjà faits ne sont pas refaits :
+| Vérification en pause | Fait | Reste |
+|---|---|---|
+| WebAssembly contre natif, 472 lots de 500 graines | 385 lots, 0 graine différente | **Incomplet** : 87 lots (`semi-bluff` 3, `taille` 30, `trois` 20, `value` 34) |
+| Cinq flops neufs, dix fois plus d'itérations | Rien | **Incomplet** : tout |
+| Rapports définitifs, clone propre | Rien | Tout, plus les contrôles d'interface à refaire après l'écran de résultat |
 
-```bash
-cargo run --release --bin puzzles -- controler --lots
-```
+Reprise à la racine ; les lots déjà comparés ne sont pas refaits :
 
 ```bash
 npx tsx scripts/compare-puzzles.ts --lots --fils 4
+```
+
+Puis, dans `solver/`, les cinq flops :
+
+```bash
+cargo run --release --bin puzzles -- auditer --flops 1 --rang 45 --fils 4 --suffixe long
 ```
 
 ## Fait
