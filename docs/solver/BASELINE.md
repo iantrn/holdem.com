@@ -124,16 +124,16 @@ Turn de 700 ms, mono-thread, dans Node : 33 % du temps dans le passage des regre
 
 | Mesure | Limite au p99 | Chromium 159, avant | Chromium 159 | Firefox 159 | WebKit 26.6 |
 |---|---|---|---|---|---|
-| Puzzle préflop, réponse en 2 s | 100 ms | 9,8 / 19 ms | 11 / 18 ms | 8,0 / 19 ms | 26 / 43 ms |
-| Puzzle postflop, réponse en 2 s | 100 ms | 8,9 / 20 ms | 10 / 18 ms | 10 / 22 ms | 32 / 48 ms |
-| Changer de type 100 fois sans pause | 100 ms | 17 / **156 ms** | 13 / 31 ms | 13 / 23 ms | 33 / 53 ms |
-| Postflop enchaîné sans réfléchir | 100 ms | 34 / **143 ms** | 9,2 / 17 ms | 11 / 28 ms | 19 / 33 ms |
-| Revoir un puzzle lu dans une table | 100 ms | non mesuré | 16 / 31 ms | 14 / 62 ms | 23 / 42 ms |
-| Revoir un puzzle de turn | aucune | non mesuré | 545 / 4763 ms | 571 / 5356 ms | 473 / 4544 ms |
+| Puzzle préflop, réponse en 2 s | 100 ms | 9,8 / 19 ms | 13 / 18 ms | 8,0 / 19 ms | 26 / 43 ms |
+| Puzzle postflop, réponse en 2 s | 100 ms | 8,9 / 20 ms | 10 / 23 ms | 10 / 22 ms | 32 / 48 ms |
+| Changer de type 100 fois sans pause | 100 ms | 17 / **156 ms** | 14 / 31 ms | 13 / 23 ms | 33 / 53 ms |
+| Postflop enchaîné sans réfléchir | 100 ms | 34 / **143 ms** | 9,2 / 19 ms | 11 / 28 ms | 19 / 33 ms |
+| Revoir un puzzle lu dans une table | 100 ms | non mesuré | 16 / 44 ms | 14 / 62 ms | 23 / 42 ms |
+| Revoir un puzzle de turn | aucune | non mesuré | 579 / 4481 ms | 571 / 5356 ms | 473 / 4544 ms |
 | Une image pendant les calculs | 50 ms | 17 / 17 ms | 17 / 17 ms | 17 / 18 ms | 16 / 17 ms |
-| Premier puzzle, rien en cache | aucune | 417 / 598 ms | 388 / 492 ms | 443 / 556 ms | 547 / 733 ms |
-| Premier puzzle, visite suivante | aucune | 376 / 492 ms | 365 / 371 ms | 433 / 453 ms | 447 / 508 ms |
-| Mémoire de la page, solveur compris | 512 Mo | 222 Mo | 237 Mo | non mesurée | non mesurée |
+| Premier puzzle, rien en cache | aucune | 417 / 598 ms | 492 / 497 ms | 443 / 556 ms | 547 / 733 ms |
+| Premier puzzle, visite suivante | aucune | 376 / 492 ms | 368 / 409 ms | 433 / 453 ms | 447 / 508 ms |
+| Mémoire de la page, solveur compris | 512 Mo | 222 Mo | 238 Mo | non mesurée | non mesurée |
 
 « Avant » : tables finales et réserve agrandie, mais équité du flop pas encore optimisée. Sans réseau réel : les fichiers viennent de la machine même.
 

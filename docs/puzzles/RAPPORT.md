@@ -38,17 +38,17 @@ Médiane / 99e centile sur 100 puzzles, dans le site construit.
 
 | Mesure | Limite | Chromium, avant | Chromium | Firefox | WebKit |
 |---|---|---|---|---|---|
-| Puzzle préflop prêt | 100 ms | 9,8 / 19 ms | 11 / 18 ms | 8,0 / 19 ms | 26 / 43 ms |
-| Puzzle postflop, depuis la réserve | 100 ms | 8,9 / 20 ms | 10 / 18 ms | 10 / 22 ms | 32 / 48 ms |
-| Changer de type 100 fois sans pause | 100 ms | 17 / 156 ms | 13 / 31 ms | 13 / 23 ms | 33 / 53 ms |
-| Postflop enchaîné sans réfléchir | 100 ms | 34 / 143 ms | 9,2 / 17 ms | 11 / 28 ms | 19 / 33 ms |
-| Revoir un puzzle lu dans une table | 100 ms | non mesuré | 16 / 31 ms | 14 / 62 ms | 23 / 42 ms |
-| Revoir un puzzle de turn | aucune | non mesuré | 545 / 4763 ms | 571 / 5356 ms | 473 / 4544 ms |
+| Puzzle préflop prêt | 100 ms | 9,8 / 19 ms | 13 / 18 ms | 8,0 / 19 ms | 26 / 43 ms |
+| Puzzle postflop, depuis la réserve | 100 ms | 8,9 / 20 ms | 10 / 23 ms | 10 / 22 ms | 32 / 48 ms |
+| Changer de type 100 fois sans pause | 100 ms | 17 / 156 ms | 14 / 31 ms | 13 / 23 ms | 33 / 53 ms |
+| Postflop enchaîné sans réfléchir | 100 ms | 34 / 143 ms | 9,2 / 19 ms | 11 / 28 ms | 19 / 33 ms |
+| Revoir un puzzle lu dans une table | 100 ms | non mesuré | 16 / 44 ms | 14 / 62 ms | 23 / 42 ms |
+| Revoir un puzzle de turn | aucune | non mesuré | 579 / 4481 ms | 571 / 5356 ms | 473 / 4544 ms |
 | Rivière, au plus d'itérations | 1 s | non mesuré | 56 / 68 ms | 100 / 133 ms | 68 / 99 ms |
 | Une image pendant les calculs | 50 ms | 17 / 17 ms | 17 / 17 ms | 17 / 18 ms | 16 / 17 ms |
-| Premier lancement, rien en cache | aucune | 417 / 598 ms | 388 / 492 ms | 443 / 556 ms | 547 / 733 ms |
+| Premier lancement, rien en cache | aucune | 417 / 598 ms | 492 / 497 ms | 443 / 556 ms | 547 / 733 ms |
 
-**La porte de sortie est passée dans les trois navigateurs.** Mémoire de la page dans Chromium : 285 Mo au plus sur deux passages, pour 512 permis.
+**La porte de sortie est passée dans les trois navigateurs.** Mémoire de la page dans Chromium : 285 Mo au plus sur trois passages, pour 512 permis.
 
 Revoir un puzzle précis n'a pas de réserve : lu dans une table, il s'affiche sous les 100 ms ; à la turn, il se calcule de nouveau, plusieurs secondes au pire.
 
