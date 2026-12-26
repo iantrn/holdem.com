@@ -100,6 +100,8 @@ for (const [width, height] of [
         ];
       });
       expect(hits).toEqual([]);
+      // La relecture, sous la table, allonge la page quand elle arrive.
+      await expect(page.getByText('Relecture en cours…')).toBeHidden({ timeout: 20_000 });
       // La ligne est hors du flux : sans elle, rien ne change de place.
       const placed = await layout(page);
       await page.addStyleTag({ content: '.place-main { display: none }' });

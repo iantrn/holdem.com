@@ -44,6 +44,8 @@ Chaque correction a un test qui échouait avant.
 
 Deux tests dépendaient du hasard des puzzles tirés, sans défaut de l'application, et ont chacun échoué une fois dans la dernière vérification. L'un cherchait en 16 puzzles une main avec une suite, que 28 % des mains ont : il en essaie 40. L'autre attendait « Rejouer 1 erreur » même quand une première erreur, laissée en route, restait à rejouer : il compte maintenant les erreurs. Ensuite, 48 essais sur 48 dans Firefox et WebKit.
 
+Trois autres ne passaient que sur une machine assez rapide, et ont échoué au dernier passage, la machine tournant un quart plus lentement. L'un comparait deux mises en page pendant que la relecture de la main se chargeait encore. Le deuxième n'attendait pas « Suite du coup en calcul… », comme le font les autres. Le troisième calculait 107 secondes sur un seul cœur, pour 120 permises : il est partagé en trois fichiers, avec les mêmes graines, les mêmes contrôles et le même délai pour chacun. Ensuite, 72 essais sur 72 pour les deux premiers, et 52 secondes en tout pour le troisième.
+
 Contrôles qui n'ont rien trouvé : règles, pots annexes et tapis incomplets sur 60 000 coups, commission sur 60 000 coups, ICM sur 4 000 tables, prix et primes sur 30 000 coups, contre des références écrites à part. Moteurs TypeScript et Rust comparés sur 5 000 coups. Gains de turn et de rivière recomptés main par main : pire écart 0,0007 % du pot.
 
 ## Corrections instables, avant et après

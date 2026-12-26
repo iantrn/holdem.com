@@ -1,25 +1,15 @@
+
 # Journal de la session de nuit
 
-Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis lancer la commande indiquée.
+Branche `nuit`, partie de `puzzles`. Phase finale close le 26 décembre 2026 : bilan dans [RAPPORT.md](RAPPORT.md).
 
-## En cours
+## État
 
 <!-- suivi -->
-**26/12 17:16 UTC.** Firefox et WebKit relus sur le code final ; clone propre en cours
+**26/12 17:40 UTC.** Phase finale terminée, aucun calcul en cours
 
-**Prochaine action** : lire le clone et les délais Firefox et WebKit, puis verify et clôture
+**Prochaine action** : aucune. Fusion et publication attendent une demande de l'utilisateur
 <!-- fin -->
-
-### Suite prévue
-
-L'écran de résultat et la main en clair sur la table ([PROMPT_MAIN.md](PROMPT_MAIN.md)) sont livrés. Les vérifications de la [phase finale](PROMPT_FINAL.md) ont repris. Sur cette interface : `verify` passe avec 642 tests unitaires et 285 de bout en bout, Firefox et WebKit avec 138 sur 138, le parcours sur ses quatre formats.
-
-| Vérification | Fait | Reste |
-|---|---|---|
-| WebAssembly contre natif, 472 lots de 500 graines | 236 000 graines, aucune différence | Rien |
-| Cinq flops neufs, dix fois plus d'itérations | 769 mains, aucune note changée | Rien |
-| Rapports définitifs | Complétés | Relire les mesures du navigateur après le dernier passage |
-| Code final : délais, Firefox, WebKit, clone propre, `npm run verify` | En calcul | À lire, puis clore |
 
 ## Fait
 
@@ -30,7 +20,7 @@ L'écran de résultat et la main en clair sur la table ([PROMPT_MAIN.md](PROMPT_
 | ICM contre l'énumération de tous les ordres d'arrivée, 4 000 tables | Aucun écart | la même |
 | Prix et primes retrouvés après 30 000 coups de tournoi | Aucun écart | la même |
 | Gains de 314 puzzles de turn et de rivière recomptés main par main | Pire écart 0,0007 % du pot | `puzzles recompter --graines 40` |
-| Moteur TypeScript contre moteur Rust, 5 000 coups de 2 à 6 joueurs, et chaque puzzle rejoué comme une main légale | Aucun écart | `npx vitest run tests/unit/attaque.test.ts` |
+| Moteur TypeScript contre moteur Rust, 5 000 coups de 2 à 6 joueurs, et chaque puzzle rejoué comme une main légale | Aucun écart | `npx vitest run attaque` |
 | Objectif 2 : décisions enregistrées, points faibles, « Mes faiblesses », progression, export et import | Tests unitaires et de bout en bout écrits | `npx vitest run tests/unit/decisions.test.ts`, `npx playwright test faiblesses --trace off` |
 | Formats iPad (portrait, paysage) et téléphone : cibles de 44 px, choix visibles sans défiler | Trois défauts corrigés : choix sous le bas de l’écran en paysage, « Indice » de 32 px, navigation de 36 px | `npx playwright test ipad --trace off` |
 | Objectif 3 : mains complètes contre le solveur, relecture, mains coûteuses | Tests unitaires et de bout en bout écrits | `npx vitest run tests/unit/duel.test.ts`, `npx playwright test duel --trace off` |
@@ -53,3 +43,5 @@ L'écran de résultat et la main en clair sur la table ([PROMPT_MAIN.md](PROMPT_
 | Vérification finale : `verify`, Rust, délais, Firefox et WebKit | Au vert, après correction de deux tests qui dépendaient du hasard et de la barre des choix à 360 px | `npm run verify`, `npm run bench:puzzles`, `npm run e2e:navigateurs` |
 | Comparaison par lots : un verdict d'une version antérieure comptait comme fait | 12 lots de la version 6 étaient sautés ; la reprise compare maintenant les versions, et ces lots sont refaits | `npx tsx scripts/compare-puzzles.ts --lots --fils 4` |
 | Écran de résultat, deuxième passe : un seul bouton, fin du coup et cotes dans « Détails », menu complet en fin de main | 145 tests concernés sur 145, six captures ouvertes | `npx playwright test puzzles duel jouer ipad faiblesses accessibilite --trace off` |
+| Vérification de clôture sur l'interface finale (code de l'application : commit `0ce5b5e`) | 644 tests unitaires, 285 de bout en bout dans Chromium, 138 dans Firefox et WebKit, délais sous leurs limites dans les trois navigateurs | `npm run verify`, `npm run e2e:navigateurs`, `npm run bench:puzzles` |
+| Clone neuf depuis GitHub | `npm ci`, modules WebAssembly recompilés à l'identique, `verify:quick` au vert, site construit identique fichier par fichier | `git clone`, `npm run solver:build`, `npm run verify:quick` |

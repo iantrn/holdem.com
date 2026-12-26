@@ -38,6 +38,7 @@ test('au doigt, les choix d’un puzzle tiennent à l’écran et les cibles fon
     await expect(page.locator('.puzzle-correction')).toBeVisible();
     // Le résultat et son bouton tiennent à l'écran, puis tout ce que les volets ouvrent.
     await expect(page.locator('#puzzle-verdict')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('Suite du coup en calcul…')).toBeHidden({ timeout: 20_000 });
     await expect(page.locator('.suite button').first()).toBeInViewport({ ratio: 1 });
     expect(await small(page)).toEqual([]);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
