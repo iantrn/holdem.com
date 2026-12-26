@@ -52,3 +52,4 @@ npx tsx scripts/compare-puzzles.ts --lots --fils 4
 | Turn et rivière, version 6, 3 250 puzzles sur des graines neuves, dix fois plus d'itérations | 8 380 notes, aucune ne change | `puzzles auditer --graines 500 --depuis 7000000` |
 | 21 scénarios, version 6, par lots de 500 graines | 212 516 puzzles, au moins 10 000 par scénario, 0 faute | `puzzles controler --lots`, `puzzles bilan` |
 | Vérification finale : `verify`, Rust, délais, Firefox et WebKit | Au vert, après correction de deux tests qui dépendaient du hasard et de la barre des choix à 360 px | `npm run verify`, `npm run bench:puzzles`, `npm run e2e:navigateurs` |
+| Comparaison par lots : un verdict d'une version antérieure comptait comme fait | 12 lots de la version 6 étaient sautés ; la reprise compare maintenant les versions, et ces lots sont refaits | `npx tsx scripts/compare-puzzles.ts --lots --fils 4` |

@@ -90,13 +90,17 @@ function compareLot(m: Module, file: string): number {
   return wrong.length;
 }
 
+/** Un verdict ne vaut que pour la version des puzzles qui a écrit le lot. */
+function compared(file: string): boolean {
+  const verdict = `${LOTS}/${file.replace('.txt', '.wasm')}`;
+  const version = (path: string) => readFileSync(path, 'utf8').split(' ')[0];
+  return existsSync(verdict) && version(verdict) === version(`${LOTS}/${file}`);
+}
+
 if (isMainThread && process.argv.includes('--lots')) {
   const only = option('scenario', '');
   const files = readdirSync(LOTS).filter(
-    (f) =>
-      f.endsWith('.txt') &&
-      (!only || f.startsWith(`${only}-0`)) &&
-      !existsSync(`${LOTS}/${f.replace('.txt', '.wasm')}`),
+    (f) => f.endsWith('.txt') && (!only || f.startsWith(`${only}-0`)) && !compared(f),
   );
   let [bad, done] = [0, 0];
   const run = () =>
