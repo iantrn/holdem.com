@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**26/12 10:33 UTC.** Vérifications en pause (385 lots WebAssembly sur 472, 0 écart). Main du joueur sur la table en cours
+**26/12 10:58 UTC.** Main en clair sur la table livrée : 642 tests unitaires et 272 tests d'écran réussis, aucun déplacement mesuré de 2 à 6 joueurs. Vérifications reprises
 
-**Prochaine action** : implémenter PROMPT_MAIN.md, pousser, puis reprendre les vérifications
+**Prochaine action** : contrôle complet de l'interface (verify, Firefox, WebKit, parcours), puis les 87 lots WebAssembly restants et les cinq flops neufs
 <!-- fin -->
 
 ### Suite prévue
