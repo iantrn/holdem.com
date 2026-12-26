@@ -5,9 +5,9 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**26/12 16:50 UTC.** Délais Chromium relevés sur le code final, tous sous leur limite ; tests Firefox et WebKit en cours
+**26/12 17:16 UTC.** Firefox et WebKit relus sur le code final ; clone propre en cours
 
-**Prochaine action** : lire Firefox et WebKit, clone propre, délais Firefox et WebKit, puis verify et clôture
+**Prochaine action** : lire le clone et les délais Firefox et WebKit, puis verify et clôture
 <!-- fin -->
 
 ### Suite prévue
