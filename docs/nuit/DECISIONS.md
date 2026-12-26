@@ -69,5 +69,6 @@ Demande : [PROMPT_MAIN.md](PROMPT_MAIN.md). Captures avant et après, à 2, 6 et
 - **« Sur le tableau »** quand aucune de mes cartes n'a un rang de la combinaison, ou que ma main vaut exactement le tableau.
 - **Seuls mes tirages comptent.** Quatre cartes à quinte entièrement au tableau sont à tout le monde : pas de tirage annoncé, comme dans les conseils. Le tirage couleur à deux cartes du but n'est pas montré.
 - **Sans combinaison, un tirage remplace « Carte haute »** : c'est ce qui compte.
+- **Sur un téléphone court (752 px de haut au plus), la table des puzzles remonte de 8 px.** Au doigt, les onglets sont plus hauts, et la barre des choix coupait la ligne. Rien d'autre ne change de place. Contrôlé par « table pleine sur un téléphone étroit ».
 - **De 7 à 9 joueurs, la ligne n'apparaît jamais** : l'application n'y montre mes cartes qu'avant le flop.
 - **Poids tenu sans relever le budget** : les cartes, la table et la grille rejoignent le fichier partagé. Total : 318,8 Ko.

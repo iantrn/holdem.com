@@ -5,20 +5,20 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 ## En cours
 
 <!-- suivi -->
-**26/12 10:58 UTC.** Main en clair sur la table livrée : 642 tests unitaires et 272 tests d'écran réussis, aucun déplacement mesuré de 2 à 6 joueurs. Vérifications reprises
+**26/12 11:26 UTC.** Qualification version 6 en cours : audit 10 fois, 8 scénarios sur 8 ; lots de 500 graines, 472 en natif, 385 en WebAssembly
 
-**Prochaine action** : contrôle complet de l'interface (verify, Firefox, WebKit, parcours), puis les 87 lots WebAssembly restants et les cinq flops neufs
+**Prochaine action** : suivre qualif6.sh, puis D1 final et rapports
 <!-- fin -->
 
 ### Suite prévue
 
-L'écran de résultat et la main en clair sur la table ([PROMPT_MAIN.md](PROMPT_MAIN.md)) sont livrés. Les vérifications de la [phase finale](PROMPT_FINAL.md) ont repris. `verify`, Firefox, WebKit et le parcours sont à refaire en entier sur cette interface.
+L'écran de résultat et la main en clair sur la table ([PROMPT_MAIN.md](PROMPT_MAIN.md)) sont livrés. Les vérifications de la [phase finale](PROMPT_FINAL.md) ont repris. Sur cette interface : `verify` passe avec 642 tests unitaires et 285 de bout en bout, Firefox et WebKit avec 138 sur 138, le parcours sur ses quatre formats.
 
 | Vérification | Fait | Reste |
 |---|---|---|
 | WebAssembly contre natif, 472 lots de 500 graines | 385 lots, 0 graine différente | **Incomplet** : 87 lots |
 | Cinq flops neufs, dix fois plus d'itérations | Rien | **Incomplet** : tout |
-| Rapports définitifs, clone propre | Rien | Tout, plus les contrôles d'interface à refaire après l'écran de résultat |
+| Rapports définitifs, clone propre | Rien | Tout |
 
 Reprise à la racine ; les lots déjà comparés ne sont pas refaits :
 
