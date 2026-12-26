@@ -5,9 +5,9 @@ Demande en cours : [PROMPT_FINAL.md](PROMPT_FINAL.md), réaliser les douze idée
 ## État
 
 <!-- suivi -->
-**26/12 22:31 UTC.** Idée en cours : 1 (un seul correcteur)
+**26/12 22:41 UTC.** Idée en cours : 2 (séance du jour)
 
-**Prochaine action** : mesurer la part de décisions postflop notées par le solveur sur au moins 200 mains à six
+**Prochaine action** : écran src/ui/screens/Daily.tsx, puis accueil et tests ; src/training/daily.ts est écrit et testé
 
 **Reprise** : `git status`, `git log --oneline -5`, puis cette page
 <!-- fin -->
@@ -19,6 +19,8 @@ Poids : JavaScript et CSS compressés, avant puis après. Départ : 318,8 Ko.
 | Idée | État | Preuve | Poids |
 |---|---|---|---|
 | 3. Jouer en un geste | Livrée | Bouton visible sans défiler à 360 × 740, première main en un geste, réglages enregistrés inchangés : `npx playwright test jouer duel accessibilite robustesse mobile styles` (188 tests) | 318,8 → 319,2 Ko |
+| 1. Un seul correcteur | Abandonnée, règle fixée d'avance | 8,3 % de notes sûres sur 683 décisions postflop, il en fallait 33 % : [mesure](DECISIONS.md) | inchangé |
+| 5. Refaire ses erreurs de table | Abandonnée avec la 1 | N'admet que des notes sûres : voir la 1 | inchangé |
 
 # Journal de la session de nuit, close
 

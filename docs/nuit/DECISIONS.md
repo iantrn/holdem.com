@@ -84,3 +84,22 @@ Demande : [PROMPT_FINAL.md](PROMPT_FINAL.md). Cahier des charges : [PROPOSITIONS
 - **La table par défaut ne change que pour une première visite** : deux bots faciles, avis après chaque décision. Tout réglage enregistré est repris tel quel.
 - **Une table prête distribue aussitôt** et devient la table proposée ensuite. « Adversaires rapides » garde son réglage : c'est un confort, pas un niveau.
 - **Dans les réglages repliés, le bouton s'appelle « Jouer avec ces réglages »** : deux boutons au même nom sur un écran gênent un lecteur d'écran.
+
+### Idée 1, un seul correcteur : abandonnée, et l'idée 5 avec elle
+
+Règle fixée d'avance : abandon si moins d'un tiers des décisions postflop reçoit une note sûre. **Mesuré : 8,3 %** (57 décisions sur 683).
+
+Méthode : 1 607 mains à six simulées entre bots (`playHand`, graines `mesure0` et suivantes, 100 bb, le profil du héros tourne), dont les 220 où le héros est à deux au flop et prend au moins une décision ensuite. Chaque décision postflop est relue par `reviewDuel` dans Chromium, avec les réglages du site (une seconde par décision, quatre cœurs).
+
+| Rue    | Décisions | Calcul complet | Note sûre       |
+| ------ | --------- | -------------- | --------------- |
+| Flop   | 266       | 0              | 0               |
+| Turn   | 233       | 13             | 6 (2,6 %)       |
+| River  | 184       | 180            | 51 (27,7 %)     |
+| Toutes | 683       | 193            | **57 (8,3 %)** |
+
+- **Pourquoi si peu** : au flop, le navigateur ne calcule qu'un échantillon de cartes à venir, donc jamais une note sûre. À la river, le calcul est complet, mais une note doit être nette et tenir face à deux équilibres voisins ; beaucoup de décisions sont partagées.
+- **Plus de temps n'y change rien** : avec cinq secondes par décision, 4 notes sûres sur 51 (7,8 %, 15 mains). L'essai s'est interrompu là, sur les 30 mains prévues.
+- **Ce que cela confirme** : quand le solveur tranche, l'heuristique dit l'inverse (recommandé contre erreur) 13 fois sur 57, soit 23 %. Le défaut décrit dans PROPOSITIONS existe ; le remède proposé couvrirait trop peu de décisions et laisserait presque toute une main sans avis. Baisser le seuil de sûreté ferait passer des approximations pour des notes : exclu.
+- **Délais** : une main relue en 1,4 s (médiane), 1,9 s au 95e centile.
+- **Suite** : l'idée 5 n'admet que des notes sûres, elle tombe avec celle-ci. L'idée 12 s'attaque au même défaut par l'autre côté : corriger les règles.
