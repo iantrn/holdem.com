@@ -242,7 +242,7 @@ export function Player(props: Props) {
 
         {picked === undefined ? (
           <>
-            <ol className="choix" aria-label={t('Vos choix')}>
+            <ol className="choix choix-barre" aria-label={t('Vos choix')}>
               {offered.map((i, rank) => (
                 <li key={i}>
                   <button type="button" onClick={() => answer(i)}>

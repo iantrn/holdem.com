@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import '../styles/action.css';
 
 /** Ce qui ne presse pas : fermé par défaut, `hint` dit ce qu'on y trouve. */
 export function Volet({

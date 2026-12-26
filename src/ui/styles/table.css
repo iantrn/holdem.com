@@ -377,7 +377,7 @@
   color: var(--encre);
   font-weight: 500;
 }
-.deroule button {
+.deroule button:not(.sigle) {
   width: calc(100% + 1rem);
   min-height: 1.75rem;
   margin-inline: -0.5rem;
@@ -389,7 +389,7 @@
   text-align: left;
   cursor: pointer;
 }
-.deroule button:hover {
+.deroule button:not(.sigle):hover {
   background: var(--creux);
 }
 .deroule button[aria-current] {

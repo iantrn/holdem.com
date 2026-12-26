@@ -147,7 +147,7 @@ export function QuestionView({ question, onAnswer, after, takeFocus }: Props) {
           </ul>
         )}
 
-        <ol className="choix" aria-label={t('Vos choix')}>
+        <ol className={chosen ? 'choix' : 'choix choix-barre'} aria-label={t('Vos choix')}>
           {question.choices.map((c, i) => (
             <li
               key={c.label}

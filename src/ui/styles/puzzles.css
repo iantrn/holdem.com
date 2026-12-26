@@ -234,35 +234,6 @@
   .puzzle-situation {
     display: none;
   }
-  /* Les choix restent sous le pouce, au-dessus de la navigation. */
-  .puzzle .choix {
-    position: fixed;
-    inset: auto 0 calc(3.5rem + env(safe-area-inset-bottom));
-    z-index: 3;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: var(--e1) var(--e2) var(--e2);
-    background: var(--fond);
-    border-top: 1px solid var(--trait);
-  }
-  /* Trois actions tiennent sur une ligne. */
-  .puzzle .choix:has(li:nth-child(3):last-child) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .puzzle .choix li:last-child:nth-child(5) {
-    grid-column: 1 / -1;
-  }
-  .puzzle .choix button {
-    height: 100%;
-    justify-content: center;
-    text-align: center;
-    padding-inline: var(--e1);
-    font-size: 0.9375rem;
-    line-height: 1.25;
-  }
-  /* « Miser 12,38 bb » tient sur une ligne : la barre ne monte pas sur la plaque du joueur. */
-  .puzzle .choix:has(li:nth-child(3):last-child) button {
-    font-size: var(--t-petit);
-  }
   .puzzle .commandes svg {
     display: block;
   }
@@ -271,12 +242,6 @@
   }
   .puzzle-actions :is(th, td) {
     padding-inline: var(--e1);
-  }
-  .puzzle .choix kbd {
-    display: none;
-  }
-  .puzzle:has(.choix) {
-    padding-bottom: 8rem;
   }
   .puzzle:has(.suite) {
     padding-bottom: 4rem;

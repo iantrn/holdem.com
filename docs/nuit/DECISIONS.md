@@ -129,3 +129,12 @@ Méthode : 1 607 mains à six simulées entre bots (`playHand`, graines `mesure0
 - **« bb » n'est pas touchable** : il est partout, et la première leçon l'explique dès son deuxième paragraphe.
 - **Un seul sigle touchable par texte** : au clavier, dix arrêts par paragraphe rendraient la lecture pénible.
 - **Glossaire** : EV, LJ, MP, UTG+1 et 4-bet ajoutés. La définition d'« Équilibre » était périmée depuis l'arrivée des solveurs ; elle est corrigée.
+
+### Idée 7, exercices dans l'écran
+
+- **Constat confirmé** à 360 × 740 : la dernière réponse d'un spot tombait entre 793 et 1 042 px, pour une barre de navigation à 684.
+- **La barre de choix des puzzles** sert aussi aux exercices, au Rush et à la séance du jour, une seule règle de style. Elle disparaît à la réponse : les choix reprennent leur place avec leur explication.
+- **Sur téléphone, avant la réponse**, les étiquettes de thème et de niveau et le texte d'introduction s'effacent. Le thème donnait d'ailleurs un indice.
+- **L'énoncé d'un spot reste sous la table** : à quatre choix, une ligne de plus au-dessus pousserait la main du joueur sous la barre. L'énoncé d'une question tirée, lui, est toujours visible.
+- **Composeur et défis précédents** repliés, sans rien retirer.
+- **Corrigé au passage** : un tableau de cinq cartes sortait du drap sur téléphone.

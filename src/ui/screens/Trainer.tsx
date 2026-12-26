@@ -183,8 +183,8 @@ export function Trainer({ mode, filters, only, redo, restart }: Props) {
           )}
           {done > 0 && (
             <span>
-              {plural(good, '{n} bonne réponse', '{n} bonnes réponses')}{' '}
-              {t('sur {done} dans cette série', { done })}
+              {plural(good, '{n} bonne réponse', '{n} bonnes réponses')} {t('sur {done}', { done })}
+              <span className="serie-suite"> {t('dans cette série')}</span>
             </span>
           )}
         </p>

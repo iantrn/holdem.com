@@ -15,6 +15,15 @@ test('toucher un sigle ouvre sa définition, au doigt comme au clavier', async (
   expect(y).toBeGreaterThanOrEqual(0);
   expect(y + height).toBeLessThanOrEqual(740);
 
+  // Le déroulé garde ses phrases d'un seul tenant, sigles compris.
+  await page.goto('/#/exercices/question/spot:btn-as-cinq-depareille');
+  const folds = page.locator('.deroule li li').first();
+  await expect(folds).toHaveText('UTG, HJ, CO se couchent');
+  expect((await folds.boundingBox())!.height).toBeLessThan(40);
+  await page.goto('/#/exercices/question/spot:utg-roi-sept-depareille');
+  await page.locator('.place-plaque').filter({ hasText: 'HJ' }).click();
+  await expect(box).toBeVisible();
+
   // Dans les données, au clavier ; Échap referme et rend la place au texte.
   await page.keyboard.press('Escape');
   await expect(box).toBeHidden();
