@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { LESSONS } from '../../content/lessons/index.ts';
 import { lessonTitle } from '../../content/titles.ts';
-import { CONCEPTS, type Concept } from '../../domain/scenario.ts';
+import { CONCEPTS, type Concept, type Verdict } from '../../domain/scenario.ts';
 import {
   allDecisions,
   allLessonProgress,
@@ -20,6 +20,14 @@ import {
   type By,
   type Decision,
 } from '../../training/decisions.ts';
+import {
+  LAST_ANSWERS,
+  MASTERABLE,
+  mastery,
+  MIN_ANSWERS,
+  SOLID_RATE,
+  type Mastery,
+} from '../../training/mastery.ts';
 import { HISTORY } from '../../training/puzzles.ts';
 import { questionById } from '../../training/bank.ts';
 import { QUESTION_KINDS, type QuestionKind } from '../../training/question.ts';
@@ -41,6 +49,7 @@ import type { ScreenProps } from '../App.tsx';
 import { now } from '../clock.ts';
 import { LoadError, Loading, Page } from '../components/Page.tsx';
 import { enough, RateBar, rateText } from '../components/Rate.tsx';
+import { VerdictMark } from '../components/Verdict.tsx';
 import { useData } from '../hooks.ts';
 import { num, plural, t } from '../i18n.ts';
 import { CONCEPT_LABELS, decisionLabel, KIND_LABELS, STREET_LABELS } from '../labels.ts';
@@ -120,18 +129,23 @@ export function Stats({ location }: ScreenProps) {
   const at = now();
   const from = period === 'tout' ? 0 : at - Number(period) * DAY;
   const { data, error } = useData(`stats-${period}`, async () => ({
-    attempts: await attemptsSince(from),
-    recent: await attemptsSince(at - WEEKS * 7 * DAY),
+    history: await attemptsSince(0),
     rating: await getRating(),
     lessons: await allLessonProgress(),
     rushes: await allRushes(),
     puzzles: (await recentPuzzles(HISTORY)).filter((p) => p.at >= from),
     sides: await getPuzzleRatings(),
-    decisions: (await allDecisions()).filter((d) => d.at >= from),
+    calculated: await allDecisions(),
   }));
   if (error) return <LoadError detail={error} />;
   if (!data) return <Loading />;
-  const { attempts, recent, rating, lessons, rushes, puzzles, sides, decisions } = data;
+  const { history, calculated, rating, lessons, rushes, puzzles, sides } = data;
+  const attempts = history.filter((a) => a.at >= from);
+  const recent = history.filter((a) => a.at >= at - WEEKS * 7 * DAY);
+  const decisions = calculated.filter((d) => d.at >= from);
+  // L'état ne dépend pas de la période choisie : il décrit les dernières réponses.
+  const states = mastery(history, calculated);
+  const mastered = [...states.values()].filter((m) => m === 'acquis').length;
   const all = tally(attempts);
   const known = new Set(LESSONS.map((l) => l.id));
   const done = lessons.filter((l) => l.completedAt && known.has(l.id)).length;
@@ -143,6 +157,7 @@ export function Stats({ location }: ScreenProps) {
       key={r.dimension}
       {...r}
       groups={groupBy(attempts, r.dimension)}
+      states={r.dimension === 'concept' ? states : undefined}
       graded={
         decisions.length && DIMENSIONS.includes(r.dimension as By)
           ? split(decisions, r.dimension as By)
@@ -176,6 +191,10 @@ export function Stats({ location }: ScreenProps) {
         <div>
           <dt>{t('Leçons terminées')}</dt>
           <dd>{t('{a} sur {b}', { a: done, b: LESSONS.length })}</dd>
+        </div>
+        <div>
+          <dt>{t('Thèmes acquis')}</dt>
+          <dd>{t('{a} sur {b}', { a: mastered, b: MASTERABLE.length })}</dd>
         </div>
         <div>
           <dt>{t('Puzzles joués')}</dt>
@@ -579,6 +598,22 @@ function WeekMark({ x, alone }: { x: Tally; alone: boolean }) {
   );
 }
 
+const STATES: Record<Mastery, [Verdict, string]> = {
+  acquis: ['best', t('Acquis')],
+  'en-cours': ['ok', t('En cours')],
+  renforcer: ['mistake', t('À renforcer')],
+};
+
+function State({ of }: { of: Mastery | undefined }) {
+  if (!of) return null;
+  const [verdict, label] = STATES[of];
+  return (
+    <span className="stats-precision">
+      <VerdictMark verdict={verdict} label={label} />
+    </span>
+  );
+}
+
 const CALCULATED = t('Puzzles et tête-à-tête');
 
 /** Réussite d'une ligne pour une source. */
@@ -613,10 +648,12 @@ function Breakdown({
   rows,
   groups,
   graded,
+  states,
 }: (typeof ROWS)[number] & {
   groups: Map<string, Tally>;
   /** Décisions notées par un calcul, là où elles se rangent pareil. */
   graded: Map<string, Decision[]> | undefined;
+  states: ReadonlyMap<string, Mastery> | undefined;
 }) {
   const known = new Set(rows.map((r) => r.key));
   // Le tête-à-tête et les grandes tables ont des places que les exercices n'ont pas.
@@ -640,13 +677,31 @@ function Breakdown({
         <tbody>
           {present.map((r) => (
             <tr key={r.key}>
-              <th scope="row">{r.to ? <a href={href(r.to)}>{r.label}</a> : r.label}</th>
+              <th scope="row">
+                {r.to ? <a href={href(r.to)}>{r.label}</a> : r.label}
+                <State of={states?.get(r.key)} />
+              </th>
               <Cell source={t('Exercices')} x={groups.get(r.key)} />
               {graded && <Cell source={CALCULATED} x={tallyOf(graded.get(r.key) ?? [])} />}
             </tr>
           ))}
         </tbody>
       </table>
+      {states && (
+        <p className="nature">
+          {t(
+            'Acquis : au moins {p} de réussite sur vos {n} dernières réponses, même à la borne basse de l’intervalle à 95 %. À renforcer : moins de {p}, même à la borne haute. Il faut {m} réponses différentes dans une même source ; si les deux en ont assez, la plus basse l’emporte. Ces seuils sont une règle heuristique. Trop peu de questions pour juger : {x}.',
+            {
+              p: `${num(100 * SOLID_RATE)}\u00a0%`,
+              n: LAST_ANSWERS,
+              x: CONCEPTS.filter((c) => !MASTERABLE.includes(c))
+                .map((c) => CONCEPT_LABELS[c])
+                .join(', '),
+              m: MIN_ANSWERS,
+            },
+          )}
+        </p>
+      )}
     </section>
   );
 }

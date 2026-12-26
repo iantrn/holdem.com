@@ -110,6 +110,27 @@ test('Statistiques montre les deux sources, nommées et jamais additionnées', a
   await expect(row.getByRole('cell').nth(1)).toContainText('24 réponses');
 });
 
+test('un thème devient acquis avec assez de réponses, puis redescend après des erreurs', async ({
+  page,
+}) => {
+  const row = section(page, 'Par thème').getByRole('row', { name: /^Bluff/ });
+  await remember(page, [{ concept: 'bluff', bad: 0, good: 19, daysAgo: 3 }]);
+  await page.goto('/#/statistiques');
+  await expect(row).toContainText('19 réponses');
+  await expect(row.locator('.verdict')).toHaveCount(0);
+  await expect(page.locator('.bandeau')).toContainText(/Thèmes acquis\s*0 sur/);
+  await remember(page, [{ concept: 'bluff', bad: 0, good: 20, daysAgo: 3 }]);
+  await page.goto('/#/statistiques');
+  await expect(row.getByRole('rowheader')).toContainText('Acquis');
+  await expect(page.locator('.bandeau')).toContainText(/Thèmes acquis\s*1 sur/);
+  await remember(page, [
+    { concept: 'bluff', bad: 14, good: 0 },
+    { concept: 'bluff', bad: 0, good: 20, daysAgo: 3 },
+  ]);
+  await page.goto('/#/statistiques?periode=tout');
+  await expect(row.getByRole('rowheader')).toContainText('À renforcer');
+});
+
 test('un puzzle joué s’ajoute aux statistiques ; refait ou avec l’indice, non', async ({
   page,
 }) => {

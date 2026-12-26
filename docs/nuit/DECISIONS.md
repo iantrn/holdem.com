@@ -163,3 +163,12 @@ Méthode : 1 607 mains à six simulées entre bots (`playHand`, graines `mesure0
 - **Délai mesuré** (Chromium, 45 mains à UTG, SB et BB, 5 bots) : 83 à 230 ms du clic à la décision, jusqu'à 24 mains passées.
 
 **Correction de l'idée 6, trouvée pendant l'idée 10** : au doigt, un sigle ne faisait que 18 à 36 px, sous la règle des 44 px contrôlée par `ipad.spec.ts`, que je n'avais pas relancé. La cible est agrandie sans déplacer le texte ; le test passe sans être modifié.
+
+### Idée 11, maîtrise par thème
+
+- **Trois états** : acquis, en cours, à renforcer. Acquis : la borne basse de l'intervalle à 95 % atteint 75 % sur les trente dernières réponses, soit 19 sur 20 ou 28 sur 30. À renforcer : la borne haute reste sous 75 %. Le seuil est une règle heuristique, dite à l'écran.
+- **Trente réponses, pas toutes** : un thème acquis redescend après trois erreurs récentes, quel que soit le passé.
+- **Aucun état sous vingt réponses différentes.** Refaire la même question ne compte qu'une fois, avec sa dernière réponse.
+- **Une source à la fois** : exercices et décisions calculées sont jugés à part, et la plus basse donne l'état. Dix réponses de chaque côté ne font pas vingt.
+- **Deux thèmes sans état**, cote implicite et SPR : trois ou quatre questions chacun, aucun puzzle. Le compte « thèmes acquis » porte donc sur treize.
+- **L'état ignore la période choisie** : il décrit les dernières réponses.
