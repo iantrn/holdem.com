@@ -26,6 +26,7 @@ import {
   getRating,
   getItem,
   getSettings,
+  getValue,
   patchItem,
   putItem,
   recentAttempts,
@@ -38,6 +39,7 @@ import {
   savePuzzle,
   saveSettings,
   searchItems,
+  setValue,
   updateLesson,
   type CostlyHand,
 } from '../../src/storage/repo.ts';
@@ -336,6 +338,16 @@ describe('bibliothèque', () => {
     ]);
     expect((await searchItems('hands', { tag: 'à revoir', limit: 100 })).items).toHaveLength(24);
     expect(await allTags('hands')).toEqual(['à revoir']);
+  });
+});
+
+describe('séance du jour en cours', () => {
+  it('ne part pas dans l’export, et un import repart d’une séance neuve', async () => {
+    await setValue('seance', { day: 1, steps: [{ type: 'lecon', id: 'a' }], results: [] });
+    const file = JSON.stringify(await exportAll(new Date(0)));
+    expect(file).not.toContain('seance');
+    await importAll(file);
+    expect(await getValue('seance')).toBeUndefined();
   });
 });
 

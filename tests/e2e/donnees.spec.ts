@@ -84,8 +84,10 @@ test('les statistiques suivent les réponses et annoncent les petits échantillo
   await expect(page.locator('.correction')).toBeVisible();
   await page.goto('/#/statistiques');
   await expect(page.getByText(/trop peu pour conclure/).first()).toBeVisible();
+  // L'accueil sait que le défi est fait : la séance du jour ne le propose plus.
   await page.goto('/#/');
-  await expect(page.getByText(/Fait aujourd’hui/)).toBeVisible();
+  await expect(page.getByText('Réussite sur la dernière réponse')).toBeVisible();
+  await expect(page.locator('.accueil-seance header p')).toHaveText('10 questions');
 });
 
 test('le sens des erreurs se lit dans les réponses déjà données', async ({ page }) => {

@@ -5,7 +5,13 @@ import { courseOf, COURSES, lessonById, LESSONS } from '../../content/lessons/in
 import { lessonSteps, lessonText } from '../../content/steps.ts';
 import { lessonTitle } from '../../content/titles.ts';
 import type { Lesson } from '../../content/types.ts';
-import { allLessonProgress, getLessonProgress, updateLesson } from '../../storage/repo.ts';
+import {
+  allLessonProgress,
+  getLessonProgress,
+  getValue,
+  updateLesson,
+} from '../../storage/repo.ts';
+import type { DailySession } from '../../training/daily.ts';
 import type { LessonProgress } from '../../storage/db.ts';
 import { PASS_SCORE } from '../../training/lessons.ts';
 import type { ScreenProps } from '../App.tsx';
@@ -18,6 +24,7 @@ import { useData } from '../hooks.ts';
 import { pct, plural, t } from '../i18n.ts';
 import { href } from '../router.ts';
 import { matchesText } from '../search.ts';
+import { today } from '../daily.ts';
 import { drillPath, lessonPath, resumePath } from '../paths.ts';
 import '../styles/learn.css';
 
@@ -330,6 +337,13 @@ function Quiz({ lesson }: { lesson: Lesson }) {
   const [answers, setAnswers] = useState<Record<number, boolean>>({});
   const [error, setError] = useState('');
   const progress = useData(`lecon-${lesson.id}`, () => getLessonProgress(lesson.id));
+  const session = useData('seance', () => getValue<DailySession>('seance')).data;
+  /** La séance du jour a envoyé ici, et attend la suite. */
+  const inSession =
+    session?.day === today() &&
+    session.steps.some(
+      (s, i) => s.type === 'lecon' && s.id === lesson.id && i >= session.results.length,
+    );
   const total = lesson.quiz.length;
   const answered = Object.keys(answers).length;
   const good = Object.values(answers).filter(Boolean).length;
@@ -392,8 +406,16 @@ function Quiz({ lesson }: { lesson: Lesson }) {
                   : t('Relisez les parties concernées, puis recommencez le quiz.')}
               </p>
               <div className="actions">
+                {passed && inSession && (
+                  <a className="bouton" href={href('/seance')}>
+                    {t('Continuer la séance du jour')}
+                  </a>
+                )}
                 {passed && lesson.concepts.length > 0 && (
-                  <a className="bouton" href={href(drillPath({ concepts: lesson.concepts }))}>
+                  <a
+                    className={inSession ? 'bouton bouton-clair' : 'bouton'}
+                    href={href(drillPath({ concepts: lesson.concepts }))}
+                  >
                     {t('S’exercer sur ce thème')}
                   </a>
                 )}

@@ -363,6 +363,8 @@ interface Service {
   version: Promise<string>;
   /** Premier puzzle valable d'un jour : le même sur tous les appareils, pour une même version. */
   daily: (day: number, choice: Choice) => Promise<PuzzleStep>;
+  /** Premier coup que donnent ces graines. `key` : une par suite de graines. */
+  first: (key: string, refs: Iterable<PuzzleRef>) => Promise<PuzzleStep>;
   /** Un puzzle à revoir. L'appeler d'avance le prépare. */
   open: (ref: PuzzleRef) => Promise<PuzzleStep | null>;
 }
@@ -383,21 +385,23 @@ export function connect(
     made.catch(() => known.delete(key));
     return made;
   };
-  const daily = (day: number, choice: Choice): Promise<PuzzleStep> =>
-    once(`${day}-${choice}`, async () => {
-      for (const ref of dailySeeds(day, choice)) {
+  const first = (key: string, refs: Iterable<PuzzleRef>): Promise<PuzzleStep> =>
+    once(key, async () => {
+      for (const ref of refs) {
         const step = await draw(lanes.slow, ref);
         if (step) return step;
       }
       throw new Error('Aucun puzzle.');
     });
+  const daily = (day: number, choice: Choice): Promise<PuzzleStep> =>
+    first(`${day}-${choice}`, dailySeeds(day, choice));
   const open = (ref: PuzzleRef): Promise<PuzzleStep | null> =>
     once(`${ref.scene}:${ref.seed}`, () => {
       // Le worker de la main en cours peut être pris des secondes par la suite du puzzle précédent.
       if (familyOf(ref.scene) !== 'calcul') return draw(lanes.quick, ref);
       return current.idle ? current.open(ref) : draw(lanes.slow, ref);
     });
-  return { reserve, current, version: lanes.quick.ready, daily, open };
+  return { reserve, current, version: lanes.quick.ready, daily, first, open };
 }
 
 /** Ouvre le service une fois par page. L'appeler d'avance remplit déjà la réserve. */

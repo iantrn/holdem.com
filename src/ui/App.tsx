@@ -57,6 +57,7 @@ const Play = screen(() => import('./screens/Play.tsx'), 'Play');
 const Study = screen(() => import('./screens/Study.tsx'), 'Study');
 const Puzzles = screen(() => import('./screens/Puzzles.tsx'), 'Puzzles');
 const Exercises = screen(() => import('./screens/Exercises.tsx'), 'Exercises');
+const Daily = screen(() => import('./screens/Daily.tsx'), 'Daily');
 
 interface Area {
   path: string;
@@ -168,12 +169,14 @@ export function App() {
   const hash = useHash();
   const location = parseHash(hash);
   const [area = ''] = location.segments;
-  const current = AREAS.find((a) => a.path === area);
-  const Screen = current?.screen;
+  // La séance du jour s'ouvre depuis l'accueil et en fait partie.
+  const daily = area === 'seance';
+  const zone = daily ? '' : area;
+  const Screen = daily ? Daily : AREAS.find((a) => a.path === area)?.screen;
   useSettings();
   usePreload();
   const link = ({ path, label, icon }: Area) => (
-    <a key={path} href={href('/' + path)} aria-current={area === path ? 'page' : undefined}>
+    <a key={path} href={href('/' + path)} aria-current={zone === path ? 'page' : undefined}>
       <Icon of={icon} />
       {label}
     </a>
@@ -216,7 +219,7 @@ export function App() {
         {AREAS.filter((a) => MOBILE.includes(a.path)).map(link)}
         <a
           href={href('/menu')}
-          aria-current={area === 'menu' || !MOBILE.includes(area) ? 'page' : undefined}
+          aria-current={area === 'menu' || !MOBILE.includes(zone) ? 'page' : undefined}
         >
           <Icon of={MenuIcon} />
           {t('Plus')}

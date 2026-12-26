@@ -115,9 +115,9 @@ export interface Schema extends DBSchema {
 
 /**
  * Confort d'interface, hors export : main en cours, réglages de table, type de puzzles choisi, mains à deux
- * les plus coûteuses.
+ * les plus coûteuses, séance du jour en cours.
  */
-export type InterfaceKey = 'partie' | 'table' | 'puzzles' | 'duels';
+export type InterfaceKey = 'partie' | 'table' | 'puzzles' | 'duels' | 'seance';
 export interface PuzzleSettings {
   choice: Choice;
   minutes: 3 | 5;

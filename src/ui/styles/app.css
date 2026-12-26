@@ -608,16 +608,11 @@ code {
 /* Accueil */
 .accueil {
   display: grid;
-  grid-template-columns: minmax(18rem, 1fr) minmax(0, 1.9fr);
+  grid-template-columns: minmax(0, 1.9fr) minmax(18rem, 1fr);
   gap: var(--e5);
-  align-items: stretch;
+  align-items: start;
 }
-.accueil-suite {
-  display: grid;
-  gap: var(--e5);
-  grid-template-rows: auto 1fr;
-}
-.accueil-defi {
+.accueil-seance {
   position: relative;
   display: grid;
   gap: var(--e4);
@@ -627,18 +622,17 @@ code {
   border: 1px solid var(--trait);
   border-radius: var(--r-panneau);
 }
-.accueil-defi header {
+.accueil-seance header {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--e3);
 }
-.accueil-defi header p {
+.accueil-seance header p {
   color: var(--encre-douce);
 }
 
-.accueil-suite .liste,
 summary {
   cursor: pointer;
   min-height: 2rem;

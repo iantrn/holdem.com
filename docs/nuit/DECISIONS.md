@@ -103,3 +103,14 @@ Méthode : 1 607 mains à six simulées entre bots (`playHand`, graines `mesure0
 - **Ce que cela confirme** : quand le solveur tranche, l'heuristique dit l'inverse (recommandé contre erreur) 13 fois sur 57, soit 23 %. Le défaut décrit dans PROPOSITIONS existe ; le remède proposé couvrirait trop peu de décisions et laisserait presque toute une main sans avis. Baisser le seuil de sûreté ferait passer des approximations pour des notes : exclu.
 - **Délais** : une main relue en 1,4 s (médiane), 1,9 s au 95e centile.
 - **Suite** : l'idée 5 n'admet que des notes sûres, elle tombe avec celle-ci. L'idée 12 s'attaque au même défaut par l'autre côté : corriger les règles.
+
+### Idée 2, séance du jour
+
+- **Composition** : au plus 3 révisions, 2 erreurs de puzzle, 2 puzzles et 2 questions sur un point faible établi, puis de quoi arriver à dix étapes, et le défi et le puzzle du jour pour finir. Aucune source ne prend toute la séance.
+- **Pas de puzzle imposé** à qui n'en a jamais joué ; à l'inverse, un joueur de puzzles reçoit le défi du jour, une seule question.
+- **Le complément suit la pratique** : exercices, puzzles, ou les deux en alternance.
+- **La séance se fige à la première réponse** et se garde jusqu'au lendemain, hors export. Un import l'efface, comme la main en cours.
+- **Une erreur de puzzle d'une ancienne version** est remplacée par un autre puzzle du même scénario : la même graine n'y donnerait plus le même coup.
+- **« Revient dans une prochaine séance »** pour un puzzle raté, sans date : l'ordre dépend des autres erreurs. Une question ratée a une date, celle de sa révision.
+- **La ligne « point faible »** quitte l'accueil : la séance le travaille, et Statistiques le nomme.
+- **La table reste sur l'accueil**, comme image de la question du jour, sans lien.

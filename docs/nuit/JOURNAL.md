@@ -5,9 +5,9 @@ Demande en cours : [PROMPT_FINAL.md](PROMPT_FINAL.md), réaliser les douze idée
 ## État
 
 <!-- suivi -->
-**26/12 22:41 UTC.** Idée en cours : 2 (séance du jour)
+**26/12 22:52 UTC.** Idée en cours : 4 (passerelles leçon ↔ puzzle)
 
-**Prochaine action** : écran src/ui/screens/Daily.tsx, puis accueil et tests ; src/training/daily.ts est écrit et testé
+**Prochaine action** : lien de leçon dans la correction d'un puzzle, « S'exercer en puzzle » en fin de leçon, test de couverture
 
 **Reprise** : `git status`, `git log --oneline -5`, puis cette page
 <!-- fin -->
@@ -21,6 +21,7 @@ Poids : JavaScript et CSS compressés, avant puis après. Départ : 318,8 Ko.
 | 3. Jouer en un geste | Livrée | Bouton visible sans défiler à 360 × 740, première main en un geste, réglages enregistrés inchangés : `npx playwright test jouer duel accessibilite robustesse mobile styles` (188 tests) | 318,8 → 319,2 Ko |
 | 1. Un seul correcteur | Abandonnée, règle fixée d'avance | 8,3 % de notes sûres sur 683 décisions postflop, il en fallait 33 % : [mesure](DECISIONS.md) | inchangé |
 | 5. Refaire ses erreurs de table | Abandonnée avec la 1 | N'admet que des notes sûres : voir la 1 | inchangé |
+| 2. Séance du jour | Livrée | Composition testée (`daily.test.ts`), séance entière à 360 × 740, reprise et bilan (`seance.spec.ts`, 30 passages de suite) ; après trois puzzles, accueil et Statistiques les comptent | 319,2 → 325,9 Ko |
 
 # Journal de la session de nuit, close
 

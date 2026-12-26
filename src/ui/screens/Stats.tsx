@@ -2,7 +2,14 @@ import { useMemo, useState } from 'react';
 import { LESSONS } from '../../content/lessons/index.ts';
 import { lessonTitle } from '../../content/titles.ts';
 import { CONCEPTS, type Concept } from '../../domain/scenario.ts';
-import { allLessonProgress, allRushes, attemptsSince, getRating } from '../../storage/repo.ts';
+import {
+  allLessonProgress,
+  allRushes,
+  attemptsSince,
+  getRating,
+  recentPuzzles,
+} from '../../storage/repo.ts';
+import { HISTORY, puzzleTally } from '../../training/puzzles.ts';
 import { questionById } from '../../training/bank.ts';
 import { QUESTION_KINDS, type QuestionKind } from '../../training/question.ts';
 import { PROVISIONAL_COUNT } from '../../training/rating.ts';
@@ -107,10 +114,11 @@ export function Stats({ location }: ScreenProps) {
     rating: await getRating(),
     lessons: await allLessonProgress(),
     rushes: await allRushes(),
+    puzzles: (await recentPuzzles(HISTORY)).filter((p) => p.at >= from),
   }));
   if (error) return <LoadError detail={error} />;
   if (!data) return <Loading />;
-  const { attempts, recent, rating, lessons, rushes } = data;
+  const { attempts, recent, rating, lessons, rushes, puzzles } = data;
   const all = tally(attempts);
   const known = new Set(LESSONS.map((l) => l.id));
   const done = lessons.filter((l) => l.completedAt && known.has(l.id)).length;
@@ -146,10 +154,12 @@ export function Stats({ location }: ScreenProps) {
           <dt>{t('Réponses')}</dt>
           <dd>{num(all.count)}</dd>
         </div>
-        <div>
-          <dt>{t('Réussite')}</dt>
-          <dd>{rateText(all)}</dd>
-        </div>
+        {(all.count > 0 || !puzzles.length) && (
+          <div>
+            <dt>{t('Réussite')}</dt>
+            <dd>{rateText(all)}</dd>
+          </div>
+        )}
         <div>
           <dt>{rating.count < PROVISIONAL_COUNT ? t('Cote provisoire') : t('Cote')}</dt>
           <dd>
@@ -160,6 +170,12 @@ export function Stats({ location }: ScreenProps) {
           <dt>{t('Leçons terminées')}</dt>
           <dd>{t('{a} sur {b}', { a: done, b: LESSONS.length })}</dd>
         </div>
+        {puzzles.length > 0 && (
+          <div>
+            <dt>{t('Puzzles joués')}</dt>
+            <dd>{num(puzzles.length)}</dd>
+          </div>
+        )}
         {best > 0 && (
           <div>
             <dt>{t('Meilleur Rush')}</dt>
@@ -171,13 +187,22 @@ export function Stats({ location }: ScreenProps) {
       {all.count === 0 ? (
         <section className="vide">
           <p>
-            {recent.length > 0 || period !== 'tout'
-              ? t('Aucune réponse sur cette période.')
-              : t('Aucune réponse pour l’instant. Vos résultats apparaîtront après un exercice.')}
+            {puzzles.length > 0
+              ? t('Vous avez joué des puzzles : {x} réussis. Aucun exercice sur cette période.', {
+                  x: t('{a} sur {b}', { a: puzzleTally(puzzles).good, b: puzzles.length }),
+                })
+              : recent.length > 0 || period !== 'tout'
+                ? t('Aucune réponse sur cette période.')
+                : t('Aucune réponse pour l’instant. Vos résultats apparaîtront après un exercice.')}
           </p>
           <a className="bouton" href={href('/exercices/entrainement')}>
             {t('Faire un exercice')}
           </a>
+          {puzzles.length > 0 && (
+            <a className="bouton bouton-clair" href={href('/puzzles/bilan')}>
+              {t('Voir le bilan des puzzles')}
+            </a>
+          )}
         </section>
       ) : (
         <>

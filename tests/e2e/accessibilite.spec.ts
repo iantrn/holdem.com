@@ -160,11 +160,14 @@ test('parcours complet au clavier seul', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  // Lien d'évitement, puis défi du jour.
+  // Lien d'évitement, puis séance du jour, jusqu'à une première réponse.
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Aller au contenu' })).toBeFocused();
   await page.keyboard.press('Enter');
-  await tabTo(page, /^Défi du jour/);
+  await tabTo(page, /^Commencer la séance/);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Étape 1 sur 6')).toBeVisible();
+  await tabTo(page, /^Passer aux questions/);
   await page.keyboard.press('Enter');
   await expect(page.locator('.choix')).toBeVisible();
   await page.keyboard.press('1');

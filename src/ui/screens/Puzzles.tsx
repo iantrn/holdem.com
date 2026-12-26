@@ -244,7 +244,7 @@ function Classic({ choice, version }: { choice: Choice; version: string }) {
   );
 }
 
-function RatingChange({ attempt }: { attempt: PuzzleAttempt | undefined }) {
+export function RatingChange({ attempt }: { attempt: PuzzleAttempt | undefined }) {
   if (!attempt?.after || !attempt.before) return null;
   const change = Math.round(attempt.after.value) - Math.round(attempt.before.value);
   return (
