@@ -12,9 +12,11 @@ async function finish(page: Page) {
   }
 }
 
-/** Déplie « Autres actions », fermé jusque-là. */
+/** Déplie « Autres actions », fermé jusque-là : la main suivante est le seul bouton en vue. */
 async function others(page: Page) {
-  await expect(page.getByRole('button', { name: 'Enregistrer et relire' })).toBeHidden();
+  await expect(page.locator('.suite > .bouton')).toHaveCount(1);
+  for (const name of ['Enregistrer et relire', 'Rejouer la même donne', 'Changer de table'])
+    await expect(page.getByRole('button', { name })).toBeHidden();
   await page.getByText('Autres actions').click();
 }
 

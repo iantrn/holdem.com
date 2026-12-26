@@ -164,9 +164,13 @@
   padding-block: var(--e2);
   background: var(--fond);
 }
-.suite:not(:has(button, a)),
+.suite:not(:has(button, a, p:not(:empty))),
 .suite > p:empty {
   display: none;
+}
+/* L'attente prend la place du bouton, à la même hauteur. */
+.suite > p {
+  line-height: var(--controle);
 }
 .autres > summary {
   display: inline-flex;
@@ -207,10 +211,6 @@
   }
   .suite > .bouton {
     padding-inline: var(--e2);
-  }
-  /* L'attente se lit à gauche : le bouton ne change pas de place sous le doigt. */
-  .suite > p {
-    order: -1;
   }
   .autres > summary {
     width: 100%;

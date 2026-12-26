@@ -48,3 +48,14 @@ Demande : [PROMPT_ECRAN.md](PROMPT_ECRAN.md). Affichage seulement : aucun calcul
 - **À la fin d'une main, chaque décision est une ligne qui s'ouvre.** Le verdict, ou le doute, se lit sans l'ouvrir. Les bonnes décisions donnent maintenant aussi leur explication.
 - **Le menu « Autres actions » est un bloc dépliable natif** : clavier et lecteurs d'écran fonctionnent sans code en plus.
 - **Budget de poids tenu sans le relever** : l'écran ajoutait 1,2 Ko. Quinze petits fichiers partagés sont réunis en un seul, ce qui en fait gagner deux.
+
+### Deuxième passe, 26 décembre
+
+Demande : [PROMPT_UI.md](PROMPT_UI.md). L'essentiel existait depuis le 25 décembre ; cette passe retire ce qui restait en trop.
+
+- **Un seul bouton à la fois.** Si la main continue, « Puzzle suivant » passe dans « Détails » : rien n'est perdu, et le bouton du bas ne laisse aucun doute.
+- **Pendant le calcul de la suite, le bouton laisse la place à « Suite du coup en calcul… »** : il aurait changé de rôle sous le doigt. « Puzzle suivant » reste possible par « Détails ».
+- **La fin du coup et le détail des deux cotes sont dans « Détails »**, puisque la liste de la demande ne les compte pas dans la vue principale. Avant la réponse, les cotes restent sous le puzzle.
+- **Sur téléphone, le verdict commence toujours l'écran** : la table est entièrement au-dessus, au lieu d'être coupée.
+- **« Solveur » reste affiché quand ce n'est pas une approximation**, pour la règle du projet sur l'étiquette des nombres.
+- **En fin de main, « Changer de table » rejoint « Autres actions » et le déroulé rejoint « Détails ».** Pendant la main, le déroulé reste ouvert : il sert à décider.

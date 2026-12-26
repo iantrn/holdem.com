@@ -138,6 +138,8 @@ try {
           await expect(page.locator('.puzzle-actions tbody tr').first()).toBeVisible();
           await shot(`${title}-volets`, true);
         }
+        // Pendant le calcul de la suite, aucun bouton n'est proposé.
+        await expect(page.getByText('Suite du coup en calcul…')).toBeHidden({ timeout: 20_000 });
         const next = page.getByRole('button', { name: 'Puzzle suivant' });
         const more = page.getByRole('button', { name: 'Continuer la main' });
         if (await more.isVisible()) {

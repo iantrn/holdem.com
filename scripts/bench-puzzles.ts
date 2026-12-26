@@ -111,7 +111,10 @@ const next = (page: playwright.Page, action: string) =>
 /** Joue le puzzle affiché puis demande le suivant : le délai part de ce second clic. */
 const play = async (page: playwright.Page): Promise<Shot> => {
   await page.evaluate(`document.querySelector('.choix button').click()`);
-  await page.getByRole('button', { name: 'Puzzle suivant' }).waitFor();
+  // Rangé dans « Détails » tant que la main peut continuer : il s'actionne sans déplier.
+  await page
+    .getByRole('button', { name: 'Puzzle suivant', includeHidden: true })
+    .waitFor({ state: 'attached' });
   return next(page, `press('Puzzle suivant')`);
 };
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));

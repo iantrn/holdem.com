@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import type { Action, HandState } from '../../../domain/hand.ts';
 import { summarize } from '../../../strategy/review.ts';
 import { DecisionCounts, ToWork } from '../../components/Decisions.tsx';
@@ -17,10 +17,13 @@ export function EndReview({
   game,
   actions,
   state,
+  children,
 }: {
   game: Game;
   actions: Action[];
   state: HandState;
+  /** Déroulé de la main, pour « Détails ». */
+  children: ReactNode;
 }) {
   const { setup, hero, given } = game;
   const { data, error } = useAsync(`${game.seed} ${JSON.stringify(actions)}`, () =>
@@ -80,7 +83,12 @@ export function EndReview({
               </li>
             ))}
           </ol>
-          <Volet title={t('Détails')} hint={t('méthode, leçons')}>
+        </>
+      )}
+      <Volet title={t('Détails')} hint={t('déroulé, méthode, leçons')}>
+        {children}
+        {!!decisions?.length && (
+          <>
             <ToWork concepts={summary!.toWork} />
             <p className="nature">
               {bases.map((b) => (
@@ -90,9 +98,9 @@ export function EndReview({
               ))}
               {t('Le résultat du coup n’entre pas dans ce jugement.')}
             </p>
-          </Volet>
-        </>
-      )}
+          </>
+        )}
+      </Volet>
     </section>
   );
 }

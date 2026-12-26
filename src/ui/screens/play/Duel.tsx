@@ -1,4 +1,4 @@
-import { Fragment, useEffect } from 'react';
+import { Fragment, useEffect, type ReactNode } from 'react';
 import { positionOf, type Action, type HandState } from '../../../domain/hand.ts';
 import { replay } from '../../../domain/record.ts';
 import { conceptOf, reviewDuel, type Basis, type DuelNote } from '../../../strategy/duel.ts';
@@ -125,11 +125,14 @@ export function DuelReview({
   actions,
   state,
   onChange,
+  children,
 }: {
   game: Game;
   actions: Action[];
   state: HandState;
   onChange: (g: Game) => void;
+  /** Déroulé de la main, pour « Détails ». */
+  children: ReactNode;
 }) {
   const { data, error } = useAsync(`${game.seed} ${JSON.stringify(actions)}`, () =>
     review(game, actions),
@@ -195,7 +198,19 @@ export function DuelReview({
               );
             })}
           </ol>
-          <Volet title={t('Détails')} hint={t('méthode, points faibles')}>
+        </>
+      )}
+      <Volet title={t('Détails')} hint={t('déroulé, méthode, points faibles')}>
+        {children}
+        {ruled.length > 0 && (
+          <p className="nature">
+            {t('Le bot a joué {n} fois par heuristique, hors de ce que le solveur couvre.', {
+              n: num(ruled.length),
+            })}
+          </p>
+        )}
+        {!!data?.length && (
+          <>
             <p className="nature">
               {bases.map((b) => (
                 <span key={b}>
@@ -207,16 +222,9 @@ export function DuelReview({
             <p>
               <a href={href('/puzzles/faiblesses')}>{t('Travailler mes faiblesses')}</a>
             </p>
-          </Volet>
-        </>
-      )}
-      {ruled.length > 0 && (
-        <p className="nature">
-          {t('Le bot a joué {n} fois par heuristique, hors de ce que le solveur couvre.', {
-            n: num(ruled.length),
-          })}
-        </p>
-      )}
+          </>
+        )}
+      </Volet>
     </section>
   );
 }

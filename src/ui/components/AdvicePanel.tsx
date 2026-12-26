@@ -54,7 +54,12 @@ export function AdvicePanel({
             data-jouee={played?.type === l.type || undefined}
           >
             <strong>{nameOf(l)}</strong> <VerdictMark verdict={l.verdict} />
-            {played?.type === l.type && <span className="ligne-jouee">{t('Votre choix')}</span>}
+            {played?.type === l.type && (
+              <span className="ligne-jouee">
+                <span aria-hidden="true">← </span>
+                {t('Votre choix')}
+              </span>
+            )}
           </li>
         ))}
       </ul>

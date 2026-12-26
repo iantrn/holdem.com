@@ -107,6 +107,7 @@ test('se coucher trop souvent : la main coûteuse est gardée, une seule fois, e
   await reviewed(page);
   expect(await kept(page)).toHaveLength(before.length);
 
+  await page.getByText('Autres actions').click();
   await page.getByRole('button', { name: 'Changer de table' }).click();
   const costly = page.locator('section', {
     has: page.getByRole('heading', { name: 'Vos mains les plus coûteuses' }),

@@ -225,22 +225,22 @@ function Classic({ choice, version }: { choice: Choice; version: string }) {
   // Le puzzle affiché reste celui d'avant tant que le nouveau côté n'est pas prêt.
   if (!deal) return <Preparing />;
   return (
-    <>
-      <Player
-        key={deal.id}
-        id={deal.id}
-        first={deal.step}
-        mode="classique"
-        version={version}
-        takeFocus={deal.rank > 0}
-        next={{ label: t('Puzzle suivant'), run: next }}
-        after={(a) => <RatingChange attempt={a} />}
-      />
-      <p className="nature puzzle-cote">
-        {SIDES.map((s) => `${CHOICE_LABELS[s]} : ${ratingText(ratings[s])}`).join(' ; ')}.{' '}
-        {t('Cote d’entraînement, propre à cette application.')}
-      </p>
-    </>
+    <Player
+      key={deal.id}
+      id={deal.id}
+      first={deal.step}
+      mode="classique"
+      version={version}
+      takeFocus={deal.rank > 0}
+      next={{ label: t('Puzzle suivant'), run: next }}
+      after={(a) => <RatingChange attempt={a} />}
+      foot={
+        <p className="nature puzzle-cote">
+          {SIDES.map((s) => `${CHOICE_LABELS[s]} : ${ratingText(ratings[s])}`).join(' ; ')}.{' '}
+          {t('Cote d’entraînement, propre à cette application.')}
+        </p>
+      }
+    />
   );
 }
 

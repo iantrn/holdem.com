@@ -27,6 +27,16 @@ async function unfold(page: Page, title: 'Pourquoi' | 'Détails') {
   await expect(panel).not.toHaveAttribute('open');
   await panel.locator('summary').click();
 }
+/** Passe au puzzle suivant. Si la main continue, le bouton est rangé dans « Détails ». */
+async function skip(page: Page) {
+  await expect(page.getByText('Suite du coup en calcul…')).toBeHidden({ timeout: 20_000 });
+  const next = page.getByRole('button', { name: 'Puzzle suivant' });
+  if (await page.getByRole('button', { name: 'Continuer la main' }).isVisible()) {
+    await expect(next).toBeHidden();
+    await unfold(page, 'Détails');
+  }
+  await next.click();
+}
 const noOverflow = async (page: Page) => {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(wide).toBeLessThanOrEqual(page.viewportSize()!.width);
@@ -83,7 +93,6 @@ test('la main continue sur la ligne solution après une réponse', async ({ page
   for (let i = 0; i < 40; i++) {
     await answer(page, i % 2);
     const go = page.getByRole('button', { name: 'Continuer la main' });
-    const next = page.getByRole('button', { name: 'Puzzle suivant' });
     await expect(page.getByText('Suite du coup en calcul…')).toBeHidden({ timeout: 20_000 });
     if (await go.isVisible()) {
       const same = await puzzle(page).getAttribute('data-puzzle');
@@ -92,7 +101,7 @@ test('la main continue sur la ligne solution après une réponse', async ({ page
       await expect(puzzle(page)).toHaveAttribute('data-puzzle', same!);
       return;
     }
-    await next.click();
+    await skip(page);
     await expect(choices(page).first()).toBeVisible();
   }
   throw new Error('Aucune main ne continue en quarante puzzles.');
@@ -201,8 +210,7 @@ test('entraînement par thème : seulement le thème choisi, sans toucher à la 
       timeout: 20_000,
     });
     await answer(page);
-    await expect(page.getByText('Suite du coup en calcul…')).toBeHidden({ timeout: 20_000 });
-    await page.getByRole('button', { name: 'Puzzle suivant' }).click();
+    await skip(page);
     await expect(choices(page).first()).toBeVisible();
   }
   await page.getByRole('link', { name: 'Classique' }).click();
@@ -247,7 +255,7 @@ test('une erreur se rejoue depuis le bilan et en sort une fois réussie', async 
     const more = await page.getByRole('button', { name: 'Continuer la main' }).isVisible();
     if (wrong && !more) missed = id!;
     else {
-      await page.getByRole('button', { name: 'Puzzle suivant' }).click();
+      await skip(page);
       await expect(choices(page).first()).toBeVisible();
     }
   }
@@ -365,6 +373,7 @@ test('à 360 × 740, verdict, barres et bouton principal se voient sans défiler
         ),
         bar: bar.top,
         overNav: bar.bottom - nav.top,
+        parts: [...document.querySelector('.puzzle-resultat')!.children].map((e) => e.tagName),
       };
     });
   const check = async (where: string) => {
@@ -376,6 +385,13 @@ test('à 360 × 740, verdict, barres et bouton principal se voient sans défiler
     expect(s.top, where).toBeGreaterThanOrEqual(0);
     expect(s.bottom, `${where} : le résultat passe sous le bouton`).toBeLessThanOrEqual(s.bar);
     expect(s.overNav, where).toBeLessThanOrEqual(0.5);
+    // Rien d'autre que le verdict, une phrase, les barres, une explication et un seul bouton.
+    expect(s.parts, where).toEqual(['DIV', 'P', 'UL', 'P', 'DIV']);
+    await expect(page.locator('.suite :is(button, a)'), where).toHaveCount(1);
+    for (const x of ['.puzzle-actions', '.puzzle-cote', '.puzzle-coup', '.puzzle-chiffres'])
+      for (const e of await page.locator(x).all()) await expect(e, where).toBeHidden();
+    // La table est passée au-dessus : le verdict commence l'écran.
+    expect(s.top, where).toBeLessThan(40);
     await expect(verdict(page)).toBeInViewport({ ratio: 1 });
     for (const row of await page.locator('.frequences > li').all())
       await expect(row).toBeInViewport({ ratio: 1 });

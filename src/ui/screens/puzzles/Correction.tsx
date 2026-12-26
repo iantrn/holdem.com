@@ -36,12 +36,14 @@ interface Props {
   history: ReactNode;
   /** Sur la ligne du verdict. */
   children?: ReactNode;
+  /** Précisions du mode, pour « Détails ». */
+  foot?: ReactNode;
 }
 
 /** D'abord ce qui sert tout de suite : verdict, meilleur coup, fréquences, bouton. Le reste est dans deux volets. */
 export function Correction(props: Props) {
-  const { step, picked, follow, waiting, onContinue, next, history, children } = props;
-  const main = useRef<HTMLDivElement>(null);
+  const { step, picked, follow, waiting, onContinue, next, history, children, foot } = props;
+  const result = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const ask = step.ask!;
   const chosen = ask.options[picked];
@@ -52,11 +54,17 @@ export function Correction(props: Props) {
   const { concept } = SCENES[sceneRank(step.scene)];
   const lesson = CONCEPT_LESSON[concept];
   const { name, idea } = SCENE_TEXTS[step.scene];
+  // Un seul bouton à la fois. Pendant le calcul, aucun : il changerait de rôle sous le doigt.
+  const main = follow?.ask
+    ? { label: t('Continuer la main'), run: onContinue }
+    : waiting
+      ? undefined
+      : next;
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
     // Sur un téléphone, la table remonte hors de l'écran : tout le résultat tient alors dessous.
     const phone = matchMedia('(max-width: 40rem)').matches;
-    main.current?.scrollIntoView({ block: phone ? 'start' : 'nearest' });
+    result.current?.scrollIntoView({ block: phone ? 'start' : 'nearest' });
   }, []);
   return (
     <section
@@ -64,7 +72,7 @@ export function Correction(props: Props) {
       data-verdict={verdict}
       aria-labelledby="puzzle-verdict"
     >
-      <div className="puzzle-resultat" ref={main}>
+      <div className="puzzle-resultat" ref={result}>
         <div className="puzzle-verdict">
           <h3 id="puzzle-verdict" ref={title} tabIndex={-1}>
             <VerdictMark verdict={verdict} label={TITLES[verdict]} />
@@ -99,20 +107,10 @@ export function Correction(props: Props) {
           </span>{' '}
           {firstSentence(idea)}
         </p>
-        {follow?.end && <p className="nature">{ending(follow)}</p>}
         <div className="suite">
-          {follow?.ask && (
-            <button type="button" className="bouton" onClick={onContinue}>
-              {t('Continuer la main')}
-            </button>
-          )}
-          {next && (
-            <button
-              type="button"
-              className={follow?.ask ? 'bouton bouton-clair' : 'bouton'}
-              onClick={next.run}
-            >
-              {next.label}
+          {main && (
+            <button type="button" className="bouton" onClick={main.run}>
+              {main.label}
             </button>
           )}
           <p role="status" className="nature">
@@ -178,7 +176,14 @@ export function Correction(props: Props) {
         {follow && chosen.next !== picked && (
           <p>{t('La main suit la solution : {a}.', { a: shortMove(played).toLowerCase() })}</p>
         )}
+        {follow?.end && <p>{ending(follow)}</p>}
         {history}
+        {next && main !== next && (
+          <button type="button" className="bouton bouton-clair" onClick={next.run}>
+            {next.label}
+          </button>
+        )}
+        {foot}
       </Volet>
     </section>
   );

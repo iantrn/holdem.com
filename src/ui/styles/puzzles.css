@@ -281,6 +281,11 @@
   .puzzle:has(.suite) {
     padding-bottom: 4rem;
   }
+  /* De quoi amener le verdict en haut de l'écran, la table juste au-dessus. */
+  .puzzle-correction {
+    min-height: calc(100dvh - 7.5rem);
+    align-content: start;
+  }
   .puzzle-resultat {
     padding-bottom: var(--e3);
   }

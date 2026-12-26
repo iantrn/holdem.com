@@ -230,15 +230,18 @@ export function Table({
     leave(onNext)();
   });
 
+  const log = <ActionLog state={state} hero={hero} />;
   return (
     <Page
       title={
         game.from ? game.from.title : duel ? t('Main contre le solveur') : t('Main contre des bots')
       }
       actions={
-        <button type="button" className="bouton bouton-clair" onClick={leave(onQuit)}>
-          {done ? t('Changer de table') : t('Abandonner la main')}
-        </button>
+        !done && (
+          <button type="button" className="bouton bouton-clair" onClick={leave(onQuit)}>
+            {t('Abandonner la main')}
+          </button>
+        )
       }
     >
       <div className="jeu">
@@ -254,7 +257,8 @@ export function Table({
             }
             winners={winnersOf(state)}
           />
-          <p role="status" className="jeu-etat">
+          {/* Main finie : le résultat suffit à l'œil. */}
+          <p role="status" className={done ? 'sr-only' : 'jeu-etat'}>
             {last && `${actionText(last, last.seat === hero, full(last.seat))}. `}
             {last && !done && game.ruled?.includes(step - 1) && t('Choix heuristique. ')}
             {done ? (
@@ -350,6 +354,9 @@ export function Table({
                     />
                     {t('Montrer toutes les cartes')}
                   </label>
+                  <button type="button" className="bouton bouton-clair" onClick={leave(onQuit)}>
+                    {t('Changer de table')}
+                  </button>
                 </div>
               </details>
             </div>
@@ -384,9 +391,13 @@ export function Table({
                 onChange={(g) => {
                   if (!left.current) onChange(g);
                 }}
-              />
+              >
+                {log}
+              </DuelReview>
             ) : (
-              <EndReview game={game} actions={actions} state={state} />
+              <EndReview game={game} actions={actions} state={state}>
+                {log}
+              </EndReview>
             ))}
           {guided && myTurn && (
             <section>
@@ -408,10 +419,12 @@ export function Table({
               )}
             </section>
           )}
-          <section>
-            <h2>{t('Déroulé')}</h2>
-            <ActionLog state={state} hero={hero} />
-          </section>
+          {!done && (
+            <section>
+              <h2>{t('Déroulé')}</h2>
+              {log}
+            </section>
+          )}
         </aside>
       </div>
     </Page>

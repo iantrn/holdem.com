@@ -36,6 +36,8 @@ interface Props {
   next?: { label: string; run: () => void } | undefined;
   /** Contenu sur la ligne du verdict. */
   after?: (attempt: PuzzleAttempt | undefined) => ReactNode;
+  /** Sous le puzzle, puis dans « Détails » une fois la réponse donnée. */
+  foot?: ReactNode;
 }
 
 /** Un puzzle : la table, la décision, la correction, puis la suite du coup. */
@@ -51,6 +53,7 @@ export function Player(props: Props) {
     takeFocus,
     next,
     after,
+    foot,
   } = props;
   const [step, setStep] = useState(first);
   const [path, setPath] = useState<number[]>([]);
@@ -264,11 +267,13 @@ export function Player(props: Props) {
             onContinue={goOn}
             next={next}
             history={history}
+            foot={foot}
           >
             {after?.(saved)}
           </Correction>
         )}
         {error && <ErrorNote>{error}</ErrorNote>}
+        {picked === undefined && foot}
       </div>
     </article>
   );
