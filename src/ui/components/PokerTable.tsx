@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Card } from '../../domain/cards.ts';
 import {
   positionOf,
@@ -10,6 +10,7 @@ import {
 } from '../../domain/hand.ts';
 import { bb, t } from '../i18n.ts';
 import { STREET_LABELS } from '../labels.ts';
+import { myHand } from '../my-hand.ts';
 import { Cards, PlayingCard } from './Card.tsx';
 
 interface Props {
@@ -22,6 +23,35 @@ interface Props {
   revealed?: readonly number[];
   /** Places gagnantes à mettre en avant. */
   winners?: readonly number[];
+}
+
+/** La main du joueur, sous sa plaque et hors du flux : rien ne bouge autour. En abrégé si l'écran est trop étroit. */
+function MyHand({ texts: [full, short] }: { texts: [string, string] }) {
+  const line = useRef<HTMLParagraphElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    const me = line.current;
+    const table = me?.closest('.table');
+    if (!me || !table) return;
+    // La phrase entière reste mesurable même quand l'abrégé est affiché.
+    const fit = () => {
+      const wide = Math.max(me.offsetWidth, me.firstElementChild!.scrollWidth + 18);
+      setNarrow(wide > table.clientWidth);
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(table);
+    return () => watch.disconnect();
+  }, [full]);
+  return (
+    <p className="place-main" ref={line}>
+      <span className={narrow ? 'sr-only' : undefined}>
+        <span className="sr-only">{t('Votre main :')} </span>
+        {full}
+      </span>
+      {narrow && <span aria-hidden="true">{short}</span>}
+    </p>
+  );
 }
 
 /** Table vue par le héros, toujours en bas. Les places sont à cheval sur le bord du drap. */
@@ -69,6 +99,7 @@ export function PokerTable({ state, hero, names, positions, revealed = [], winne
         } as CSSProperties;
         const hole = state.config.holes[seat];
         const show = hole && (seat === hero || revealed.includes(seat));
+        const texts = hole && seat === hero && !state.folded[seat] && myHand(hole, board);
         const position = positions?.[seat] ?? positionOf(seat, state.config.button, seats);
         const name = names?.[seat] ?? (seat === hero ? t('Vous') : position);
         const active = state.toAct === seat;
@@ -108,6 +139,7 @@ export function PokerTable({ state, hero, names, positions, revealed = [], winne
                 </span>
               )}
             </div>
+            {texts && <MyHand texts={texts} />}
             {state.streetBets[seat] > 0 && state.status === 'betting' && (
               <span className="place-mise">
                 <span className="sr-only">{t('a engagé')} </span>

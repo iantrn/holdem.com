@@ -12,7 +12,7 @@ Branche `nuit`, partie de `puzzles`. Pour reprendre : lire « En cours », puis 
 
 ### Suite prévue
 
-Tâche en cours : la main du joueur en clair sur la table, [PROMPT_MAIN.md](PROMPT_MAIN.md). Les vérifications de la [phase finale](PROMPT_FINAL.md) sont de nouveau en pause. `verify`, Firefox, WebKit et le parcours, interrompus, sont à refaire en entier après cet ajout.
+L'écran de résultat et la main en clair sur la table ([PROMPT_MAIN.md](PROMPT_MAIN.md)) sont livrés. Les vérifications de la [phase finale](PROMPT_FINAL.md) ont repris. `verify`, Firefox, WebKit et le parcours sont à refaire en entier sur cette interface.
 
 | Vérification | Fait | Reste |
 |---|---|---|

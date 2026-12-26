@@ -74,7 +74,7 @@ function serviceWorker(): Plugin {
 
 const SHARED = new RegExp(
   `[\\\\/](${[
-    'ConfirmButton|Decisions|Rate|TagsField|Verdict|Volet',
+    'CardField|ConfirmButton|Decisions|PokerTable|RangeGrid|Rate|TagsField|Verdict|Volet',
     'ui.(clock|compute|download|study)',
     'content.(concepts|titles)',
     'domain.(record|text)',

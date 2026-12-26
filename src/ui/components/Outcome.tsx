@@ -1,19 +1,8 @@
 import { categoryOf, evaluate } from '../../domain/evaluator.ts';
 import { visibleBoard, type HandState } from '../../domain/hand.ts';
 import { bb, t } from '../i18n.ts';
+import { withHand } from '../my-hand.ts';
 import '../styles/action.css';
-
-const CATEGORIES = [
-  t('une carte haute'),
-  t('une paire'),
-  t('deux paires'),
-  t('un brelan'),
-  t('une quinte'),
-  t('une couleur'),
-  t('un full'),
-  t('un carré'),
-  t('une quinte flush'),
-];
 
 export const winnersOf = (state: HandState): number[] => [
   ...new Set(state.result?.pots.flatMap((p) => p.winners) ?? []),
@@ -37,7 +26,7 @@ export function Outcome({
   const holding = (seat: number) => {
     const hole = state.config.holes[seat];
     return showdown && hole && board.length === 5
-      ? ` ${t('avec {main}', { main: CATEGORIES[categoryOf(evaluate([...hole, ...board]))] })}`
+      ? ` ${withHand(categoryOf(evaluate([...hole, ...board])))}`
       : '';
   };
   return (

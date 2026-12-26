@@ -92,4 +92,6 @@ const RANK_NAMES = [
   'as',
 ];
 const SUIT_NAMES = ['pique', 'cœur', 'carreau', 'trèfle'];
+export const rankName = (r: number): string => t(RANK_NAMES[r]);
+export const suitName = (s: number): string => t(SUIT_NAMES[s]);
 export const cardLabel = (c: number): string => t(`${RANK_NAMES[c >> 2]} de ${SUIT_NAMES[c & 3]}`);

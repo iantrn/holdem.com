@@ -59,3 +59,15 @@ Demande : [PROMPT_UI.md](PROMPT_UI.md). L'essentiel existait depuis le 25 décem
 - **Sur téléphone, le verdict commence toujours l'écran** : la table est entièrement au-dessus, au lieu d'être coupée.
 - **« Solveur » reste affiché quand ce n'est pas une approximation**, pour la règle du projet sur l'étiquette des nombres.
 - **En fin de main, « Changer de table » rejoint « Autres actions » et le déroulé rejoint « Détails ».** Pendant la main, le déroulé reste ouvert : il sert à décider.
+
+## Ma main en clair sur la table
+
+Demande : [PROMPT_MAIN.md](PROMPT_MAIN.md). Captures avant et après, à 2, 6 et 9 joueurs : [360 × 740](../puzzles/captures/main-en-clair-360.jpg), [390 × 844](../puzzles/captures/main-en-clair-390.jpg).
+
+- **La ligne s'accroche au bas de ma plaque.** Au-dessus des cartes, ma mise et le pot prennent déjà la place. Elle mord de 6 px sur le vide sous mon tapis et dépasse de 7 px ; elle est hors du flux, donc rien ne bouge.
+- **Deux formes, jamais de coupure** : « Double paire, dames et valets · tirages couleur et ventral », ou « 2 paires Q-J · 2 tirages » si la table est trop étroite. Les lecteurs d'écran lisent toujours la première.
+- **« Sur le tableau »** quand aucune de mes cartes n'a un rang de la combinaison, ou que ma main vaut exactement le tableau.
+- **Seuls mes tirages comptent.** Quatre cartes à quinte entièrement au tableau sont à tout le monde : pas de tirage annoncé, comme dans les conseils. Le tirage couleur à deux cartes du but n'est pas montré.
+- **Sans combinaison, un tirage remplace « Carte haute »** : c'est ce qui compte.
+- **De 7 à 9 joueurs, la ligne n'apparaît jamais** : l'application n'y montre mes cartes qu'avant le flop.
+- **Poids tenu sans relever le budget** : les cartes, la table et la grille rejoignent le fichier partagé. Total : 318,8 Ko.
