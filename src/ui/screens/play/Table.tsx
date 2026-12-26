@@ -1,16 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Advice } from '../../../strategy/advice.ts';
-import { BOTS, type BotId } from '../../../strategy/bots.ts';
-import { duelMove } from '../../../strategy/duel.ts';
-import { rngFrom } from '../../../domain/rng.ts';
-import {
-  legalActions,
-  positionOf,
-  viewFor,
-  type Action,
-  type HandState,
-} from '../../../domain/hand.ts';
-import { fromConfig, replay, type HandSetup } from '../../../domain/record.ts';
+import { BOTS } from '../../../strategy/bots.ts';
+import { legalActions, positionOf, type Action } from '../../../domain/hand.ts';
+import { replay } from '../../../domain/record.ts';
 import type { Verdict } from '../../../domain/scenario.ts';
 import { adviceSeed, judge } from '../../../strategy/review.ts';
 import { newId, saveHand } from '../../../storage/repo.ts';
@@ -26,10 +18,10 @@ import { Volet } from '../../components/Volet.tsx';
 import { ActionLog, actionText, PokerTable } from '../../components/PokerTable.tsx';
 import { compute } from '../../compute.ts';
 import { useAsync, useKeys } from '../../hooks.ts';
-import { firstSentence, nbsp, t } from '../../i18n.ts';
+import { firstSentence, nbsp, plural, t } from '../../i18n.ts';
 import { BASIS_LABELS, VERDICT_LABELS } from '../../labels.ts';
 import { href, navigate } from '../../router.ts';
-import { studySituation } from '../../study.ts';
+import { botAction, masked } from './deal.ts';
 import { equityNote, movedOn, type Game } from './game.ts';
 
 interface Feedback {
@@ -46,23 +38,6 @@ const DOUBLE_CLICK = 300;
 /** L'erreur du calcul s'affiche déjà avec l'indice. */
 const ignore = () => undefined;
 
-/** Action d'un bot, d'après ses cartes, le tableau visible et les actions passées. */
-async function botAction(
-  state: HandState,
-  past: Action[],
-  bot: Game['bots'][number],
-  seed: string,
-): Promise<{ action: Action; ruled: boolean }> {
-  const rules = (by: BotId) =>
-    compute('bot', { setup: masked(state), actions: past, bot: by, seed });
-  if (bot !== 'solveur') return { action: await rules(bot ?? 'equilibre'), ruled: false };
-  const found = await duelMove(studySituation, state, rngFrom(seed), () => rules('equilibre'));
-  return { action: found.action, ruled: found.basis === 'heuristique' };
-}
-
-/** Ce que voit une place, prêt à être envoyé au calcul. */
-const masked = (state: HandState): HandSetup => fromConfig(viewFor(state, state.toAct).config);
-
 export function Table({
   game,
   onChange,
@@ -71,7 +46,7 @@ export function Table({
 }: {
   game: Game;
   onChange: (g: Game) => void;
-  onNext?: (() => void) | undefined;
+  onNext?: (() => Promise<void>) | undefined;
   onQuit: () => void;
 }) {
   const { setup, hero, bots, mode, seed } = game;
@@ -105,9 +80,13 @@ export function Table({
   const heroOut = state.folded[hero];
   // La relecture peut finir juste après « Main suivante » : elle ne doit pas ramener l'ancienne main.
   const left = useRef(false);
-  const leave = (go: () => void) => () => {
+  const leave = (go: () => void | Promise<void>) => () => {
+    if (left.current) return;
     left.current = true;
-    go();
+    void Promise.resolve(go()).catch((e: Error) => {
+      left.current = false;
+      setError(e.message);
+    });
   };
   const saved = useRef(onChange);
   useEffect(() => {
@@ -259,6 +238,9 @@ export function Table({
           />
           {/* Main finie : le résultat suffit à l'œil. */}
           <p role="status" className={done ? 'sr-only' : 'jeu-etat'}>
+            {!!game.skipped &&
+              step === game.given &&
+              plural(game.skipped, '{n} main passée. ', '{n} mains passées. ')}
             {last && `${actionText(last, last.seat === hero, full(last.seat))}. `}
             {last && !done && game.ruled?.includes(step - 1) && t('Choix heuristique. ')}
             {done ? (

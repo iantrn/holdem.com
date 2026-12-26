@@ -390,6 +390,14 @@ label > :is(input, select, textarea) {
 [data-sigle] {
   cursor: help;
 }
+/* Au doigt, 44 px à toucher sans déplacer le texte autour. */
+@media (pointer: coarse) {
+  .sigle {
+    padding: 0.8125rem 0.9375rem;
+    margin: -0.8125rem -0.9375rem;
+    outline-offset: -0.75rem;
+  }
+}
 .definition {
   position: absolute;
   inset: auto;

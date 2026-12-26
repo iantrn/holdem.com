@@ -1,4 +1,4 @@
-import type { Action } from '../../../domain/hand.ts';
+import { positionOf, POSITIONS, type Action, type Position } from '../../../domain/hand.ts';
 import { replay, type HandSetup } from '../../../domain/record.ts';
 import type { Advice } from '../../../strategy/advice.ts';
 import { BOT_IDS, type BotId } from '../../../strategy/bots.ts';
@@ -11,8 +11,10 @@ export interface Game {
   seed: string;
   setup: HandSetup;
   actions: Action[];
-  /** Actions déjà jouées au départ, quand la main reprend une situation. */
+  /** Actions déjà jouées au départ : situation reprise, ou mains à coucher passées. */
   given: number;
+  /** Mains passées avant celle-ci, parce qu'elles se couchaient sans hésiter. */
+  skipped?: number;
   hero: number;
   /** Profil par place, null pour le héros. Le solveur ne joue qu'à deux. */
   bots: (BotId | 'solveur' | null)[];
@@ -36,6 +38,10 @@ export interface TableOptions {
   duelStack: number;
   mode: Game['mode'];
   fast: boolean;
+  /** Place tenue à chaque main. `null`, ou une place absente de cette table : elle tourne. */
+  place: Position | null;
+  /** Passer les mains à coucher sans hésiter. Sans effet contre le solveur, qui note tout. */
+  skip: boolean;
 }
 export const STACKS = [10, 20, 50, 100, 200];
 /** Tables prêtes, la plus facile d'abord : c'est aussi celle d'une première visite. */
@@ -68,16 +74,30 @@ const DEFAULTS: TableOptions = {
   duelStack: 100,
   mode: 'guide',
   fast: false,
+  place: null,
+  skip: false,
 };
+/** Places d'une table, dans l'ordre de parole avant le flop. */
+export const placesOf = (seats: number): Position[] => {
+  const at = Array.from({ length: seats }, (_, i) => positionOf(i, 0, seats));
+  return POSITIONS.filter((p) => at.includes(p));
+};
+
 /** Réglages en une ligne. */
-export const tableText = (o: TableOptions): string =>
-  o.duel
-    ? t('Contre le solveur, {n} bb, noté à la fin', { n: o.duelStack })
-    : t('{bots}, {n} bb, {aide}', {
-        bots: plural(o.opponents.length, 'Contre {n} bot', 'Contre {n} bots'),
-        n: o.stack,
-        aide: o.mode === 'guide' ? t('guidé') : t('défi sans aide'),
-      });
+export const tableText = (o: TableOptions): string => {
+  const kept = o.place && placesOf(o.duel ? 2 : o.opponents.length + 1).includes(o.place);
+  return [
+    o.duel
+      ? t('Contre le solveur, {n} bb, noté à la fin', { n: o.duelStack })
+      : t('{bots}, {n} bb, {aide}', {
+          bots: plural(o.opponents.length, 'Contre {n} bot', 'Contre {n} bots'),
+          n: o.stack,
+          aide: o.mode === 'guide' ? t('guidé') : t('défi sans aide'),
+        }),
+    ...(kept ? [t('toujours {p}', { p: o.place! })] : []),
+    ...(o.skip && !o.duel ? [t('sans les mains à coucher d’entrée')] : []),
+  ].join(', ');
+};
 
 const isBot = (x: unknown) => BOT_IDS.includes(x as BotId);
 const isMode = (x: unknown) => x === 'guide' || x === 'defi';
@@ -117,6 +137,8 @@ export function readOptions(x: unknown): TableOptions {
     duelStack: DUEL_STACKS.includes(o.duelStack) ? o.duelStack : DEFAULTS.duelStack,
     mode: isMode(o.mode) ? o.mode : DEFAULTS.mode,
     fast: Boolean(o.fast),
+    place: POSITIONS.find((p) => p === o.place) ?? null,
+    skip: Boolean(o.skip),
   };
 }
 

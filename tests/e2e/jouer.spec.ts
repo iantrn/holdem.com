@@ -233,3 +233,48 @@ test.describe('jouer en un geste', () => {
     expect(saved).toMatchObject({ stack: 50, mode: 'defi', fast: true, duel: false });
   });
 });
+
+test('vingt mains de suite à la place choisie, sans une seule main à coucher d’entrée', async ({
+  page,
+}) => {
+  test.slow();
+  await page.goto('/#/jouer');
+  await page.getByText('Régler la table').click();
+  await page.getByRole('combobox', { name: 'Adversaires' }).selectOption('5');
+  await page.getByRole('combobox', { name: 'Votre place' }).selectOption('CO');
+  await page.getByLabel('Passer les mains à coucher d’entrée').check();
+  await page.getByLabel('Adversaires rapides').check();
+  // Le rythme n'est plus celui d'une vraie table, et l'écran le dit.
+  await expect(page.getByText(/ne jugez pas votre patience ici/)).toBeVisible();
+  await page.getByRole('button', { name: 'Jouer avec ces réglages' }).click();
+  const turn = page.getByText('À vous de parler.');
+  const outcome = page.locator('.resultat');
+  const fold = page.getByRole('button', { name: /Se coucher/ });
+  let passed = 0;
+  for (let hand = 0; hand < 20; hand++) {
+    // On parle d'emblée : ce qui précède est déjà joué.
+    await expect(turn).toBeVisible();
+    await expect(page.locator('.place-plaque', { hasText: 'Vous' })).toContainText('CO');
+    await expect(page.locator('.table-tableau .carte:not(.carte-vide)')).toHaveCount(0);
+    if (await page.getByText(/mains? passées?\./).count()) passed++;
+    if (hand < 5) {
+      // Le même avis que la table : une autre action que se coucher se défend.
+      await page.getByRole('button', { name: 'Voir un indice' }).click();
+      const others = page.locator('.conseil li').filter({ hasNotText: 'Se coucher' });
+      await expect(others.filter({ hasText: /Recommandé|Acceptable/ }).first()).toBeVisible();
+    }
+    while (!(await outcome.isVisible())) {
+      await expect(outcome.or(turn)).toBeVisible({ timeout: 15_000 });
+      if (await fold.isVisible()) await fold.click();
+      else if (await turn.isVisible()) await page.keyboard.press('c');
+      await page.waitForTimeout(320);
+    }
+    await page.keyboard.press(' ');
+    await expect(outcome).toBeHidden();
+  }
+  expect(passed).toBeGreaterThan(5);
+  await page.getByRole('button', { name: 'Abandonner la main' }).click();
+  await expect(page.locator('.porte-forte')).toContainText(
+    'Contre 5 bots, 100 bb, guidé, toujours CO, sans les mains à coucher d’entrée',
+  );
+});

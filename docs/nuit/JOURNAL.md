@@ -5,9 +5,9 @@ Demande en cours : [PROMPT_FINAL.md](PROMPT_FINAL.md), réaliser les douze idée
 ## État
 
 <!-- suivi -->
-**26/12 23:30 UTC.** Idée en cours : 10 (choisir sa place)
+**26/12 23:39 UTC.** Idée en cours : 11 (maîtrise par thème)
 
-**Prochaine action** : place fixe et option « passer les mains que la charte couche » dans Régler la table
+**Prochaine action** : src/training/mastery.ts (30 dernières réponses par source, intervalle de Wilson), état affiché dans Statistiques par thème
 
 **Reprise** : `git status`, `git log --oneline -5`, puis cette page
 <!-- fin -->
@@ -27,6 +27,7 @@ Poids : JavaScript et CSS compressés, avant puis après. Départ : 318,8 Ko.
 | 7. Exercices dans l'écran | Livrée | Table et toutes les réponses visibles à 360 × 740 pour chaque type de question, 30 passages de suite (`exercices.spec.ts`) ; page Exercices sous trois écrans, contre six | 327,7 → 327,9 Ko |
 | 8. Un seul tableau de progrès | Livrée | Deux sources côte à côte, jamais additionnées (`faiblesses.spec.ts`) ; le Bilan y renvoie ; 50 tests de bout en bout concernés passent | 327,9 → 329,0 Ko |
 | 9. Une porte pour les solveurs | Livrée, sans la baisse de poids supposée | Chaque situation atteint le bon solveur prérempli en deux gestes (`solveur.spec.ts`) ; anciennes adresses valides ; 67 tests des écrans d'étude passent | 329,0 → 329,5 Ko |
+| 10. Choisir sa place | Livrée | Vingt mains de suite à la place choisie, sans main à coucher d'entrée (`jouer.spec.ts`, répété 3 fois ; `deal.test.ts`) ; main servie en 83 à 230 ms ; cible au doigt des sigles corrigée | 329,5 → 330,2 Ko |
 
 # Journal de la session de nuit, close
 

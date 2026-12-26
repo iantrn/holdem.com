@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
 import { exampleById, toRecord } from '../../content/examples.ts';
 import { scenarioById } from '../../content/scenarios/index.ts';
-import { positionOf } from '../../domain/hand.ts';
+import { positionOf, POSITIONS, type Position } from '../../domain/hand.ts';
 import { fromConfig, parseLine, replay, type HandRecord } from '../../domain/record.ts';
 import { DUEL_STACKS } from '../../strategy/duel.ts';
-import { deal } from '../../strategy/simulate.ts';
 import { BOT_IDS, type BotId } from '../../strategy/bots.ts';
 import { getCostly, getItem, getValue, setValue, type CostlyHand } from '../../storage/repo.ts';
 import type { ScreenProps } from '../App.tsx';
-import { randomRng, randomSeed } from '../clock.ts';
 import { ErrorNote, LoadError, Loading, Page } from '../components/Page.tsx';
 import { Volet } from '../components/Volet.tsx';
 import { compute } from '../compute.ts';
@@ -20,6 +18,7 @@ import '../styles/play.css';
 import { BotCards, BotSelect } from './play/Bots.tsx';
 import { Costly } from './play/Duel.tsx';
 import {
+  placesOf,
   readGame,
   readOptions,
   STACKS,
@@ -28,34 +27,19 @@ import {
   type Game,
   type TableOptions,
 } from './play/game.ts';
+import { nextGame, newSeed } from './play/deal.ts';
 import { Table } from './play/Table.tsx';
 
 const GAME = 'partie';
 const OPTIONS = 'table';
-
-const newSeed = () => randomSeed().join('-');
-
-/** Nouvelle donne. Le bouton avance d'une place ; les tapis repartent toujours du même montant. */
-function newGame(o: TableOptions, previous?: Game): Game {
-  const opponents = o.duel ? ['solveur' as const] : o.opponents;
-  const seats = opponents.length + 1;
-  // La graine de la donne n'est pas gardée : celle de la main, transmise aux bots, ne dit rien des cartes.
-  const rng = randomRng();
-  const button = previous ? (previous.setup.button + 1) % seats : rng.int(seats);
-  const stack = o.duel ? o.duelStack : o.stack;
-  const s = deal(new Array<number>(seats).fill(stack * 100), button, rng);
-  return {
-    seed: newSeed(),
-    setup: fromConfig(s.config),
-    actions: [],
-    given: 0,
-    hero: 0,
-    bots: [null, ...opponents],
-    // Contre le solveur, aucune aide pendant la main : la note vient à la fin.
-    mode: o.duel ? 'defi' : o.mode,
-    fast: o.fast,
-  };
-}
+const PLACES: Record<Position, string> = {
+  UTG: t('UTG, premier à parler'),
+  HJ: 'HJ',
+  CO: t('CO, juste avant le bouton'),
+  BTN: t('BTN, au bouton'),
+  SB: t('SB, petite blinde'),
+  BB: t('BB, grosse blinde'),
+};
 
 export function Play({ location }: ScreenProps) {
   const { query } = location;
@@ -81,7 +65,7 @@ export function Play({ location }: ScreenProps) {
         key={game.seed}
         game={game}
         onChange={(g) => void setValue(GAME, g)}
-        onNext={game.from ? undefined : () => void setValue(GAME, newGame({ ...options }, game))}
+        onNext={game.from ? undefined : async () => setValue(GAME, await nextGame(options, game))}
         onQuit={() => void setValue(GAME, undefined)}
       />
     );
@@ -135,6 +119,7 @@ function Setup({ initial, costly }: { initial: TableOptions; costly: CostlyHand[
   const [error, setError] = useState('');
   const patch = (p: Partial<TableOptions>) => setOptions((o) => ({ ...o, ...p }));
   const { opponents, duel } = options;
+  const places = placesOf(duel ? 2 : opponents.length + 1);
   // Le solveur démarre pendant les réglages : sa première action n'attend pas.
   useEffect(() => {
     if (duel) openStudy();
@@ -149,7 +134,7 @@ function Setup({ initial, costly }: { initial: TableOptions; costly: CostlyHand[
   const start = async (o: TableOptions) => {
     try {
       await setValue(OPTIONS, o);
-      await setValue(GAME, newGame(o));
+      await setValue(GAME, await nextGame(o));
     } catch (e) {
       setError((e as Error).message);
     }
@@ -247,6 +232,22 @@ function Setup({ initial, costly }: { initial: TableOptions; costly: CostlyHand[
                   ))}
                 </select>
               </label>
+              <label>
+                {t('Votre place')}
+                <select
+                  value={options.place && places.includes(options.place) ? options.place : ''}
+                  onChange={(e) =>
+                    patch({ place: POSITIONS.find((p) => p === e.target.value) ?? null })
+                  }
+                >
+                  <option value="">{t('Elle tourne à chaque main')}</option>
+                  {places.map((p) => (
+                    <option key={p} value={p}>
+                      {t('Toujours {p}', { p: PLACES[p] })}
+                    </option>
+                  ))}
+                </select>
+              </label>
               {duel ? (
                 <p className="nature">
                   {t(
@@ -254,8 +255,25 @@ function Setup({ initial, costly }: { initial: TableOptions; costly: CostlyHand[
                   )}
                 </p>
               ) : (
-                <ModeFields options={options} patch={patch} />
+                <>
+                  <ModeFields options={options} patch={patch} />
+                  <label className="case">
+                    <input
+                      type="checkbox"
+                      checked={options.skip}
+                      onChange={(e) => patch({ skip: e.target.checked })}
+                    />
+                    {t('Passer les mains à coucher d’entrée')}
+                  </label>
+                </>
               )}
+              {(options.skip && !duel) || options.place ? (
+                <p className="nature">
+                  {t(
+                    'Pour décider plus souvent. À une vraie table, la place tourne et la plupart des mains se couchent : ne jugez pas votre patience ici.',
+                  )}
+                </p>
+              ) : null}
               <div className="actions">
                 <button type="submit" className="bouton bouton-clair">
                   {t('Jouer avec ces réglages')}

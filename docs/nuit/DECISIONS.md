@@ -152,3 +152,14 @@ Méthode : 1 607 mains à six simulées entre bots (`playHand`, graines `mesure0
 - **« Résoudre une situation »** remplace trois lignes d'Étudier. On y choisit la rue et le nombre de joueurs ; le bon solveur s'ouvre avec un exemple prérempli, qui se modifie sur place.
 - **Les trois écrans restent**, avec leurs adresses : ils ne répondent pas à la même question (solution préflop déjà calculée, équilibre range contre range, coup complet à plusieurs).
 - **Le poids ne baisse pas**, contrairement à ce que la fiche supposait [S]. Les trois écrans partagent déjà la grille, les cartes et le lecteur de solution ; il ne reste pas de code en double à retirer. La page ajoute 0,5 Ko.
+
+### Idée 10, choisir sa place
+
+- **« Votre place »** dans « Régler la table » : fixe, ou elle tourne comme avant. Une place absente de la table choisie (UTG à trois) laisse tourner.
+- **« Passer les mains à coucher d'entrée »** ne lit pas la charte seule, mais l'avis complet de la table : la main est passée si se coucher est le seul bon choix et tout le reste une erreur. Une main « à la frontière » est donc servie, et l'indice affiché ne contredit jamais le filtre.
+- **Les adversaires parlent pour de vrai** avant chaque main passée, avec la même graine que la table. Leurs actions restent dans le déroulé.
+- **Sans effet contre le solveur**, qui note chaque décision, abandon compris.
+- **Dit à l'écran** : le nombre de mains passées, et que le rythme n'est plus celui d'une vraie table.
+- **Délai mesuré** (Chromium, 45 mains à UTG, SB et BB, 5 bots) : 83 à 230 ms du clic à la décision, jusqu'à 24 mains passées.
+
+**Correction de l'idée 6, trouvée pendant l'idée 10** : au doigt, un sigle ne faisait que 18 à 36 px, sous la règle des 44 px contrôlée par `ipad.spec.ts`, que je n'avais pas relancé. La cible est agrandie sans déplacer le texte ; le test passe sans être modifié.
