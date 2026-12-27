@@ -13,6 +13,10 @@
  * - Injuste : la meilleure action du solveur est jugée « erreur » par le conseil.
  * - Perte : ce que coûte la recommandation, en part du pot, à la taille proposée la plus proche.
  *
+ * Biais connu : la bonne action d'un puzzle est tirée à chances égales, puis une main où elle est la bonne.
+ * Une réponse rare compte donc trop. Une règle qui gagne ici se confirme sur des ranges entières, avec
+ * `banc-flops.ts` au flop : deux règles sur cinq n'ont pas passé cette seconde épreuve le 27 décembre 2026.
+ *
  * Limites : un puzzle ne pose qu'une décision nette, entre ranges d'équilibre. Un coup contre un bot qui
  * paie trop n'y ressemble pas, et rien n'est mesuré à trois joueurs.
  */
@@ -53,10 +57,11 @@ async function draw(first: number, last: number, part: number, parts: number): P
   module.preflop(table('preflop.bin'));
   AFTER_TABLES.forEach((x, i) => module.flops(i, table(x)));
   const drawn: Drawn[] = [];
+  // Le décalage par graine donne à chaque processus de tous les scénarios : certains sont bien plus lents.
   let turn = 0;
   for (let seed = first; seed < last; seed++)
     SCENES.forEach((s, i) => {
-      if (s.side !== 'postflop' || s.id === 'trois' || turn++ % parts !== part) return;
+      if (s.side !== 'postflop' || s.id === 'trois' || (seed + turn++) % parts !== part) return;
       const text = module.open(i, seed);
       // Un nombre dit pourquoi ce tirage ne fait pas une question nette.
       if (typeof text === 'string') drawn.push([s.id, seed, text]);

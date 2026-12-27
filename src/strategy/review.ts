@@ -4,7 +4,7 @@ import type { Concept, Verdict } from '../domain/scenario.ts';
 import { advise, type Advice, type Line } from './advice.ts';
 
 /** À augmenter quand les règles changent : une revue n'est comparable qu'à version égale. */
-export const REVIEW_VERSION = 2;
+export const REVIEW_VERSION = 3;
 
 export interface DecisionReview {
   /** Position dans la liste des actions de la main. */

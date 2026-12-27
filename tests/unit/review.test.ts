@@ -182,19 +182,33 @@ describe('règles après le flop recalées sur le solveur, à deux joueurs', () 
       fold: 'best',
     });
   });
-  it('mise un tirage au turn quand l’ouvreur a renoncé au flop, pas s’il a misé', () => {
-    const draw = setup(2, 'Qs7s', 'Js8s2dKh');
-    expect(verdicts(draw, `${BTN_BB} / x x`)).toMatchObject({ bet: 'best', check: 'ok' });
-    expect(verdicts(draw, `${BTN_BB} / x b3 c`)).toMatchObject({ check: 'best' });
+  it('garde une paire moyenne, un tirage ou un pot déjà sur-relancé face à cette relance', () => {
+    expect(verdicts(setup(0, '7s7c', '4sThTd'), `${BTN_BB} / x b1.82 r7.3`)).toMatchObject({
+      call: 'best',
+      fold: 'mistake',
+    });
+    const threeBet = 'f f f r2.5 f r10 c / b6.77 r27.19';
+    expect(verdicts(setup(2, '8h8d', '5s7h9d'), threeBet)).toMatchObject({ call: 'best' });
+    expect(verdicts(setup(0, '9s9d', 'Kh8c2d', 20), `${BTN_BB} / x b2 r17`)).toMatchObject({
+      fold: 'mistake',
+    });
   });
-  it('garde la mise de valeur quand l’avance est nette, passe d’abord la parole si elle est courte', () => {
-    const line = `${BTN_BB} / x`;
-    const thin = advise(at(setup(0, 'Ts9s', 'Td8c4h'), line), { seed: 't' });
-    const solid = advise(at(setup(0, 'AsTs', 'Td8c4h'), line), { seed: 't' });
-    const of = (a: typeof thin) => Object.fromEntries(a.lines.map((l) => [l.type, l.verdict]));
-    expect(of(solid)).toMatchObject({ bet: 'best' });
-    expect(of(thin)).toMatchObject({ check: 'best', bet: 'ok' });
+  it('regarde aussi le tapis du joueur avant de lui conseiller de seulement suivre', () => {
+    const short = setup(0, '8s8d', '8h4cKd');
+    short.stacks[0] = 2000;
+    expect(verdicts(short, `${BTN_BB} / x b3 r10`)).toMatchObject({ raise: 'best' });
+  });
+  it('à la rivière, passe la parole avec une avance courte, jamais avec une main imbattable', () => {
+    const line = `${BTN_BB} / x b1.75 c / x b6 c / x`;
+    const thin = advise(at(setup(0, 'As4d', 'Ad8c9hTs5s'), line), { seed: 't' });
+    const of = Object.fromEntries(thin.lines.map((l) => [l.type, l.verdict]));
+    expect(of).toMatchObject({ check: 'best', bet: 'ok' });
     expect(thin.lines.find((l) => l.type === 'bet')!.why).toMatch(/qui paie trop/);
+    const straight = setup(0, 'As9h', 'KhJhTs9cQd');
+    expect(verdicts(straight, line)).toMatchObject({
+      bet: 'best',
+      check: 'mistake',
+    });
   });
 });
 

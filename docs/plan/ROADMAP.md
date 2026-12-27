@@ -100,5 +100,5 @@ Critères tirés de la demande ; preuves dans `docs/puzzles/RAPPORT.md`.
 - Traduction anglaise (les textes passent déjà par `t()`).
 - Chartes pour d'autres profondeurs de tapis.
 - Import d'autres formats d'historique que celui documenté.
-- Comparer les conseils heuristiques aux solutions du solveur et corriger les écarts : fait à deux joueurs après le flop (`scripts/banc-heuristique.ts`), reste à trois joueurs et avant le flop.
+- Comparer les conseils heuristiques aux solutions du solveur et corriger les écarts : trois règles recalées à deux joueurs (`docs/nuit/DECISIONS.md`, idée 12). Restent les semi-bluffs au turn, les pots sur-relancés, les paiements à la rivière et les coups à trois.
 - Solutions de flops pour plus de situations : la commande existe, `tables flop`.

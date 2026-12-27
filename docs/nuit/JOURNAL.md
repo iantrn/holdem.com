@@ -5,9 +5,9 @@ Demande en cours : [PROMPT_FINAL.md](PROMPT_FINAL.md), réaliser les douze idée
 ## État
 
 <!-- suivi -->
-**27/12 00:07 UTC.** Idée en cours : 12 (banc d'essai de l'heuristique)
+**27/12 00:31 UTC.** Idée en cours : les douze sont traitées
 
-**Prochaine action** : traiter la relecture critique de src/strategy/advice.ts, remesurer avec scripts/banc-heuristique.ts, puis vérification finale (npm run verify), STATUS.md et PROPOSITIONS.md
+**Prochaine action** : npm run verify, dernières captures, STATUS.md, puis PHASE_TERMINEE
 
 **Reprise** : `git status`, `git log --oneline -5`, puis cette page
 <!-- fin -->
@@ -29,6 +29,7 @@ Poids : JavaScript et CSS compressés, avant puis après. Départ : 318,8 Ko.
 | 9. Une porte pour les solveurs | Livrée, sans la baisse de poids supposée | Chaque situation atteint le bon solveur prérempli en deux gestes (`solveur.spec.ts`) ; anciennes adresses valides ; 67 tests des écrans d'étude passent | 329,0 → 329,5 Ko |
 | 10. Choisir sa place | Livrée | Vingt mains de suite à la place choisie, sans main à coucher d'entrée (`jouer.spec.ts`, répété 3 fois ; `deal.test.ts`) ; main servie en 83 à 230 ms ; cible au doigt des sigles corrigée | 329,5 → 330,2 Ko |
 | 11. Maîtrise par thème | Livrée | Aucun état sous vingt réponses différentes, tests exactement aux bornes de Wilson (`mastery.test.ts`), montée et chute à l'écran (`faiblesses.spec.ts`) | 330,2 → 330,8 Ko |
+| 12. Banc d'essai du conseil | Livrée, trois règles gardées sur cinq | Conseils contraires de 21,0 à 17,9 % sur 1 255 décisions jamais vues, de 35,0 à 6,7 % face à une relance ; perte divisée par deux sur ranges entières (`scripts/banc-flops.ts`) ; 50 spots relus toujours justes | 330,8 → 330,9 Ko |
 
 # Journal de la session de nuit, close
 

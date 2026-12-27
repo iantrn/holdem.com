@@ -1,6 +1,8 @@
 # Propositions pour la suite
 
-26 décembre 2026. Document de décision : rien n'est implémenté. Les sections 1 à 4 se lisent en cinq minutes ; les prompts et les annexes servent à agir et à vérifier.
+26 décembre 2026. Document de décision. Les sections 1 à 4 se lisent en cinq minutes ; les prompts et les annexes servent à agir et à vérifier.
+
+**Réalisé les 26 et 27 décembre 2026, sur la branche `nuit`** : dix idées livrées, deux abandonnées (1 et 5) après la mesure prévue pour en décider. L'état de chacune est dans le [tableau](#2-les-douze-meilleures-idées), les preuves dans [JOURNAL.md](../nuit/JOURNAL.md), les choix dans [DECISIONS.md](../nuit/DECISIONS.md). Le texte ci-dessous reste celui d'avant la réalisation : ses constats décrivent l'application du 26 décembre.
 
 **[C]** : constaté dans le code ou à l'écran, le jour même. **[S]** : supposé, à vérifier avant de construire. Les notes de bénéfice et d'effort sont mon jugement.
 
@@ -12,26 +14,26 @@
 
 Le premier corrige la justesse, le deuxième donne un fil, le troisième lève une friction à chaque visite.
 
-**Contrainte commune [C].** Il reste 1,2 Ko sur le budget de 320 Ko de JavaScript et de styles. Chaque ajout doit donc alléger ailleurs, sans relever le budget.
+**Contrainte commune [C].** Il reste 1,2 Ko sur le budget de 320 Ko de JavaScript et de styles. Chaque ajout doit donc alléger ailleurs, sans relever le budget. *Depuis, l'utilisateur a relevé cette limite à 400 Ko.*
 
 ## 2. Les douze meilleures idées
 
 Classées par bénéfice rapporté à l'effort. Familles : A poursuivre, B créer, C retirer ou fusionner. Détail de chacune en [annexe A](#annexe-a-fiches-des-douze-idées).
 
-| #   | Idée                                                    | Famille | Couvre             | Bénéfice                                | Effort | Risque de justesse |
-| --- | ------------------------------------------------------- | ------- | ------------------ | --------------------------------------- | ------ | ------------------ |
-| 1   | Un seul correcteur : le solveur relit les mains à deux  | A       | Relecture          | Très fort : fin des conseils contraires | Moyen  | Moyen              |
-| 2   | Séance du jour unique à l'accueil                       | C       | Motivation         | Très fort : savoir quoi faire           | Moyen  | Aucun              |
-| 3   | Jouer en un geste, table adaptée au niveau              | A       | Bots, téléphone    | Fort, à chaque visite                   | Petit  | Aucun              |
-| 4   | Passerelles leçon ↔ puzzle                              | A       | Débutants          | Fort : comprendre l'erreur              | Petit  | Faible             |
-| 5   | Refaire ses erreurs de table                            | B       | Points faibles     | Très fort : ses propres mains           | Moyen  | Moyen              |
-| 6   | Abréviations expliquées avant d'être utilisées          | A       | Débutants          | Moyen, dès la première leçon            | Petit  | Aucun              |
-| 7   | Exercices qui tiennent dans l'écran du téléphone        | A       | Téléphone          | Moyen, à chaque question                | Petit  | Aucun              |
-| 8   | Un seul tableau de progrès                              | C       | Points faibles     | Fort : un bilan complet                 | Moyen  | Faible             |
-| 9   | Une seule porte vers les trois solveurs                 | C       | Relecture          | Moyen                                   | Moyen  | Faible             |
-| 10  | Choisir sa place, passer les mains sans décision        | B       | Bots               | Moyen                                   | Petit  | Faible             |
-| 11  | Maîtrise par thème : à découvrir, à consolider, acquis  | B       | Motivation         | Moyen                                   | Moyen  | Moyen              |
-| 12  | Banc d'essai du conseil heuristique                     | A       | Relecture, justesse | Moyen : utile à trois joueurs et plus   | Moyen  | Élevé              |
+| #   | Idée                                                    | Famille | Couvre             | Bénéfice                                | Effort | Risque de justesse | État |
+| --- | ------------------------------------------------------- | ------- | ------------------ | --------------------------------------- | ------ | ------------------ | --- |
+| 1   | Un seul correcteur : le solveur relit les mains à deux  | A       | Relecture          | Très fort : fin des conseils contraires | Moyen  | Moyen              | Abandonnée : 8 % de notes sûres, il en fallait 33 % |
+| 2   | Séance du jour unique à l'accueil                       | C       | Motivation         | Très fort : savoir quoi faire           | Moyen  | Aucun              | Livrée |
+| 3   | Jouer en un geste, table adaptée au niveau              | A       | Bots, téléphone    | Fort, à chaque visite                   | Petit  | Aucun              | Livrée |
+| 4   | Passerelles leçon ↔ puzzle                              | A       | Débutants          | Fort : comprendre l'erreur              | Petit  | Faible             | Livrée |
+| 5   | Refaire ses erreurs de table                            | B       | Points faibles     | Très fort : ses propres mains           | Moyen  | Moyen              | Abandonnée avec la 1 |
+| 6   | Abréviations expliquées avant d'être utilisées          | A       | Débutants          | Moyen, dès la première leçon            | Petit  | Aucun              | Livrée |
+| 7   | Exercices qui tiennent dans l'écran du téléphone        | A       | Téléphone          | Moyen, à chaque question                | Petit  | Aucun              | Livrée |
+| 8   | Un seul tableau de progrès                              | C       | Points faibles     | Fort : un bilan complet                 | Moyen  | Faible             | Livrée |
+| 9   | Une seule porte vers les trois solveurs                 | C       | Relecture          | Moyen                                   | Moyen  | Faible             | Livrée, sans baisse de poids |
+| 10  | Choisir sa place, passer les mains sans décision        | B       | Bots               | Moyen                                   | Petit  | Faible             | Livrée |
+| 11  | Maîtrise par thème : à découvrir, à consolider, acquis  | B       | Motivation         | Moyen                                   | Moyen  | Moyen              | Livrée |
+| 12  | Banc d'essai du conseil heuristique                     | A       | Relecture, justesse | Moyen : utile à trois joueurs et plus   | Moyen  | Élevé              | Livrée, à deux joueurs |
 
 ## 3. Feuille de route
 

@@ -12,3 +12,5 @@
 - Format texte propre au projet, court et documenté (`docs/product/FORMAT-MAINS.md`). Les historiques des sites de poker ne sont pas lus : formats nombreux, propriétaires et changeants.
 
 **Conséquence.** Changer un poids peut changer d'anciennes revues : elles sont recalculées, jamais stockées, et `REVIEW_VERSION` identifie le modèle.
+
+**Ajout du 27 décembre 2026.** Trois règles à deux joueurs sont recalées sur le solveur (`REVIEW_VERSION` 3). Elles se mesurent avec `scripts/banc-heuristique.ts` et `scripts/banc-flops.ts` : voir `docs/nuit/DECISIONS.md`, idée 12.

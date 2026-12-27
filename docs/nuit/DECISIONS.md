@@ -172,3 +172,25 @@ Méthode : 1 607 mains à six simulées entre bots (`playHand`, graines `mesure0
 - **Une source à la fois** : exercices et décisions calculées sont jugés à part, et la plus basse donne l'état. Dix réponses de chaque côté ne font pas vingt.
 - **Deux thèmes sans état**, cote implicite et SPR : trois ou quatre questions chacun, aucun puzzle. Le compte « thèmes acquis » porte donc sur treize.
 - **L'état ignore la période choisie** : il décrit les dernières réponses.
+
+### Idée 12, banc d'essai du conseil
+
+- **Le banc** : `scripts/banc-heuristique.ts` tire des puzzles à deux joueurs et compare le conseil aux notes du solveur. Il retrouve le constat de départ : 21,1 % de conseils contraires sur 1 122 décisions d'étude (18,8 à 23,6).
+- **Cinq règles essayées, trois gardées.** Les cinq gagnaient sur les graines d'étude puis sur 120 graines neuves (21,6 % à 14,9 %). Une relecture critique a montré que cela ne suffisait pas : un puzzle tire sa bonne réponse à chances égales, donc une réponse rare y pèse trop. J'ai alors remesuré sur des ranges entières (`scripts/banc-flops.ts`) et sur des mains tirées au hasard, résolues au turn et à la rivière.
+
+| Règle, à deux joueurs | Perte avant | Perte après | Mesure | Sort |
+|---|---|---|---|---|
+| Face à une relance au flop, tapis profonds : suivre au lieu de relancer encore | 7,1, 16,8 et 3,3 | 0,1, 0,2 et 0,6 | 1 154 mains de trois situations | Gardée |
+| Face à cette relance : coucher une main sans paire utile ni tirage | 10,7 et 9,4 | 1,6 et 2,0 | 3 364 mains de deux situations | Gardée, réduite |
+| Dernier à parler à la rivière, moins de 75 % d'équité contre les mains qui paient : parole | 6,4 | 1,2 | 500 mains au hasard | Gardée, réduite |
+| Miser quand le relanceur a renoncé à la rue précédente | 0,5 et 0,1 | 4,4 et 2,5 | 626 mains à la rivière, 57 au turn | Retirée |
+| Suivre plus souvent avec un tirage fort au turn | 4,0 | 6,2 | 45 mains | Retirée |
+
+Pertes en % du pot, sur les seules mains où le conseil change.
+
+- **Ce que la relecture a fait réduire** : la deuxième règle couchait aussi des paires moyennes, des tirages et des mains en pot sur-relancé (jusqu'à 31 % du pot perdu) ; elle ne vaut plus qu'en position, dans un pot relancé une fois, tapis profonds, et exclut les tirages ventraux. La troisième faisait passer la parole avec une quinte imbattable et ne gagnait rien au flop. La première ignorait le tapis du joueur.
+- **Résultat sur 120 graines jamais vues** (90000 à 90119, 1 255 décisions) : contraires de 21,0 % (18,8 à 23,3) à 17,9 % (15,9 à 20,1), injustes de 5,8 à 5,6 %. Face à une relance au flop, de 35,0 % (27,1 à 43,9) à 6,7 % (3,4 à 12,6). Aucun scénario n'empire.
+- **Sur des ranges entières, face à une relance au flop** : perte moyenne de 3,1 à 1,6 % du pot à 100 bb, de 3,4 à 1,5 % à 30 bb, de 7,0 à 6,8 % en pot sur-relancé. Aucune famille de mains n'empire.
+- **Les 50 spots relus restent justes** (`tests/unit/review.test.ts`), et cinq tests nouveaux fixent les règles et leurs limites. À trois joueurs et plus, rien ne change : rien n'y est mesuré.
+- **Ce qui reste faux** : semi-bluffs au turn (48 % de contraires), paires en pot sur-relancé face à une relance (9 à 11 % du pot perdu), paiements trop rares à la rivière. Les mesures au turn et à la rivière partent des ranges estimées par l'application, pas d'un équilibre ; ce script d'essai n'est pas gardé.
+- **`REVIEW_VERSION` passe à 3** : d'anciennes revues peuvent changer d'avis. Elles sont recalculées, jamais stockées.

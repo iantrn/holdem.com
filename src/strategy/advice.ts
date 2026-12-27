@@ -82,11 +82,10 @@ const amount = (x: number, bigBlind: number): string =>
 export const CLOSE = 0.05;
 
 /**
- * Équité contre les mains qui paient, à partir de laquelle miser pour la valeur s'impose à deux joueurs.
- * En dessous, la parole passe devant. Seuil mesuré : `scripts/banc-heuristique.ts`.
+ * À la rivière, dernier à parler, à deux joueurs : équité contre les mains qui paient à partir de laquelle
+ * miser pour la valeur s'impose. En dessous, la parole passe devant (`docs/nuit/DECISIONS.md`, idée 12).
  */
 const SOLID_VALUE = 0.75;
-const BEFORE: Partial<Record<Street, Street>> = { turn: 'flop', river: 'turn' };
 
 /** Profondeur jusqu'à laquelle le jeu tapis ou fold résolu sert de référence. */
 const PUSH_FOLD_DEPTH = 12;
@@ -473,11 +472,6 @@ function postflop(s: HandState, legal: LegalActions, hole: Hole, options: Advice
     others.includes(aggressor) &&
     s.stacks[aggressor] > 0 &&
     actsAfter(aggressor, seat, button, s.stacks.length);
-  /** Il a renoncé à miser à la rue précédente : l'attendre encore ne rapporte plus autant. */
-  const gaveUp =
-    n === 1 &&
-    defer &&
-    s.log.some((x) => x.seat === aggressor && x.type === 'check' && x.street === BEFORE[s.street]);
   const vs = n === 1 ? 'la range estimée' : 'les ranges estimées';
   /** Équité contre les seules mains qui continueraient face à une mise. */
   const equityWhenCalled = (big: boolean): number => {
@@ -511,8 +505,7 @@ function postflop(s: HandState, legal: LegalActions, hole: Hole, options: Advice
       bucket === 'bon' ||
       (bucket === 'moyen' && called >= fair + 0.1);
     const value = legal.bet !== null && worthy && called >= fair && eq >= fair + 0.05;
-    const thin = n === 1 && called < SOLID_VALUE;
-    const waits = defer && !(gaveUp && bucket === 'monstre');
+    const thin = n === 1 && river && last && bucket !== 'monstre' && called < SOLID_VALUE;
     const size = betSize(s, legal, board);
     const sizeText = `Taille habituelle ici : ${amount(size, bigBlind)}, soit ${pc(size / pot)} du pot.`;
     let bet: Omit<Line, 'type'>;
@@ -521,15 +514,15 @@ function postflop(s: HandState, legal: LegalActions, hole: Hole, options: Advice
       const must =
         river && last && called >= fair + 0.15 && (bucket === 'monstre' || bucket === 'fort');
       bet = {
-        verdict: thin || (waits && !river) ? 'ok' : 'best',
+        verdict: thin || (defer && !river) ? 'ok' : 'best',
         why: `Vous gardez environ ${pc(called)} d’équité contre les mains qui paieraient : la mise prend ${thin ? 'un peu de valeur, surtout contre un joueur qui paie trop' : 'de la valeur'}. ${sizeText}`,
       };
       check = {
-        verdict: waits || thin ? 'best' : must ? 'mistake' : 'ok',
-        why: waits
+        verdict: defer || thin ? 'best' : must ? 'mistake' : 'ok',
+        why: defer
           ? 'Le dernier relanceur parle après vous et misera souvent : la parole lui laisse cette occasion, et vous gardez le choix de relancer.'
           : thin
-            ? 'L’avance est courte contre les mains qui paieraient : la parole garde le pot à la taille de votre main.'
+            ? 'L’avance est courte contre les mains qui paieraient : mieux vaut montrer les cartes sans grossir le pot.'
             : must
               ? 'Personne ne peut plus miser après vous : la parole renonce au paiement des mains moins bonnes.'
               : river
@@ -540,7 +533,7 @@ function postflop(s: HandState, legal: LegalActions, hole: Hole, options: Advice
       };
       concepts.push('valeur');
     } else if (strongDraw) {
-      const lead = n === 1 && (initiative || last || gaveUp);
+      const lead = n === 1 && (initiative || last);
       bet = {
         verdict: lead ? 'best' : n === 1 ? 'ok' : 'mistake',
         why:
@@ -597,34 +590,26 @@ function postflop(s: HandState, legal: LegalActions, hole: Hole, options: Advice
   const alreadyRaised = s.log.some((x) => x.street === s.street && x.type === 'raise');
   const closing =
     closesAction(s, legal) || (river && applyAction(s, { type: 'call' }).status === 'complete');
-  // L'équité brute n'est pas toujours réalisée quand il reste des mises à venir.
-  /** Tirage fort à deux joueurs, une carte à venir : il touche ou non, et sait alors quoi faire. */
-  const lastCard = n === 1 && strongDraw && s.street === 'turn';
-  const weak = bucket === 'rien' || bucket === 'faible';
-  const realized = closing
-    ? 1
-    : // Une relance annonce d'autres mises : une petite main n'ira pas souvent jusqu'à l'abattage.
-      n === 1 && alreadyRaised && (weak || bucket === 'moyen')
-      ? 0.7
-      : weak
-        ? 0.85
-        : lastCard
-          ? 1
-          : last
-            ? 0.97
-            : 0.92;
   const villain = Math.max(...others.map((i) => s.stacks[i]));
   const behind = Math.min(s.stacks[seat] - legal.callAmount, villain);
-  // Un tirage caché ou puissant gagne parfois plus que le pot actuel : supplément forfaitaire.
   const gutshot = !river && hand.draws.includes('tirage-ventral');
+  const weak = bucket === 'rien' || bucket === 'faible';
+  // Une relance au flop annonce d'autres mises : une petite main ira rarement jusqu'à l'abattage.
+  // Mesuré en position, dans un pot relancé une seule fois avant le flop ; ailleurs, rien ne change.
+  const squeezed =
+    n === 1 &&
+    alreadyRaised &&
+    weak &&
+    !gutshot &&
+    s.street === 'flop' &&
+    last &&
+    behind > pot &&
+    s.log.filter((x) => x.street === 'preflop' && x.type === 'raise').length === 1;
+  // L'équité brute n'est pas toujours réalisée quand il reste des mises à venir.
+  const realized = closing ? 1 : squeezed ? 0.7 : weak ? 0.85 : last ? 0.97 : 0.92;
+  // Un tirage caché ou puissant gagne parfois plus que le pot actuel : supplément forfaitaire.
   const implied =
-    closing || behind <= (lastCard ? 0.75 : 1.5) * pot
-      ? 0
-      : strongDraw
-        ? 0.05
-        : gutshot && behind > 4 * pot
-          ? 0.05
-          : 0;
+    closing || behind <= 1.5 * pot ? 0 : strongDraw ? 0.05 : gutshot && behind > 4 * pot ? 0.05 : 0;
   const gap = eq * realized + implied - need;
   const notes: string[] = [
     `Il faut ${pc(need)} d’équité pour suivre. La main en a environ ${pc(eq)} contre ${vs}.`,
@@ -647,7 +632,7 @@ function postflop(s: HandState, legal: LegalActions, hole: Hole, options: Advice
     const called = equityWhenCalled(true);
     const to = raiseSize(s, legal);
     // Tapis profonds, face à une relance au flop : suivre garde ses bluffs dans le coup.
-    const trap = n === 1 && alreadyRaised && s.street === 'flop' && !closing && villain > pot;
+    const trap = n === 1 && alreadyRaised && s.street === 'flop' && !closing && behind > pot;
     if (called >= (alreadyRaised ? 0.68 : 0.58))
       raise = {
         verdict: trap ? 'ok' : 'best',
