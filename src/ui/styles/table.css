@@ -561,6 +561,23 @@
   .table[data-seats='9'] .place-basse .place-mise {
     top: calc(50% - 5.75rem);
   }
+  /* Le bouton élargit l'inscription : sur le côté, elle recule pour rester à l'écran. */
+  .table .place-cote.place-couchee:has(.bouton-donneur) .place-plaque {
+    translate: calc(var(--x) * -0.75rem);
+  }
+  .table[data-seats='9'] .place-cote.place-couchee:has(.bouton-donneur) .place-plaque {
+    translate: none;
+  }
+  /* À côté du joueur, elle s'écarte de sa plaque. */
+  .table[data-seats='7'] .place-voisine.place-couchee:has(.bouton-donneur) .place-plaque {
+    translate: 0 -0.625rem;
+  }
+  .table[data-seats='8'] .place-voisine.place-couchee:has(.bouton-donneur) .place-plaque {
+    translate: calc(var(--x) * 2.75rem);
+  }
+  .table[data-seats='9'] .place-voisine.place-couchee:has(.bouton-donneur) .place-plaque {
+    translate: calc(var(--x) * 4.25rem);
+  }
   .place-heros .place-mise {
     left: 50%;
     top: -1.125rem;

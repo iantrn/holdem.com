@@ -114,6 +114,7 @@ export function PokerTable({ state, hero, names, positions, revealed = [], winne
           Math.abs(y) < 0.93 && 'place-cote',
           Math.abs(y) < 0.95 && 'place-ecartee',
           y > 0 && y < 0.95 && 'place-basse',
+          y > 0.55 && y < 0.95 && 'place-voisine',
           show && 'place-montree',
         ];
         return (

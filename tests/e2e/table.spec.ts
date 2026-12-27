@@ -257,3 +257,57 @@ test('dans la main tenue, la seconde carte ne couvre ni l’enseigne ni le numé
     }
   }
 });
+
+test('sur téléphone, une place couchée au bouton tient dans l’écran et laisse lire la vôtre', async ({
+  page,
+}) => {
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 740 });
+    for (const players of [3, 4, 5, 6, 7, 8, 9]) {
+      await page.goto('/#/etudier');
+      await page.goto(`/#/etudier/table?joueurs=${players}`);
+      await expect(page.locator('.table .place')).toHaveCount(players);
+      // Le bouton passe d'une place à l'autre : la page suivante recommence à neuf.
+      const out = await page.evaluate(() => {
+        // La table des exercices et des puzzles, sans les réglages propres au solveur.
+        document.querySelector('.solveur-noeud')?.classList.remove('solveur-noeud');
+        const button = document.querySelector('.bouton-donneur')!;
+        const seats = [...document.querySelectorAll('.table .place')];
+        const height = (seat: Element) =>
+          Number((seat as HTMLElement).style.getPropertyValue('--y'));
+        // Votre place est toujours celle du bas.
+        const [hero, ...others] = seats.sort((a, b) => height(b) - height(a));
+        hero.classList.add('place-heros');
+        hero.querySelector('.place-nom')!.innerHTML =
+          '<span class="place-position">UTG</span><span>Vous</span>';
+        hero.querySelector('.place-tapis')!.textContent = '87,5 bb';
+        const yours = hero.querySelector('.place-plaque')!.getBoundingClientRect();
+        for (const seat of others) {
+          seat.classList.remove('place-active');
+          seat.classList.add('place-couchee');
+          seat.querySelector('.place-cartes')?.remove();
+          seat.querySelector('.place-tapis')!.textContent = 'couché';
+        }
+        return others.flatMap((seat) => {
+          const plate = seat.querySelector('.place-plaque')!;
+          const position = plate.querySelector('.place-position')!;
+          const name = position.textContent;
+          position.textContent = 'BTN';
+          plate.append(button);
+          const { left, right, top, bottom } = plate.getBoundingClientRect();
+          position.textContent = name;
+          const covers =
+            left < yours.right - 1 &&
+            yours.left < right - 1 &&
+            top < yours.bottom - 1 &&
+            yours.top < bottom - 1;
+          return [
+            ...(left < 0 || right > innerWidth ? [`${name} sort : ${left} à ${right}`] : []),
+            ...(covers ? [`${name} couvre votre plaque`] : []),
+          ];
+        });
+      });
+      expect(out, `${players} joueurs, ${width} px`).toEqual([]);
+    }
+  }
+});
