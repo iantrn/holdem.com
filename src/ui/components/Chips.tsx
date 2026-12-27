@@ -6,22 +6,25 @@ const VALUES = [
   [100, 'blanc'],
 ] as const;
 
-/** Les jetons d'un montant, du plus fort au plus faible. `most` au plus : la pile illustre, le nombre écrit à côté compte. */
-function chipsFor(amount: number, most: number): string[] {
+/** Au-delà, la pile monterait sur les cartes. */
+const MOST = 3;
+
+/** Les jetons d'un montant, du plus fort au plus faible : la pile illustre, le nombre écrit à côté compte. */
+function chipsFor(amount: number): string[] {
   const pile: string[] = [];
   let rest = amount;
   for (const [value, color] of VALUES)
-    while (rest >= value && pile.length < most) {
+    while (rest >= value && pile.length < MOST) {
       pile.push(color);
       rest -= value;
     }
-  if (rest > 0 && pile.length < most) pile.push('bleu');
+  if (rest > 0 && pile.length < MOST) pile.push('bleu');
   return pile;
 }
 
 /** Une pile vue de trois quarts, les plus fortes valeurs en bas. */
-export function Chips({ amount, most = 5 }: { amount: number; most?: number }) {
-  const pile = chipsFor(amount, most);
+export function Chips({ amount }: { amount: number }) {
+  const pile = chipsFor(amount);
   const height = pile.length * 4 + 7;
   return (
     <svg className="jetons" viewBox={`0 0 20 ${height}`} height={height} aria-hidden="true">

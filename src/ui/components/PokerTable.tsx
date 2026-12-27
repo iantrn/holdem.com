@@ -146,7 +146,7 @@ export function PokerTable({ state, hero, names, positions, revealed = [], winne
             {state.streetBets[seat] > 0 && state.status === 'betting' && (
               <span className="place-mise">
                 <span className="sr-only">{t('a engagé')} </span>
-                <Chips amount={state.streetBets[seat]} most={3} />
+                <Chips amount={state.streetBets[seat]} />
                 {bb(state.streetBets[seat])}
               </span>
             )}
