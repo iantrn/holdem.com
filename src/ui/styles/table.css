@@ -466,6 +466,14 @@
   .table-pot-detail {
     display: none;
   }
+  /* Sur la table la plus basse, la mise du héros toucherait la ligne du pot. */
+  .table-centre {
+    gap: 1px;
+  }
+  .table-pot,
+  .table-pot strong {
+    line-height: 1;
+  }
 }
 /* Téléphone : chaque rue tient en quelques lignes, à la suite. */
 @media (max-width: 60rem) {

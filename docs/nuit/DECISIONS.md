@@ -194,3 +194,5 @@ Pertes en % du pot, sur les seules mains où le conseil change.
 - **Les 50 spots relus restent justes** (`tests/unit/review.test.ts`), et cinq tests nouveaux fixent les règles et leurs limites. À trois joueurs et plus, rien ne change : rien n'y est mesuré.
 - **Ce qui reste faux** : semi-bluffs au turn (48 % de contraires), paires en pot sur-relancé face à une relance (9 à 11 % du pot perdu), paiements trop rares à la rivière. Les mesures au turn et à la rivière partent des ranges estimées par l'application, pas d'un équilibre ; ce script d'essai n'est pas gardé.
 - **`REVIEW_VERSION` passe à 3** : d'anciennes revues peuvent changer d'avis. Elles sont recalculées, jamais stockées.
+
+**Trouvé aux captures finales** : à 360 px, le jeton de mise du joueur couvrait de 7 px la ligne du pot. Le centre de la table est resserré sur téléphone ; un test de `jouer.spec.ts` le contrôle.

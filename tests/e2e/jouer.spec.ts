@@ -278,3 +278,15 @@ test('vingt mains de suite à la place choisie, sans une seule main à coucher d
     'Contre 5 bots, 100 bb, guidé, toujours CO, sans les mains à coucher d’entrée',
   );
 });
+
+test('sur un téléphone, la mise du joueur ne couvre pas la ligne du pot', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/#/jouer');
+  await page.getByText('Régler la table').click();
+  await page.getByLabel('Votre place').selectOption('BB');
+  await page.getByRole('button', { name: 'Distribuer une main' }).click();
+  await expect(page.locator('.action-bar, .bouton-action').first()).toBeVisible();
+  const pot = (await page.locator('.table-pot').boundingBox())!;
+  const bet = (await page.locator('.place-heros .place-mise').boundingBox())!;
+  expect(pot.y + pot.height).toBeLessThanOrEqual(bet.y + 1);
+});
