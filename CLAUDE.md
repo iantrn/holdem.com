@@ -23,6 +23,7 @@ Application web locale et mono-joueur pour apprendre le Texas Hold'em No-Limit. 
 - `npm run bench:table` : délais du solveur de table dans un navigateur (`-- --navigateur firefox`, `-- --bride`)
 - `cargo run --release --manifest-path solver/Cargo.toml --bin puzzles` : commandes qui calculent et contrôlent les tables des puzzles ; `npx tsx scripts/puzzles-solveur.ts` avant `assembler` ; puis `npm run puzzles:pack`
 - `npm run puzzles:compare` : mêmes puzzles en natif et en WebAssembly ; `npm run bench:puzzles` : délais dans un navigateur ; `npx tsx scripts/parcours-puzzles.ts` : tout le mode sur un site construit à neuf, quatre formats
+- `npx tsx scripts/banc-heuristique.ts --graines=7000-7120` : écart entre les règles après le flop (`src/strategy/advice.ts`) et le solveur, environ sept minutes ; à relancer après toute modification de ces règles, sur des graines neuves
 - `npm run e2e:navigateurs` : tests du solveur et des puzzles dans Firefox et WebKit
 
 ## Architecture en bref

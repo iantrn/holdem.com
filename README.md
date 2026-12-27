@@ -5,7 +5,8 @@ Application web pour apprendre et pratiquer le Texas Hold'em No-Limit, seul, en 
 - **Apprendre** : 25 leçons courtes avec quiz et glossaire.
 - **Exercices** : 50 spots commentés, 7 types de questions générées, défi du jour, séances adaptatives de 10 questions avec bilan, Rush, révision des erreurs.
 - **Puzzles** : des mains générées à la demande, avant ou après le flop. Choisir son action, lire la correction chiffrée, progresser avec une cote. Classique, série de 3 ou 5 minutes, puzzle du jour, entraînement par thème, « Mes faiblesses ».
-- **Jouer** : 1 à 5 bots de styles différents, avec indices ou en mode défi, et un bilan de vos décisions à la fin de chaque main. En tête-à-tête, un adversaire qui joue la stratégie du solveur, et la relecture chiffrée de chaque décision.
+- **Séance du jour** : révisions, erreurs, point faible et question du jour, depuis l'accueil.
+- **Jouer** : 1 à 5 bots de styles différents, trois tables prêtes, une place fixe au choix, avec indices ou en mode défi, et un bilan de vos décisions à la fin de chaque main. En tête-à-tête, un adversaire qui joue la stratégie du solveur, et la relecture chiffrée de chaque décision.
 - **Analyser** : saisir ou importer une main, la rejouer rue par rue, lire une revue de chaque décision.
 - **Étudier** : chartes à consulter ou à reconstituer de mémoire, éditeur de ranges, équité, cotes, combinaisons, tapis courts, solveur du préflop à la rivière à deux joueurs, solveur de table de 2 à 9 joueurs avec la fiabilité de chaque réponse.
 - **Bibliothèque, statistiques, paramètres** : recherche, étiquettes, export, import, suppression.

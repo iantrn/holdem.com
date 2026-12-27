@@ -5,9 +5,9 @@ Demande en cours : [PROMPT_FINAL.md](PROMPT_FINAL.md), réaliser les douze idée
 ## État
 
 <!-- suivi -->
-**26/12 23:43 UTC.** Idée en cours : 12 (banc d'essai de l'heuristique)
+**27/12 00:07 UTC.** Idée en cours : 12 (banc d'essai de l'heuristique)
 
-**Prochaine action** : faire de scratchpad/idees/cmp.mts un script du dépôt (scripts/banc-heuristique.ts), mesurer par motif sur des graines d'étude, corriger, confirmer sur des graines neuves
+**Prochaine action** : traiter la relecture critique de src/strategy/advice.ts, remesurer avec scripts/banc-heuristique.ts, puis vérification finale (npm run verify), STATUS.md et PROPOSITIONS.md
 
 **Reprise** : `git status`, `git log --oneline -5`, puis cette page
 <!-- fin -->

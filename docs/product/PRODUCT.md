@@ -21,10 +21,11 @@ Une personne francophone qui veut progresser au Texas Hold'em No-Limit, seule, �
 | Apprendre | Parcours, leçons avec quiz, glossaire, signets, recherche |
 | Exercices | Défi du jour et archives, séances adaptatives de 10 questions avec bilan et reprise des erreurs, thèmes et filtres, Rush chronométré, révision des erreurs |
 | Puzzles | Décisions avant et après le flop, générées à partir d'une graine ; cinq modes : classique avec cote, série de 3 ou 5 minutes, puzzle du jour, par thème, « Mes faiblesses » ; indice, reprise des erreurs, bilan et progression par thème, position, rue et sens de l'erreur |
-| Jouer seul | Table de 2 à 6 places contre des bots décrits, mode guidé ou défi, bilan des décisions en fin de main, reprise d'un spot. En tête-à-tête contre le solveur, de 15 à 200 bb : aucune aide pendant la main, chaque décision relue après, mains les plus coûteuses |
+| Jouer seul | Table de 2 à 6 places contre des bots décrits, mode guidé ou défi, place fixe au choix, mains à coucher passées sur demande, bilan des décisions en fin de main, reprise d'un spot. En tête-à-tête contre le solveur, de 15 à 200 bb : aucune aide pendant la main, chaque décision relue après, mains les plus coûteuses |
 | Analyser | Saisie manuelle, import, lecture rue par rue, revue, branches alternatives, notes |
 | Étudier | Chartes préflop, à lire ou à reconstituer de mémoire, ranges, équité, cote du pot, outs, SPR, combos, tailles de mise, push/fold, solveur à deux joueurs du préflop à la rivière, solutions enregistrées, solveur de table de 2 à 9 joueurs |
-| Statistiques | Résultats par thème, rue, position ; sens des erreurs ; tendances avec taille d'échantillon |
+| Statistiques | Exercices, puzzles et tête-à-tête, chaque source à part ; résultats par thème, rue, position ; maîtrise de chaque thème ; sens des erreurs ; tendances avec taille d'échantillon |
+| Séance du jour | Révisions, erreurs, point faible et question du jour enchaînés depuis l'accueil |
 | Bibliothèque | Mains, ranges, notes, séries personnalisées ; recherche, étiquettes, export |
 | Paramètres | Affichage, accessibilité, export, import, suppression |
 

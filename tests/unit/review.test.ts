@@ -158,6 +158,46 @@ describe('revue', () => {
   });
 });
 
+/** Règles corrigées d'après le solveur : `scripts/banc-heuristique.ts`, mesure dans `docs/nuit/DECISIONS.md`. */
+describe('règles après le flop recalées sur le solveur, à deux joueurs', () => {
+  const BTN_BB = 'f f f r2.5 f c';
+  it('suit une relance au flop avec un brelan et des tapis profonds, relance encore s’ils sont courts', () => {
+    expect(verdicts(setup(0, '8s8d', '8h4cKd'), `${BTN_BB} / x b3 r10`)).toMatchObject({
+      call: 'best',
+      raise: 'ok',
+      fold: 'mistake',
+    });
+    expect(verdicts(setup(0, '8s8d', '8h4cKd', 20), `${BTN_BB} / x b3 r10`)).toMatchObject({
+      raise: 'best',
+    });
+  });
+  it('ne change rien à trois joueurs, où rien n’est mesuré', () => {
+    // Petite blinde mise, grosse blinde relance, et les deux restent dans le coup.
+    expect(verdicts(setup(0, '8s8d', '8h4cKd'), 'f f f r2.5 c c / b3 r10')).toMatchObject({
+      raise: 'best',
+    });
+  });
+  it('couche une petite paire face à une relance au flop, sans la coucher face à une simple mise', () => {
+    expect(verdicts(setup(0, '5s5d', 'Kh8c2d'), `${BTN_BB} / x b2 r9`)).toMatchObject({
+      fold: 'best',
+    });
+  });
+  it('mise un tirage au turn quand l’ouvreur a renoncé au flop, pas s’il a misé', () => {
+    const draw = setup(2, 'Qs7s', 'Js8s2dKh');
+    expect(verdicts(draw, `${BTN_BB} / x x`)).toMatchObject({ bet: 'best', check: 'ok' });
+    expect(verdicts(draw, `${BTN_BB} / x b3 c`)).toMatchObject({ check: 'best' });
+  });
+  it('garde la mise de valeur quand l’avance est nette, passe d’abord la parole si elle est courte', () => {
+    const line = `${BTN_BB} / x`;
+    const thin = advise(at(setup(0, 'Ts9s', 'Td8c4h'), line), { seed: 't' });
+    const solid = advise(at(setup(0, 'AsTs', 'Td8c4h'), line), { seed: 't' });
+    const of = (a: typeof thin) => Object.fromEntries(a.lines.map((l) => [l.type, l.verdict]));
+    expect(of(solid)).toMatchObject({ bet: 'best' });
+    expect(of(thin)).toMatchObject({ check: 'best', bet: 'ok' });
+    expect(thin.lines.find((l) => l.type === 'bet')!.why).toMatch(/qui paie trop/);
+  });
+});
+
 describe('cohérence avec les exercices écrits à la main', () => {
   it.each(SCENARIOS.map((s) => [s.id, s] as const))('%s', (_, s) => {
     const r = resolveScenario(s);
