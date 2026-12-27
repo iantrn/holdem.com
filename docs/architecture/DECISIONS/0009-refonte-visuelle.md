@@ -1,5 +1,7 @@
 # 0009. Refonte visuelle, sombre par défaut
 
+> Remplacé par l'ADR 0012.
+
 Remplace l'ADR 0004. La direction complète est dans `docs/design/DIRECTION.md`.
 
 - **Thème sombre par défaut**, à la demande de l'utilisateur. Le clair et « Comme l'appareil » restent dans les paramètres. Un réglage déjà enregistré est conservé.
