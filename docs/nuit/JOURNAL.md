@@ -1,3 +1,5 @@
+PHASE_TERMINEE
+
 # Journal
 
 Demande en cours : [PROMPT_FINAL.md](PROMPT_FINAL.md), réaliser les douze idées de [PROPOSITIONS.md](../plan/PROPOSITIONS.md). Branche `nuit`.
@@ -5,9 +7,9 @@ Demande en cours : [PROMPT_FINAL.md](PROMPT_FINAL.md), réaliser les douze idée
 ## État
 
 <!-- suivi -->
-**27/12 00:31 UTC.** Idée en cours : les douze sont traitées
+**27/12 00:46 UTC.** Idée en cours : aucune, les douze sont traitées
 
-**Prochaine action** : npm run verify, dernières captures, STATUS.md, puis PHASE_TERMINEE
+**Prochaine action** : aucune ; publier depuis `nuit` quand l'utilisateur le demandera
 
 **Reprise** : `git status`, `git log --oneline -5`, puis cette page
 <!-- fin -->
@@ -30,6 +32,8 @@ Poids : JavaScript et CSS compressés, avant puis après. Départ : 318,8 Ko.
 | 10. Choisir sa place | Livrée | Vingt mains de suite à la place choisie, sans main à coucher d'entrée (`jouer.spec.ts`, répété 3 fois ; `deal.test.ts`) ; main servie en 83 à 230 ms ; cible au doigt des sigles corrigée | 329,5 → 330,2 Ko |
 | 11. Maîtrise par thème | Livrée | Aucun état sous vingt réponses différentes, tests exactement aux bornes de Wilson (`mastery.test.ts`), montée et chute à l'écran (`faiblesses.spec.ts`) | 330,2 → 330,8 Ko |
 | 12. Banc d'essai du conseil | Livrée, trois règles gardées sur cinq | Conseils contraires de 21,0 à 17,9 % sur 1 255 décisions jamais vues, de 35,0 à 6,7 % face à une relance ; perte divisée par deux sur ranges entières (`scripts/banc-flops.ts`) ; 50 spots relus toujours justes | 330,8 → 330,9 Ko |
+
+**Vérification finale**, 27 décembre 2026 : `npm run verify` au vert (309 tests de bout en bout dans Chromium, tests unitaires, solveur Rust, budgets). Firefox et WebKit non lancés : absents de cette machine.
 
 # Journal de la session de nuit, close
 
