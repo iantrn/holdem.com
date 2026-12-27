@@ -13,6 +13,8 @@ Remplace l'ADR 0009. La direction complète est dans `docs/design/DIRECTION.md`.
 - **Des jetons à la valeur.** La pile est tirée du montant et reste illustrative : cinq jetons au plus, le nombre exact à côté.
 - **La main du joueur est croisée partout, le reste est à plat.**
 
+**Ajout du 27 décembre 2026.** Le dessin des cartes suit un modèle fourni par l'utilisateur : blanc, numéro sans empattement, petite et grande enseigne. Outfit 800 est réduite à treize signes (1,7 Ko) et rangée dans le dépôt avec sa licence, sans dépendance de plus.
+
 **Ce qui ne change pas.** Aucun calcul, aucune note, aucun libellé d'action ni aucune fonctionnalité. Sombre par défaut, actions de jeu de même poids, jaune réservé à « à vous », icônes Lucide.
 
 **Crédit.** Méthode : skill *unslop* de Damir Sokolovsky (@heydamir), CC BY 4.0.

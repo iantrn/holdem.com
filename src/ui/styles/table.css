@@ -4,73 +4,47 @@
   flex: none;
   gap: 0.1875rem;
 }
+/* Tout est en em de la carte : le même dessin à toutes les tailles. */
 .carte {
   position: relative;
   display: inline-block;
   flex: none;
   width: 2.2em;
-  height: 3.05em;
-  border-radius: var(--r-carte);
+  height: 3.1em;
+  border-radius: 0.14em;
   background: var(--carte);
   color: var(--pique);
-  font: 600 1.25rem/1 var(--titre);
-  box-shadow: 0 0 0 1px rgb(20 14 10 / 0.28);
+  font: 800 1.25rem/1 var(--index);
+  box-shadow: 0 0 0 1px rgb(20 14 10 / 0.16);
 }
-/* L'index d'une vraie carte : la valeur, son enseigne dessous, tous deux dans l’angle que la main laisse voir. */
+/* Le numéro, sa petite enseigne dessous, et la grande dans l'angle opposé. */
 .carte > span {
   position: absolute;
-  left: 0.08em;
-  top: 0.06em;
-  min-width: 0.88em;
-  font-size: 1.45em;
-  letter-spacing: -0.09em;
+  top: 0;
+  min-width: 0.6em;
+  font-size: 1.285em;
+  left: 0.16em;
+  letter-spacing: -0.03em;
   text-align: center;
 }
 .carte svg {
   position: absolute;
-  left: 0.26em;
-  top: 1.68em;
-  width: 1em;
-  height: 1em;
-}
-/* En grand, il y a la place de répéter l'enseigne. */
-.carte-l svg {
-  width: 0.76em;
-  height: 0.76em;
-  left: 0.36em;
+  left: 0.33em;
+  top: 1.3em;
+  width: 0.5em;
+  height: 0.5em;
 }
 .carte .carte-enseigne {
-  left: auto;
-  top: auto;
-  right: 0.16em;
-  bottom: 0.18em;
-  width: 1.1em;
-  height: 1.1em;
+  left: 0.82em;
+  top: 1.57em;
+  width: 1.15em;
+  height: 1.15em;
 }
-/* En petit, l'index seul, au milieu : il n'y a pas la place pour un angle. */
 .carte-s {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.0625rem;
-  width: 1.75rem;
-  height: 2.375rem;
-  border-radius: var(--r-petit);
-  font-size: 1.0625rem;
-}
-.carte-s > span,
-.carte-s svg {
-  position: static;
-  font-size: 1em;
-}
-.carte-s svg {
-  width: 0.75rem;
-  height: 0.75rem;
+  font-size: 0.7955rem;
 }
 .carte-l {
   font-size: 1.875rem;
-  border-radius: 7px;
 }
 /* La main du joueur est tenue : ses deux cartes se croisent. Tout le reste est posé à plat. */
 .cartes-tenues {
@@ -78,14 +52,12 @@
   padding-inline: 0.125rem;
 }
 .cartes-tenues > :first-child {
-  transform: rotate(-5deg);
+  transform: rotate(-6deg);
 }
 .cartes-tenues > :last-child:not(:first-child) {
-  margin-left: -0.6em;
-  transform: rotate(5deg);
-}
-.cartes-tenues > .carte-s:last-child:not(:first-child) {
-  margin-left: -0.35em;
+  margin-left: -0.45em;
+  transform: rotate(4deg);
+  box-shadow: -1px 0 0.25em rgb(20 14 10 / 0.35);
 }
 .coeur {
   color: var(--coeur);
@@ -420,7 +392,7 @@
 }
 /* À côté des cartes : au-dessus, la mise du héros toucherait le pot. */
 .place-heros .place-mise {
-  left: calc(50% + 5rem);
+  left: calc(50% + 5.5rem);
   top: 1.75rem;
 }
 
@@ -522,22 +494,15 @@
 @media (min-width: 80rem) {
   .table .carte-m {
     font-size: 1.6875rem;
-    border-radius: 6px;
   }
   .place .carte-s {
-    width: 2.125rem;
-    height: 2.875rem;
-    font-size: 1.25rem;
+    font-size: 0.966rem;
   }
   .place-cote .place-mise {
     top: calc(50% + 3.6rem);
   }
   .place-basse .place-mise {
     top: calc(50% - 3.75rem);
-  }
-  .place .carte-s svg {
-    width: 0.875rem;
-    height: 0.875rem;
   }
 }
 @media (max-width: 40rem) {

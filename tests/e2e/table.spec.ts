@@ -224,3 +224,36 @@ test('le bouton du donneur ne couvre aucun texte, même quand sa place est couch
     }
   }
 });
+
+test('dans la main tenue, la seconde carte ne couvre ni l’enseigne ni le numéro de la première', async ({
+  page,
+}) => {
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Une grande main avec deux dix, puis une petite par thème.
+    for (const route of ['puzzles/revoir/barrel/2', 'exercices']) {
+      await page.goto(`/#/${route}`);
+      const hand = page.locator('.cartes-tenues:has(.carte > span)');
+      await expect(hand.first()).toBeVisible();
+      const hidden = await hand.evaluateAll((hands) =>
+        hands.flatMap((h) => {
+          if (!h.checkVisibility()) return [];
+          h.scrollIntoView({ block: 'center', behavior: 'instant' });
+          const first = h.firstElementChild!;
+          // La grande enseigne passe sous la seconde carte : la petite la répète.
+          return [...first.children]
+            .slice(0, 2)
+            .filter((mark) => {
+              const { right, top, height } = mark.getBoundingClientRect();
+              return [0.3, 0.5, 0.7].some((y) => {
+                const under = document.elementsFromPoint(right - 1, top + height * y);
+                return !under.includes(first) || under.includes(h.lastElementChild!);
+              });
+            })
+            .map((mark) => `${mark.tagName} ${first.getAttribute('aria-label')}`);
+        }),
+      );
+      expect(hidden, `${route}, ${width} px`).toEqual([]);
+    }
+  }
+});

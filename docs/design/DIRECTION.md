@@ -6,7 +6,7 @@ Une seule direction pour tout le produit. L'ADR 0012 en garde les décisions ; e
 
 - **Produit.** Une personne seule travaille son Hold'em : elle reçoit une main, décide, puis lit ce que la décision vaut.
 - **Caractère.** Concentré, tactile, précis.
-- **Monde.** Le tapis vert d'un cercle de jeu, tard : feutrine éclairée par une seule lampe, bourrelet de cuir sombre, cartes ivoire à index de Clarendon, jetons d'argile rayés sur la tranche.
+- **Monde.** Le tapis vert d'un cercle de jeu, tard : feutrine éclairée par une seule lampe, bourrelet de cuir sombre, cartes blanches à gros numéro, jetons d'argile rayés sur la tranche.
 - **Moments.** Deux, pas plus. **La table** : feutrine, cuir, cartes, piles de jetons dont la hauteur et la couleur disent la mise. **La grille des 169 mains**, teinte dans le vert du tapis. La matière et la couleur vont là. Le reste est encre sur fond sombre.
 - **Signature.** *Votre main se tient, le tableau se pose.* Vos deux cartes sont toujours croisées, comme tenues entre les doigts. Toutes les autres sont à plat, rangées par rue : trois, une, une. Ce geste se retrouve partout où l'application parle d'une main, y compris au-dessus de la correction : on juge une décision en regardant les cartes.
 
@@ -33,7 +33,7 @@ Or, feutrine en fond de page, néons, roulettes, jetons décoratifs, texture bru
 | Cuir | `#2b211c` | le même |
 | Carte | `#fbf8f1` | la même |
 
-- **L'action principale est ivoire, comme une carte retournée.** Une seule par écran.
+- **L'action principale est ivoire.** Une seule par écran.
 - **Le jaune `#f2c14b` veut dire « à vous »**, et rien d'autre : la place qui doit parler, le moment lu dans une main.
 - **Vert et rouge portent un verdict**, toujours avec un mot et une icône. Dans la grille, le vert veut dire « cette main se joue », plus clair quand la mise monte.
 - **Les jetons ont leurs couleurs de cercle** : 1 bb blanc, 5 bb rouge, 25 bb vert, 100 bb noir, bleu pour la fraction. Le montant exact est toujours écrit à côté.
@@ -44,7 +44,8 @@ Or, feutrine en fond de page, néons, roulettes, jetons décoratifs, texture bru
 
 ### Typographie
 
-- **Besley** (Clarendon, OFL 1.1) pour l'index des cartes, les titres et les verdicts. C'est la lettre des cartes à jouer et des enseignes de cercle. Jamais dans un bouton, une étiquette ou un tableau.
+- **Besley** (Clarendon, OFL 1.1) pour les titres et les verdicts. C'est la lettre des enseignes de cercle. Jamais dans un bouton, une étiquette ou un tableau.
+- **Outfit 800** (OFL 1.1) pour le numéro des cartes seulement : treize signes, 1,7 Ko, dans `src/ui/fonts/`.
 - **Instrument Sans** pour tout le reste. Son zéro n'est pas barré et ses chiffres ont tous la même largeur.
 - Six tailles : 13, 14, 16, 18, 22 et 30 px. Exceptions : leçons à 17 px, barre basse du téléphone à 12 px. Graisses 400, 500 et 600.
 - Casse de phrase, pas d'italique. La hiérarchie vient de la taille et de l'encre.
@@ -59,7 +60,7 @@ Une surface est un objet : la table, une grille, une ligne qui se remplit. Un fo
 
 ### Composants partagés
 
-- **Carte à jouer.** Index en haut à gauche, la valeur au-dessus de l'enseigne ; en grand, l'enseigne se répète en bas à droite. Dos bleu quadrillé, bord ivoire.
+- **Carte à jouer.** Modèle fourni par l'utilisateur : fond blanc, numéro en gras en haut à gauche, petite enseigne dessous, grande enseigne en bas à droite. Le même dessin à toutes les tailles, en `em` de la carte. Main tenue : la seconde carte couvre la grande enseigne de la première, jamais son numéro. Dos bleu quadrillé, bord blanc.
 - **Donne.** Un ruban de feutrine : votre main croisée, puis le tableau par rue. Il précède un verdict sur téléphone, quand la table n'est plus à l'écran. Face cachée et tableau vide, il annonce ce qui reste à jouer : entraînement, Rush, série, bibliothèque vide.
 - **Rue.** Cinq emplacements, pleins jusqu'à la rue en cours. Il remplace une icône partout où une ligne parle du flop, du turn ou de la rivière.
 - **Plan de table.** Un ovale et ses places, la vôtre pleine. Il dit le nombre de joueurs.

@@ -1,3 +1,11 @@
+/* Outfit 800 (OFL 1.1, voir cartes-OFL.txt), réduite aux treize signes des cartes. */
+@font-face {
+  font-family: 'Outfit Cartes';
+  font-weight: 800;
+  font-display: block;
+  src: url('../fonts/cartes.woff2?no-inline') format('woff2');
+}
+
 /* Le thème sombre est la base ; le clair redéfinit les mêmes rôles. Voir docs/design/DIRECTION.md. */
 :root {
   color-scheme: dark;
@@ -11,7 +19,7 @@
   --encre-douce: #c3bcb0;
   --encre-discrete: #a59e92;
 
-  /* L'action principale est ivoire, comme une carte retournée. Un lien est de l'encre soulignée. */
+  /* L'action principale est ivoire. Un lien est de l'encre soulignée. */
   --action: #f3eee4;
   --action-forte: #ffffff;
   --sur-action: #1b1917;
@@ -43,12 +51,12 @@
   /* Intervalle autour d'une mesure. */
   --intervalle: #5d564d;
 
-  /* Objets de la table. Ils ne changent pas avec le thème : une carte reste ivoire. */
-  --pique: #1b1917;
+  /* Objets de la table. Ils ne changent pas avec le thème : une carte reste blanche. */
+  --pique: #222222;
   --coeur: #b92b27;
   --carreau: #24499f;
   --trefle: #1d6b45;
-  --carte: #fbf8f1;
+  --carte: #ffffff;
   --dos: #2b4f9e;
   --drap: #14503a;
   --drap-clair: #1b6348;
@@ -59,6 +67,7 @@
   --sur-drap-doux: #cfe0d5;
 
   --titre: 'Besley Variable', 'Rockwell', Georgia, serif;
+  --index: 'Outfit Cartes', var(--texte);
   --texte: 'Instrument Sans Variable', 'Helvetica Neue', Arial, sans-serif;
 
   --t-mini: 0.8125rem;
