@@ -149,6 +149,7 @@
 /* Repère de rue. */
 .rue {
   flex: none;
+  margin-right: var(--e2);
   width: 39px;
   height: 9px;
   fill: none;
@@ -173,6 +174,13 @@
 .donne-tableau {
   display: flex;
   gap: var(--e2);
+}
+/* Avant de commencer : la main attend, face cachée. */
+.donne-attente {
+  flex-wrap: nowrap;
+  max-width: 24rem;
+  margin-bottom: var(--e2);
+  padding-inline: var(--e4);
 }
 .donne-notes {
   flex-basis: 100%;
@@ -244,6 +252,8 @@
 }
 .table-pot .jetons {
   vertical-align: -0.0625rem;
+  /* La pile ne doit pas épaissir la ligne. */
+  margin-block: -0.5rem 0;
   margin-right: 0.125rem;
 }
 .table-pot strong {
@@ -511,9 +521,26 @@
   color: var(--sur-jaune);
 }
 
+/* Sur une grande table, les cartes grandissent avec le drap. */
 @media (min-width: 80rem) {
   .table .carte-m {
-    font-size: 1.4375rem;
+    font-size: 1.6875rem;
+    border-radius: 6px;
+  }
+  .place .carte-s {
+    width: 2.125rem;
+    height: 2.875rem;
+    font-size: 1.25rem;
+  }
+  .place-cote .place-mise {
+    top: calc(50% + 3.6rem);
+  }
+  .place-basse .place-mise {
+    top: calc(50% - 3.75rem);
+  }
+  .place .carte-s svg {
+    width: 0.875rem;
+    height: 0.875rem;
   }
 }
 @media (max-width: 40rem) {
@@ -583,7 +610,7 @@
     top: -1.125rem;
   }
   .bouton-donneur {
-    right: -0.375rem;
+    right: -0.25rem;
   }
   .place-plaque {
     padding-inline: 0.25rem;

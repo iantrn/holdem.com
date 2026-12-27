@@ -6,6 +6,7 @@ import { NO_FILTERS, rushQuestion } from '../../training/bank.ts';
 import { recapOf, type Answered } from '../../training/session.ts';
 import type { Question } from '../../training/question.ts';
 import { now, randomRng } from '../clock.ts';
+import { NextDeal } from '../components/Deal.tsx';
 import { ErrorNote } from '../components/Page.tsx';
 import { QuestionView } from '../components/QuestionView.tsx';
 import { Recap } from '../components/Recap.tsx';
@@ -121,6 +122,7 @@ export function Rush() {
     );
     return (
       <section>
+        {!finished && <NextDeal />}
         {finished ? (
           <Recap title={finished.reason} answers={finished.answers} onlyMissed>
             {again}

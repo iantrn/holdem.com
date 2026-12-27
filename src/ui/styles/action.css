@@ -146,6 +146,10 @@
 .volet {
   border-top: 1px solid var(--trait);
 }
+/* Deux volets de suite forment une liste, pas deux sections. */
+.page > .volet + .volet {
+  margin-top: calc(-1 * var(--e6));
+}
 .volet > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -220,7 +224,7 @@
     order: -1;
   }
   .commandes button {
-    padding-inline: var(--e1);
+    padding-inline: var(--e2);
   }
   .barre-boutons .bouton {
     font-size: 0.9375rem;

@@ -82,13 +82,15 @@
   position: static;
   flex: 1;
   min-height: 3rem;
-  padding: var(--e2) var(--e4);
+  margin-inline: -0.75rem;
+  padding: var(--e2) 0.75rem;
+  border-radius: var(--r-controle);
 }
 .decisions > li {
   padding: 0;
 }
 .decisions button:hover {
-  background: var(--creux);
+  background: var(--carton);
 }
 .decisions button:focus-visible {
   outline-offset: -3px;

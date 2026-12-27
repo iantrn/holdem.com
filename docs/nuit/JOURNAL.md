@@ -5,9 +5,9 @@ Demande en cours : refonte visuelle « le tapis vert » (27 décembre 2026), sur
 | Famille | État |
 | --- | --- |
 | Table de jeu et résultat d'une décision | faite |
-| Navigation et accueil | à faire |
-| Exercices, puzzles, jouer | à faire |
-| Apprendre | à faire |
+| Navigation et accueil | faite |
+| Exercices, puzzles, jouer | faite |
+| Apprendre | faite |
 | Étudier, solveurs, grille | à faire |
 | Analyser, bibliothèque | à faire |
 | Statistiques, paramètres, icône | à faire |

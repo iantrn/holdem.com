@@ -3,7 +3,7 @@ import { replay, type HandSetup } from '../../../domain/record.ts';
 import type { Advice } from '../../../strategy/advice.ts';
 import { BOT_IDS, type BotId } from '../../../strategy/bots.ts';
 import { DUEL_STACKS, type DuelNote } from '../../../strategy/duel.ts';
-import { num, plural, t } from '../../i18n.ts';
+import { bb, num, plural, t } from '../../i18n.ts';
 
 /** Main en cours. Seules cette main et ses cartes sont gardées, jamais un résultat cumulé. */
 export interface Game {
@@ -88,10 +88,10 @@ export const tableText = (o: TableOptions): string => {
   const kept = o.place && placesOf(o.duel ? 2 : o.opponents.length + 1).includes(o.place);
   return [
     o.duel
-      ? t('Contre le solveur, {n} bb, noté à la fin', { n: o.duelStack })
-      : t('{bots}, {n} bb, {aide}', {
+      ? t('Contre le solveur, {n}, noté à la fin', { n: bb(100 * o.duelStack) })
+      : t('{bots}, {n}, {aide}', {
           bots: plural(o.opponents.length, 'Contre {n} bot', 'Contre {n} bots'),
-          n: o.stack,
+          n: bb(100 * o.stack),
           aide: o.mode === 'guide' ? t('guidé') : t('défi sans aide'),
         }),
     ...(kept ? [t('toujours {p}', { p: o.place! })] : []),

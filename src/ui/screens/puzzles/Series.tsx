@@ -10,6 +10,7 @@ import {
   type PuzzleAttempt,
 } from '../../../training/puzzles.ts';
 import { now } from '../../clock.ts';
+import { NextDeal } from '../../components/Deal.tsx';
 import { ErrorNote, Failure } from '../../components/Page.tsx';
 import { useData } from '../../hooks.ts';
 import { date, plural, t } from '../../i18n.ts';
@@ -74,11 +75,14 @@ export function Series({ choice, minutes, onMinutes, version }: Props) {
           </p>
         </>
       ) : (
-        <p>
-          {t(
-            'Une décision par puzzle. La troisième erreur arrête la série. Lire une correction ne met pas le temps en pause.',
-          )}
-        </p>
+        <>
+          <NextDeal />
+          <p>
+            {t(
+              'Une décision par puzzle. La troisième erreur arrête la série. Lire une correction ne met pas le temps en pause.',
+            )}
+          </p>
+        </>
       )}
       {error && <ErrorNote>{error}</ErrorNote>}
       <div className="actions">

@@ -108,10 +108,10 @@
     --bx: 1.25rem;
   }
   .solveur-noeud .table .place-cote .place-mise {
-    top: calc(50% + 3.3rem);
+    top: calc(50% + 3.6rem);
   }
   .solveur-noeud .table .place-basse .place-mise {
-    top: calc(50% - 3.4rem);
+    top: calc(50% - 3.75rem);
   }
   .solveur-noeud .table .place-heros .place-mise {
     left: 50%;

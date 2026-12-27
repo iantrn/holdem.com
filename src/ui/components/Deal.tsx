@@ -29,3 +29,21 @@ export function Deal({
     </div>
   );
 }
+
+/** La main qui attend d'être jouée : deux cartes cachées, un tableau vide. */
+export function NextDeal() {
+  return (
+    <div className="donne donne-attente" aria-hidden="true">
+      <Cards cards={[null, null]} held />
+      <span className="donne-tableau">
+        {[[0, 1, 2], [3], [4]].map((street) => (
+          <span key={street[0]} className="cartes">
+            {street.map((i) => (
+              <span key={i} className="carte carte-s carte-vide" />
+            ))}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}

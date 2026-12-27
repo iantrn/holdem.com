@@ -176,9 +176,9 @@ export function App() {
   const Screen = daily ? Daily : AREAS.find((a) => a.path === area)?.screen;
   useSettings();
   usePreload();
-  const link = ({ path, label, icon }: Area) => (
+  const link = ({ path, label, icon }: Area, withIcon: boolean) => (
     <a key={path} href={href('/' + path)} aria-current={zone === path ? 'page' : undefined}>
-      <Icon of={icon} />
+      {withIcon && <Icon of={icon} />}
       {label}
     </a>
   );
@@ -199,12 +199,12 @@ export function App() {
           <span className="marque-carte">
             <Pip suit={0} />
           </span>
-          Holdem Solo
+          <span className="marque-nom">Holdem Solo</span>
         </a>
         <div className="nav-liens">
           {GROUPS.map((group) => (
             <div key={group[0].path} className="nav-groupe">
-              {group.map(link)}
+              {group.map((a) => link(a, false))}
             </div>
           ))}
         </div>
@@ -218,7 +218,7 @@ export function App() {
       </main>
       <Definition />
       <nav className="nav-basse" aria-label={t('Rubriques principales')}>
-        {AREAS.filter((a) => MOBILE.includes(a.path)).map(link)}
+        {AREAS.filter((a) => MOBILE.includes(a.path)).map((a) => link(a, true))}
         <a
           href={href('/menu')}
           aria-current={area === 'menu' || !MOBILE.includes(zone) ? 'page' : undefined}

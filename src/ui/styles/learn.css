@@ -13,6 +13,23 @@
   color: var(--encre-douce);
   font-size: var(--t-petit);
 }
+/* Une carte par leçon ; celles qui sont lues sont retournées. */
+.paquet {
+  display: flex;
+  width: 100%;
+  max-width: 24rem;
+  gap: 3px;
+  margin-bottom: var(--e2);
+}
+.paquet > span {
+  flex: 1;
+  aspect-ratio: 3 / 4;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--trait-fort);
+}
+.paquet > [data-lue] {
+  background: var(--action);
+}
 .lecons > li {
   align-items: start;
   padding-block: var(--e3);
@@ -194,7 +211,7 @@
   color: var(--encre-douce);
 }
 
-@media (max-width: 75rem) {
+@media (max-width: 60rem) {
   .parcours {
     grid-template-columns: minmax(0, 1fr);
   }

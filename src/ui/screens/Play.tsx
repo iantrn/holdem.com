@@ -8,6 +8,7 @@ import { BOT_IDS, type BotId } from '../../strategy/bots.ts';
 import { getCostly, getItem, getValue, setValue, type CostlyHand } from '../../storage/repo.ts';
 import type { ScreenProps } from '../App.tsx';
 import { ErrorNote, LoadError, Loading, Page } from '../components/Page.tsx';
+import { SeatPlan } from '../components/SeatPlan.tsx';
 import { Volet } from '../components/Volet.tsx';
 import { compute } from '../compute.ts';
 import { useData } from '../hooks.ts';
@@ -149,6 +150,7 @@ function Setup({ initial, costly }: { initial: TableOptions; costly: CostlyHand[
       <div className="table-reglages">
         <div className="table-depart">
           <section className="porte-forte">
+            <SeatPlan seats={duel ? 2 : opponents.length + 1} />
             <p>{tableText(options)}</p>
             {error && <ErrorNote>{error}</ErrorNote>}
             <button type="button" className="bouton" onClick={() => void start(options)}>
@@ -160,6 +162,7 @@ function Setup({ initial, costly }: { initial: TableOptions; costly: CostlyHand[
             <ul className="liste">
               {TABLES.map((x) => (
                 <li key={x.title}>
+                  <SeatPlan seats={x.options.duel ? 2 : (x.options.opponents?.length ?? 0) + 1} />
                   <div className="liste-texte">
                     <button
                       type="button"

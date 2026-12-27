@@ -56,13 +56,13 @@
   }
 }
 /* Tablette : la table laisse la place aux choix, posés côte à côte sous elle. */
-@media (min-width: 40.01rem) and (max-width: 75rem) {
+@media (min-width: 40.01rem) and (max-width: 60rem) {
   .puzzle .choix {
     grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   }
 }
 /* À l'horizontale, la table dit déjà la position, le pot et les tapis. */
-@media (min-width: 40.01rem) and (max-width: 75rem) and (max-height: 56rem) {
+@media (min-width: 40.01rem) and (max-width: 60rem) and (max-height: 56rem) {
   .page:has(.puzzle) {
     gap: var(--e4);
   }
@@ -220,6 +220,9 @@
 @media (max-width: 40rem) {
   .page:has(.puzzle-cotes) {
     gap: var(--e2);
+  }
+  .page:has(.puzzle-cotes) > section:has(> h2, > .section-tete) {
+    margin-top: var(--e4);
   }
   .page:has(.puzzle-cotes) h1 {
     font-size: var(--t-grand);

@@ -115,6 +115,11 @@ function Hub() {
       {error && <ErrorNote>{error}</ErrorNote>}
       {data && next && !filtering && (
         <section className="porte-forte">
+          <span className="paquet" aria-hidden="true">
+            {LESSONS.map((l) => (
+              <span key={l.id} data-lue={!!progress.get(l.id)?.completedAt || undefined} />
+            ))}
+          </span>
           <h2>{next.title}</h2>
           <p>{next.summary}</p>
           <p>

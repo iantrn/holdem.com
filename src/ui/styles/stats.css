@@ -199,7 +199,7 @@
   color: var(--encre-discrete);
   font-size: var(--t-petit);
 }
-@media (max-width: 75rem) {
+@media (max-width: 60rem) {
   .stats-principal,
   .stats-colonnes {
     grid-template-columns: minmax(0, 1fr);

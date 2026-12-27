@@ -70,8 +70,38 @@
   display: grid;
   gap: var(--e3);
 }
+.table-depart > .porte-forte {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--e4);
+}
+.table-depart > .porte-forte > * {
+  grid-column: 2;
+}
 .table-depart > .porte-forte .bouton {
   margin-top: 0;
+}
+/* Plan d'une table : le cuir, le drap et les places. */
+.plan {
+  flex: none;
+  width: 4.5rem;
+}
+.table-depart > .porte-forte > .plan {
+  grid-area: 1 / 1 / span 2;
+  width: 7.5rem;
+}
+.plan-cuir {
+  fill: var(--cuir-clair);
+}
+.plan-drap {
+  fill: var(--drap-clair);
+}
+.plan-place {
+  fill: var(--plaque);
+  stroke: rgb(243 238 228 / 0.35);
+}
+.plan-vous {
+  fill: var(--carte);
+  stroke: var(--plaque);
 }
 .profils {
   display: grid;
@@ -81,7 +111,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--e3) var(--e6);
-  padding: var(--e4) var(--marge);
+  padding-block: var(--e4);
 }
 .profils article {
   display: contents;
@@ -108,7 +138,7 @@
   font-size: var(--t-base);
 }
 
-@media (max-width: 75rem) {
+@media (max-width: 60rem) {
   .profils > .liste > li {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -1,7 +1,6 @@
-/* Structure */
+/* Structure : les rubriques sont une ligne en haut, la page prend toute la largeur dessous. */
 .appli {
-  display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
+  --bord: clamp(1rem, 3vw, 2.5rem);
   min-height: 100vh;
 }
 .evitement {
@@ -18,23 +17,20 @@
   top: var(--e3);
 }
 .nav {
-  position: sticky;
-  top: 0;
-  align-self: start;
   display: flex;
-  flex-direction: column;
-  height: 100vh;
-  overflow-y: auto;
-  padding: var(--e5) var(--e3) var(--e4);
-  background: var(--carton);
-  border-right: 1px solid var(--trait);
+  align-items: center;
+  gap: var(--e5);
+  height: 3.5rem;
+  padding-inline: max(var(--bord), (100% - 85rem) / 2);
+  background: var(--fond);
+  border-bottom: 1px solid var(--trait);
 }
 .marque {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  padding: 0 0.625rem;
-  margin-bottom: var(--e5);
+  min-height: var(--controle);
   border-radius: var(--r-controle);
   color: var(--encre);
   font: 500 var(--t-grand) / 1.25 var(--titre);
@@ -51,7 +47,7 @@
   color: var(--pique);
   box-shadow: 0 0 0 1px var(--trait);
 }
-/* Carte blanche sur navigation blanche : il lui faut un vrai bord. */
+/* Carte ivoire sur page claire : il lui faut un vrai bord. */
 [data-theme='light'] .marque-carte {
   box-shadow: 0 0 0 1px var(--trait-fort);
 }
@@ -59,28 +55,35 @@
   width: 0.75rem;
   height: 0.75rem;
 }
+/* En très grand texte, la ligne défile plutôt que de se casser. */
 .nav-liens {
   flex: 1;
   display: flex;
-  flex-direction: column;
-  gap: var(--e5);
+  gap: var(--e4);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .nav-groupe {
-  display: grid;
-  gap: 2px;
+  display: flex;
+}
+.nav-groupe + .nav-groupe {
+  padding-left: var(--e4);
+  border-left: 1px solid var(--trait);
 }
 .nav-groupe:last-child {
-  margin-top: auto;
+  margin-left: auto;
+  padding-left: 0;
+  border: 0;
 }
 .nav-liens a {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  min-height: var(--ligne);
+  min-height: var(--controle);
   padding: 0 0.625rem;
   border-radius: var(--r-controle);
   color: var(--encre-douce);
   font-weight: 500;
+  white-space: nowrap;
   text-decoration: none;
   transition:
     background-color var(--vif),
@@ -88,17 +91,19 @@
 }
 .nav-liens a:hover {
   color: var(--encre);
-  background: color-mix(in srgb, var(--creux) 60%, transparent);
 }
 .nav-liens a[aria-current='page'] {
   background: var(--creux);
   color: var(--encre);
 }
+.nav-liens a:focus-visible {
+  outline-offset: -2px;
+}
 .nav-basse {
   display: none;
 }
 main {
-  padding: var(--e6) clamp(1rem, 3vw, 2.5rem) var(--e7);
+  padding: var(--e6) var(--bord) var(--e7);
   min-width: 0;
 }
 .page {
@@ -459,36 +464,31 @@ code {
   color: var(--rouge);
 }
 
-/* Liste : un seul modèle pour tout le produit */
+/* Liste : un seul modèle pour tout le produit. Des lignes sur la page, sans boîte autour. */
 .liste {
   list-style: none;
-  background: var(--carton);
-  border: 1px solid var(--trait);
-  border-radius: var(--r-panneau);
 }
 .liste > li {
   position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: var(--e1) var(--e3);
   min-height: 3rem;
-  padding: var(--e2) var(--e4);
-  transition: background-color var(--vif);
-}
-.liste > li + li {
+  padding: var(--e2) 0;
   border-top: 1px solid var(--trait);
 }
-.liste > li:first-child {
-  border-radius: calc(var(--r-panneau) - 1px) calc(var(--r-panneau) - 1px) 0 0;
+/* Le survol déborde un peu du texte, qui reste aligné sur le titre. */
+.liste > li:has(.lien-ligne)::before {
+  content: '';
+  position: absolute;
+  inset: 0 -0.75rem;
+  z-index: -1;
+  border-radius: var(--r-controle);
+  transition: background-color var(--vif);
 }
-.liste > li:last-child {
-  border-radius: 0 0 calc(var(--r-panneau) - 1px) calc(var(--r-panneau) - 1px);
-}
-.liste > li:only-child {
-  border-radius: calc(var(--r-panneau) - 1px);
-}
-.liste > li:has(.lien-ligne):hover {
-  background: var(--creux);
+.liste > li:has(.lien-ligne):hover::before {
+  background: var(--carton);
 }
 .lien-ligne {
   display: inline-flex;
@@ -512,6 +512,7 @@ code {
   outline: none;
 }
 .lien-ligne:focus-visible::after {
+  inset-inline: -0.75rem;
   outline: 2px solid var(--focus);
   outline-offset: -3px;
   border-radius: var(--r-controle);
@@ -537,27 +538,14 @@ code {
 .liste > li > svg {
   color: var(--encre-discrete);
 }
+/* Plusieurs colonnes de lignes, du même dessin. */
 .themes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: 1px;
-  overflow: hidden;
-  background: var(--trait);
-}
-.themes > li,
-.themes > li:is(:first-child, :last-child) {
-  border: 0;
-  border-radius: 0;
-  background: var(--carton);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 0 var(--e6);
 }
 .themes-larges {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
-}
-/* La dernière ligne incomplète garde le fond du panneau. */
-.themes:not(.themes-larges)::after {
-  content: '';
-  grid-column: auto / -1;
-  background: var(--carton);
 }
 .menu-liste > li {
   gap: 0.75rem;
@@ -571,10 +559,9 @@ code {
   gap: var(--e2);
   align-content: start;
   justify-items: start;
-  padding: var(--marge);
-  background: var(--carton);
-  border: 1px solid var(--trait);
-  border-radius: var(--r-panneau);
+}
+.porte-forte > .donne {
+  width: 100%;
 }
 .porte-forte > p {
   color: var(--encre-douce);
@@ -627,51 +614,53 @@ code {
 .donnees-large {
   flex-basis: 100%;
 }
-/* Bandeau de chiffres : la même liste, sur une surface et en grand. */
+/* Bandeau de chiffres : les mêmes données, en grand, séparées par des filets. */
 .bandeau {
-  gap: 0;
-  overflow: hidden;
-  background: var(--carton);
-  border: 1px solid var(--trait);
-  border-radius: var(--r-panneau);
+  gap: var(--e4) 0;
+  padding-block: var(--e4);
+  border-block: 1px solid var(--trait);
 }
 .bandeau > div {
   flex: 1 1 9rem;
-  padding: var(--e4) var(--marge);
-  margin: 0 0 -1px -1px;
-  border: solid var(--trait);
-  border-width: 0 0 1px 1px;
+  padding-inline: var(--marge);
+  border-left: 1px solid var(--trait);
+}
+.bandeau > div:first-child {
+  padding-left: 0;
+  border: 0;
 }
 .bandeau dd {
   font: 500 var(--t-titre) / 1.35 var(--texte);
 }
 
-/* Accueil */
+/* Accueil : la table du jour est le grand objet de la page, la séance se lit à côté. */
 .accueil {
   display: grid;
-  grid-template-columns: minmax(0, 1.9fr) minmax(18rem, 1fr);
-  gap: var(--e5);
-  align-items: start;
+  grid-template:
+    'table seance' auto
+    'table suite' 1fr / minmax(0, 1.9fr) minmax(19rem, 1fr);
+  gap: var(--e6);
 }
 .accueil-seance {
-  position: relative;
-  display: grid;
-  gap: var(--e4);
-  align-content: space-between;
-  padding: var(--marge);
-  background: var(--carton);
-  border: 1px solid var(--trait);
-  border-radius: var(--r-panneau);
+  display: contents;
+}
+.accueil-seance > div {
+  grid-area: table;
+  min-width: 0;
 }
 .accueil-seance header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--e3);
+  grid-area: seance;
+  display: grid;
+  gap: var(--e4);
+  justify-items: start;
 }
 .accueil-seance header p {
+  margin-top: var(--e1);
   color: var(--encre-douce);
+}
+.accueil-suite {
+  grid-area: suite;
+  align-self: start;
 }
 
 summary {
@@ -686,14 +675,12 @@ summary::marker {
 .outils {
   display: grid;
   grid-template-columns: minmax(18rem, 1fr) minmax(0, 1.6fr);
-  gap: var(--e5);
-  align-items: stretch;
+  gap: var(--e6);
 }
 .outils > .porte-forte {
-  align-content: space-between;
-  gap: var(--e4);
+  gap: var(--e3);
 }
-.outils > .porte-forte > div:first-child {
+.outils > .porte-forte > div:not(.donne) {
   display: grid;
   gap: var(--e2);
 }
@@ -707,8 +694,7 @@ summary::marker {
   font: 500 var(--t-base) / 1.4 var(--texte);
 }
 .outils > .liste {
-  display: grid;
-  grid-auto-rows: 1fr;
+  align-self: start;
 }
 .section-tete {
   display: flex;
@@ -740,6 +726,7 @@ summary::marker {
   position: sticky;
   top: var(--e5);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--e5);
 }
 .question-reponse {
@@ -994,12 +981,11 @@ figcaption {
   background: var(--carton);
 }
 
-@media (max-width: 75rem) {
+@media (max-width: 60rem) {
   .outils {
     grid-template-columns: minmax(0, 1fr);
   }
   .deux-colonnes,
-  .accueil,
   .question,
   .question-seule {
     grid-template-columns: minmax(0, 1fr);
@@ -1007,10 +993,11 @@ figcaption {
   .question-spot {
     position: static;
   }
-}
-@media (max-width: 60rem) {
+  .accueil {
+    grid-template: 'seance' 'table' 'suite' / minmax(0, 1fr);
+    gap: var(--e5);
+  }
   .appli {
-    grid-template-columns: minmax(0, 1fr);
     padding-bottom: calc(3.75rem + env(safe-area-inset-bottom));
   }
   .nav {
@@ -1149,19 +1136,57 @@ figcaption {
   .donnees {
     gap: var(--e3) var(--e5);
   }
+  /* Une donnée par ligne : le nom à gauche, le chiffre à droite. */
   .bandeau {
+    display: grid;
     gap: 0;
+    padding: 0;
+    border-bottom: 0;
   }
-  .bandeau > div {
-    padding: var(--e3) var(--e4);
+  .bandeau > div,
+  .bandeau > div:first-child {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--e3);
+    padding: var(--e3) 0;
+    border: 0;
+    border-bottom: 1px solid var(--trait);
+  }
+  .bandeau dd {
+    text-align: right;
   }
   .bandeau dd {
     font-size: var(--t-grand);
   }
 }
+/* Entre la tablette et l'ordinateur, la carte suffit à dire où l'on est. */
+@media (max-width: 72rem) {
+  .marque-nom {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .nav {
+    gap: var(--e3);
+  }
+  .nav-liens {
+    gap: var(--e2);
+  }
+  .nav-groupe + .nav-groupe {
+    padding-left: var(--e2);
+  }
+  .nav-groupe:last-child {
+    padding-left: 0;
+  }
+  .nav-liens a {
+    padding-inline: 0.5rem;
+  }
+}
 @media (pointer: coarse) {
-  .marque,
   .retour {
     min-height: var(--ligne);
+  }
+  .marque {
+    min-width: 2.75rem;
   }
 }

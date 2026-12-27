@@ -88,7 +88,7 @@ input[type='range'] {
     flex: 1 1 8rem;
   }
 }
-@media (max-width: 75rem) {
+@media (max-width: 60rem) {
   .calculs {
     grid-template-columns: minmax(0, 1fr);
   }

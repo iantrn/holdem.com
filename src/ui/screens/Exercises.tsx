@@ -25,6 +25,7 @@ import { PROVISIONAL_COUNT } from '../../training/rating.ts';
 import { bestRush } from '../../training/stats.ts';
 import type { ScreenProps } from '../App.tsx';
 import { now } from '../clock.ts';
+import { NextDeal } from '../components/Deal.tsx';
 import { QuestionHand } from '../components/Hand.tsx';
 import { ErrorNote, Page, Row } from '../components/Page.tsx';
 import { VerdictMark } from '../components/Verdict.tsx';
@@ -124,6 +125,7 @@ function Hub() {
   const best = bestRush(rushes.data ?? []);
   const spots = allSpots();
   const daily = dailyQuestion(today());
+  const shown = new Set<string>();
   return (
     <Page title={t('Exercices')}>
       {rating.error && (
@@ -138,6 +140,7 @@ function Hub() {
       )}
       <div className="outils">
         <section className="porte-forte">
+          <NextDeal />
           <div>
             <h2>{t('Entraînement adaptatif')}</h2>
             <p>{t('Questions choisies selon votre niveau et vos points faibles.')}</p>
@@ -214,10 +217,15 @@ function Hub() {
         <h2>{t('Par thème')}</h2>
         <ul className="liste themes">
           {CONCEPTS.map((c) => {
-            const n = spots.filter((q) => q.concepts.includes(c)).length;
+            const list = spots.filter((q) => q.concepts.includes(c));
+            const n = list.length;
+            // Une main du thème, si possible pas déjà montrée par un autre.
+            const example = list.find((q) => !shown.has(q.id)) ?? list[0];
+            if (example) shown.add(example.id);
             return (
               <Row
                 key={c}
+                before={example && <QuestionHand question={example} />}
                 to={drillPath({ concepts: [c] })}
                 title={CONCEPT_LABELS[c]}
                 detail={plural(n, '{n} spot', '{n} spots')}
