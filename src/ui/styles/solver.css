@@ -126,6 +126,11 @@
   .solveur-noeud .table .table-pot-detail {
     display: none;
   }
+  .solveur-noeud .table[data-seats='9'] .place-couchee .place-plaque {
+    padding-inline: 0.125rem;
+    gap: 2px;
+    font-size: 0.6875rem;
+  }
 }
 .solveur-noeud h3 {
   font: 500 var(--t-titre) / 1.25 var(--titre);

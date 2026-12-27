@@ -350,6 +350,16 @@
   font: 600 var(--t-mini) / 1 var(--titre);
   box-shadow: 0 0 0 2px var(--plaque);
 }
+/* Sur l'inscription d'une place couchée, il se range avant la position : posé dessus, il la cacherait. */
+.place-couchee .bouton-donneur {
+  position: static;
+  order: -1;
+  align-self: center;
+  width: 1rem;
+  height: 1rem;
+  font-size: 0.6875rem;
+  box-shadow: none;
+}
 /* Posée sur le drap : la pile, puis le montant exact. */
 .place-mise {
   position: absolute;

@@ -178,3 +178,49 @@ test('aucune plaque ne couvre une carte, une mise ou sa voisine, de 2 à 9 joueu
     }
   }
 });
+
+test('le bouton du donneur ne couvre aucun texte, même quand sa place est couchée', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  // Il se couche d'entrée, puis après avoir relancé : sa mise reste devant lui.
+  for (const width of [1440, 1100, 375, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const players of [3, 4, 6, 8, 9]) {
+      const before = Array.from({ length: players - 3 }, () => 'f');
+      for (const end of [['f'], ['f', '300'], ['250', '1000', '2500', 'f']]) {
+        await page.goto(`/#/etudier`);
+        const line = [...before, ...end].join('+');
+        await page.goto(`/#/etudier/table?joueurs=${players}&ligne=${line}`);
+        await expect(page.locator('.place-couchee .bouton-donneur')).toBeVisible();
+        const hits = await page.evaluate(() => {
+          const button = document.querySelector('.bouton-donneur')!;
+          const plate = button.closest('.place-plaque')!;
+          const meets = (a: Element, selector: string) => {
+            const x = a.getBoundingClientRect();
+            return [...document.querySelectorAll(`.table :is(${selector})`)]
+              .filter((e) => {
+                const y = e.getBoundingClientRect();
+                return (
+                  e !== a &&
+                  y.width > 0 &&
+                  x.left < y.right - 1 &&
+                  y.left < x.right - 1 &&
+                  x.top < y.bottom - 1 &&
+                  y.top < x.bottom - 1
+                );
+              })
+              .map((e) => `${a.className} × ${e.className} ${e.textContent}`);
+          };
+          const { left, right } = plate.getBoundingClientRect();
+          return [
+            ...meets(button, '.place-position, .place-tapis'),
+            ...meets(plate, '.place-plaque, .place-mise, .table-pot, .carte'),
+            ...(left < 0 || right > innerWidth ? ['plaque hors de l’écran'] : []),
+          ];
+        });
+        expect.soft(hits, `${players} joueurs, ${width} px, ${line}`).toEqual([]);
+      }
+    }
+  }
+});
