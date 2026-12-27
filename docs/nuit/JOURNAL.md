@@ -9,7 +9,7 @@ Demande en cours : [PROMPT_FINAL.md](PROMPT_FINAL.md), réaliser les douze idée
 <!-- suivi -->
 **27/12 00:46 UTC.** Idée en cours : aucune, les douze sont traitées
 
-**Prochaine action** : aucune ; publier depuis `nuit` quand l'utilisateur le demandera
+**Prochaine action** : aucune ; fusionné dans `main` et publié le 27 décembre 2026
 
 **Reprise** : `git status`, `git log --oneline -5`, puis cette page
 <!-- fin -->
