@@ -10,7 +10,7 @@
   display: inline-block;
   flex: none;
   width: 2.2em;
-  height: 3.1em;
+  height: 3.05em;
   border-radius: 0.14em;
   background: var(--carte);
   color: var(--pique);
@@ -74,7 +74,7 @@
 [data-deck='deux'] .trefle {
   color: var(--pique);
 }
-/* Dos quadrillé dans un cadre ivoire. */
+/* Dos quadrillé dans un cadre blanc. */
 .carte-dos {
   border: 2px solid var(--carte);
   background-color: var(--dos);
@@ -392,7 +392,7 @@
 }
 /* À côté des cartes : au-dessus, la mise du héros toucherait le pot. */
 .place-heros .place-mise {
-  left: calc(50% + 5.5rem);
+  left: calc(50% + 6rem);
   top: 1.75rem;
 }
 
@@ -453,13 +453,7 @@
   font-weight: 600;
 }
 .deroule-rue .carte {
-  width: 1.375rem;
-  height: 1.875rem;
-  font-size: 0.8125rem;
-}
-.deroule-rue .carte svg {
-  width: 0.625rem;
-  height: 0.625rem;
+  font-size: 0.6875rem;
 }
 .deroule ol {
   display: grid;
