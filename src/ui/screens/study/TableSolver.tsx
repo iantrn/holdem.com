@@ -24,6 +24,7 @@ import {
   type TableState,
 } from '../../../strategy/table.ts';
 import type { Reply } from '../../../workers/study.ts';
+import { Share } from '../../components/Share.tsx';
 import { CardField, readCards } from '../../components/CardField.tsx';
 import { Cards } from '../../components/Card.tsx';
 import { ErrorNote } from '../../components/Page.tsx';
@@ -426,6 +427,7 @@ function Choices({
           {moves.map((m, a) => (
             <li key={a}>
               <button type="button" onClick={() => onMove(m)}>
+                {!!answer?.play.length && <Share x={share[a]} />}
                 <span className={`pastille pastille-${tones[a]}`} aria-hidden="true" />
                 <span>{moveText(m, state)}</span>
                 <strong>{answer?.play.length ? pct(share[a]) : t('sans avis')}</strong>

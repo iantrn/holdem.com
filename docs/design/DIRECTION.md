@@ -55,21 +55,22 @@ Grille de 4 px : 4, 8, 12, 16, 24, 32, 48. **Un seul rayon de base, celui du coi
 
 ### Surfaces
 
-Une surface est un objet : la table, une grille, un outil où l'on saisit, un graphique. **Une liste n'est pas un objet.** Elle s'écrit sur la page, ses lignes séparées par des filets, comme une feuille de marque. Pas de cadre arrondi autour d'une liste, d'un texte ou d'un bouton.
+Une surface est un objet : la table, une grille, une ligne qui se remplit. Un formulaire et un graphique s'écrivent sur la page. **Une liste n'est pas un objet.** Elle s'écrit sur la page, ses lignes séparées par des filets, comme une feuille de marque. Pas de cadre arrondi autour d'une liste, d'un texte ou d'un bouton.
 
 ### Composants partagés
 
 - **Carte à jouer.** Index en haut à gauche, la valeur au-dessus de l'enseigne ; en grand, l'enseigne se répète en bas à droite. Dos bleu quadrillé, bord ivoire.
-- **Donne.** Un ruban de feutrine : votre main croisée, puis le tableau par rue. Il précède un verdict sur téléphone, quand la table n'est plus à l'écran.
+- **Donne.** Un ruban de feutrine : votre main croisée, puis le tableau par rue. Il précède un verdict sur téléphone, quand la table n'est plus à l'écran. Face cachée et tableau vide, il annonce ce qui reste à jouer : entraînement, Rush, série, bibliothèque vide.
 - **Rue.** Cinq emplacements, pleins jusqu'à la rue en cours. Il remplace une icône partout où une ligne parle du flop, du turn ou de la rivière.
 - **Plan de table.** Un ovale et ses places, la vôtre pleine. Il dit le nombre de joueurs.
+- **Paquet.** Une carte par leçon ; celle qui est lue devient pleine.
 - **Table.** Le cuir est assez large pour se voir. Sur chaque plaque, la position vient en premier. Une place couchée se réduit à une inscription. Le pot est le plus gros texte de la table.
 - **Fréquences.** La ligne entière se remplit jusqu'à la part jouée. Le nom de l'action, votre choix et le chiffre se lisent dessus.
 - **Actions de jeu.** Se coucher, suivre et relancer ont le même poids : l'écran ne souffle pas la réponse.
 
 ### Cadre de l'application
 
-Sur ordinateur, la navigation est une bande en haut, des mots et pas d'icônes : la table a besoin de largeur, et une colonne d'icônes à gauche est le cadre de n'importe quel tableau de bord. Sur téléphone et tablette en portrait, elle reste en bas, sous le pouce. Contenu jusqu'à 1 360 px.
+Sur ordinateur, la navigation est une bande en haut, des mots et pas d'icônes : la table a besoin de largeur, et une colonne d'icônes à gauche est le cadre de n'importe quel tableau de bord. Sur téléphone et tablette en portrait, elle reste en bas, sous le pouce. Elle défile avec la page : collée en haut, elle couvrirait les commandes au clavier. Contenu jusqu'à 1 360 px.
 
 ### Icônes
 

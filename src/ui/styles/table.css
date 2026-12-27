@@ -146,19 +146,6 @@
   fill: #7d766b;
 }
 
-/* Repère de rue. */
-.rue {
-  flex: none;
-  margin-right: var(--e2);
-  width: 39px;
-  height: 9px;
-  fill: none;
-  stroke: var(--encre-discrete);
-}
-.rue-posee {
-  fill: var(--encre-discrete);
-}
-
 /* La donne : un ruban de feutrine, la main tenue puis le tableau rangé par rue. */
 .donne {
   display: flex;

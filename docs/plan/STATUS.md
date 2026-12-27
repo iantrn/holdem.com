@@ -26,6 +26,7 @@
 | N3 | Validé : mains complètes en tête-à-tête contre la stratégie du solveur, relecture, mains coûteuses |
 | N4 | Validé : écran de résultat lisible sur téléphone, main du joueur en clair sur la table (`docs/nuit/DECISIONS.md`) |
 | N5 | Validé : dix des douze idées de `docs/plan/PROPOSITIONS.md`, deux abandonnées après mesure (`docs/nuit/JOURNAL.md`). Jouer en un geste, séance du jour, passerelles entre leçons et puzzles, sigles expliqués, exercices dans l'écran, tableau de progrès unique, une porte pour les solveurs, place fixe, maîtrise par thème, conseil recalé sur le solveur |
+| R2 | Validé : seconde refonte visuelle, « le tapis vert », tous les écrans, thèmes clair et sombre (`docs/design/DIRECTION.md`, ADR 0012). Aucun calcul, note ou fonctionnalité changé |
 
 ## Dernières vérifications
 
@@ -49,11 +50,11 @@ Mesures du 24 décembre 2026, après T4, 95e centile, Xeon 2,1 GHz à 4 cœurs, 
 
 | Mesure | Résultat | Budget |
 |---|---|---|
-| JavaScript initial (gzip), 27 décembre | 87,2 Ko | 130 Ko |
-| Total JavaScript et CSS (gzip), 27 décembre | 330,9 Ko | 400 Ko |
+| JavaScript initial (gzip), 27 décembre | 87,3 Ko | 130 Ko |
+| Total JavaScript et CSS (gzip), 27 décembre | 334,1 Ko | 400 Ko |
 | Module du solveur (gzip), 25 décembre | 77,4 Ko | 80 Ko |
 | Module des puzzles (gzip), 25 décembre | 106,5 Ko | 110 Ko |
-| Première visite, sans les tables, 25 décembre | 2,1 Mo | 10 Mo |
+| Première visite, sans les tables, 27 décembre | 2,2 Mo | 10 Mo |
 | Tables à la demande, 25 décembre | 64,4 Mo | 100 Mo |
 | Contenu principal, processeur ×4 | 556 ms | 2 500 ms |
 | Répondre à un exercice, processeur ×4 | 69 ms | 200 ms |

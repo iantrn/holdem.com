@@ -77,31 +77,12 @@
 .table-depart > .porte-forte > * {
   grid-column: 2;
 }
-.table-depart > .porte-forte .bouton {
-  margin-top: 0;
-}
-/* Plan d'une table : le cuir, le drap et les places. */
-.plan {
-  flex: none;
-  width: 4.5rem;
-}
 .table-depart > .porte-forte > .plan {
   grid-area: 1 / 1 / span 2;
   width: 7.5rem;
 }
-.plan-cuir {
-  fill: var(--cuir-clair);
-}
-.plan-drap {
-  fill: var(--drap-clair);
-}
-.plan-place {
-  fill: var(--plaque);
-  stroke: rgb(243 238 228 / 0.35);
-}
-.plan-vous {
-  fill: var(--carte);
-  stroke: var(--plaque);
+.table-depart > .porte-forte .bouton {
+  margin-top: 0;
 }
 .profils {
   display: grid;

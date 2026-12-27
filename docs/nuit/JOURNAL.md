@@ -8,9 +8,9 @@ Demande en cours : refonte visuelle « le tapis vert » (27 décembre 2026), sur
 | Navigation et accueil | faite |
 | Exercices, puzzles, jouer | faite |
 | Apprendre | faite |
-| Étudier, solveurs, grille | à faire |
-| Analyser, bibliothèque | à faire |
-| Statistiques, paramètres, icône | à faire |
+| Étudier, solveurs, grille | faite |
+| Analyser, bibliothèque | faite |
+| Statistiques, paramètres, icône | faite |
 | `npm run verify`, STATUS.md | à faire |
 
 **Reprise** : prendre la première famille « à faire », lire DIRECTION.md, comparer les captures à 360 × 740 et 1440 × 900, lancer les tests touchés, committer, pousser sur `nuit`.

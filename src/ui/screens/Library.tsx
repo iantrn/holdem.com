@@ -18,6 +18,7 @@ import type { ScreenProps } from '../App.tsx';
 import { now } from '../clock.ts';
 import { Cards } from '../components/Card.tsx';
 import { ConfirmButton } from '../components/ConfirmButton.tsx';
+import { NextDeal } from '../components/Deal.tsx';
 import { ErrorNote, LoadError, Loading, Page } from '../components/Page.tsx';
 import { readTags, TagsField } from '../components/TagsField.tsx';
 import { download } from '../download.ts';
@@ -217,7 +218,10 @@ function ShelfScreen<S extends LibraryStore>({
       {!data ? (
         <Loading />
       ) : data.items.length === 0 ? (
-        <p>{filtering ? t('Aucun résultat pour cette recherche.') : shelf.empty}</p>
+        <>
+          {!filtering && shelf.store === 'hands' && <NextDeal />}
+          <p>{filtering ? t('Aucun résultat pour cette recherche.') : shelf.empty}</p>
+        </>
       ) : (
         <ul className="liste rayon">
           {data.items.map((x) => (

@@ -70,10 +70,13 @@ function List() {
           })}
         </ul>
       ) : (
-        <p>
-          {t('Aucune range enregistrée. Partez d’une grille vide, ou d’une')}{' '}
-          <a href={href('/etudier/chartes')}>{t('charte préflop')}</a>.
-        </p>
+        <>
+          <RangePreview layers={[]} />
+          <p>
+            {t('Aucune range enregistrée. Partez d’une grille vide, ou d’une')}{' '}
+            <a href={href('/etudier/chartes')}>{t('charte préflop')}</a>.
+          </p>
+        </>
       )}
     </section>
   );

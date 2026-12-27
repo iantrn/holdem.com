@@ -180,13 +180,16 @@ main {
 }
 .reglages > * {
   display: grid;
-  grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr);
+  grid-template-columns: 12rem minmax(0, 1fr);
   gap: var(--e2) var(--e6);
   align-items: start;
 }
 .reglages > * + * {
   padding-top: var(--marge);
   border-top: 1px solid var(--trait);
+}
+.reglages > .cases {
+  column-gap: var(--e6);
 }
 /* Flottante, une légende devient une case de la grille comme une autre. */
 .reglages legend {
@@ -298,7 +301,7 @@ textarea:focus-visible {
 select {
   appearance: none;
   padding-right: 2.25rem !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238b92a0' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23948a7c' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
   text-overflow: ellipsis;
@@ -365,12 +368,6 @@ label > :is(input, select, textarea) {
   flex-wrap: wrap;
   gap: var(--e4);
   align-items: end;
-}
-.formulaire {
-  padding: var(--marge);
-  background: var(--carton);
-  border: 1px solid var(--trait);
-  border-radius: var(--r-panneau);
 }
 .puces {
   display: grid;
@@ -680,7 +677,7 @@ summary::marker {
 .outils > .porte-forte {
   gap: var(--e3);
 }
-.outils > .porte-forte > div:not(.donne) {
+.outils > .porte-forte > div:not([class]) {
   display: grid;
   gap: var(--e2);
 }
@@ -1189,4 +1186,43 @@ figcaption {
   .marque {
     min-width: 2.75rem;
   }
+}
+
+/* Plan d'une table : le cuir, le drap et les places. */
+.plan {
+  flex: none;
+  width: 4.5rem;
+}
+.plan-cuir {
+  fill: var(--cuir-clair);
+}
+.plan-drap {
+  fill: var(--drap-clair);
+}
+.plan-place {
+  fill: var(--plaque);
+  stroke: rgb(243 238 228 / 0.35);
+}
+.plan-vous {
+  fill: var(--carte);
+  stroke: var(--plaque);
+}
+
+/* Repère de rue. */
+.rue {
+  flex: none;
+  margin-right: var(--e2);
+  width: 39px;
+  height: 9px;
+  fill: none;
+  stroke: var(--encre-discrete);
+}
+.rue-posee {
+  fill: var(--encre-discrete);
+}
+/* En tête de ligne, plan de table et rue occupent la même colonne. */
+.liste > li > :is(.plan, .rue) {
+  width: 3.5rem;
+  height: auto;
+  margin: 0;
 }

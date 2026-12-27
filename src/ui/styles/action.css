@@ -223,8 +223,16 @@
     flex-basis: 100%;
     order: -1;
   }
+  /* Chaque commande garde au moins la largeur de son mot. */
   .commandes button {
-    padding-inline: var(--e2);
+    flex: 1 0 auto;
+    padding-inline: var(--e1);
+  }
+  .commandes .commande-forte {
+    flex: 2 0 auto;
+  }
+  .actions > .commandes button {
+    padding-inline: var(--e3);
   }
   .barre-boutons .bouton {
     font-size: 0.9375rem;

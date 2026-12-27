@@ -12,6 +12,7 @@ import {
   type PreflopSpot,
 } from '../../../strategy/preflop-solver.ts';
 import { cellName } from '../../../strategy/ranges.ts';
+import { Share } from '../../components/Share.tsx';
 import { CardField, readCards } from '../../components/CardField.tsx';
 import { ErrorNote, Loading } from '../../components/Page.tsx';
 import { RangeGrid, RangeLegend, type RangeLayer } from '../../components/RangeGrid.tsx';
@@ -207,6 +208,7 @@ function Decision({
           {moves.map((m, a) => (
             <li key={m.child}>
               <button type="button" onClick={() => onMove(a)}>
+                <Share x={summary[a].frequency} />
                 <span className={`pastille pastille-${tones[a]}`} aria-hidden="true" />
                 <span>{names[a]}</span>
                 <strong>{pct(summary[a].frequency)}</strong>

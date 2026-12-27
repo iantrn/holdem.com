@@ -28,12 +28,12 @@
   margin-left: -5px;
   border-radius: 50%;
   background: var(--lien);
-  box-shadow: 0 0 0 2px var(--carton);
+  box-shadow: 0 0 0 2px var(--fond);
 }
 .stats-principal {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
-  gap: var(--e5);
+  gap: var(--e6);
   align-items: start;
 }
 .stats-principal section,
@@ -43,15 +43,24 @@
   gap: var(--e4);
   align-content: start;
   min-width: 0;
-  padding: var(--marge);
-  background: var(--carton);
-  border: 1px solid var(--trait);
-  border-radius: var(--r-panneau);
+  padding-top: var(--e4);
+  border-top: 1px solid var(--trait);
+}
+/* Le bandeau du dessus a déjà son filet. */
+.stats-principal > :first-child > section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+@media (min-width: 60.01rem) {
+  .stats-principal > section {
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 .stats-colonnes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--e5);
+  gap: var(--e6);
   align-items: start;
 }
 .stats-principal > div,
@@ -150,7 +159,7 @@
   margin-bottom: -5px;
   border-radius: 50%;
   background: var(--lien);
-  box-shadow: 0 0 0 2px var(--carton);
+  box-shadow: 0 0 0 2px var(--fond);
 }
 .semaines-date {
   text-align: center;

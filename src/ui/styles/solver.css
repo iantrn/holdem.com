@@ -136,7 +136,7 @@
 .solveur-actions {
   list-style: none;
   display: grid;
-  gap: var(--e2);
+  gap: var(--e1);
 }
 .solveur-actions button {
   display: grid;
@@ -146,19 +146,29 @@
   width: 100%;
   min-height: 3.5rem;
   padding: var(--e2) var(--e4);
-  border: 1px solid var(--trait-fort);
+  position: relative;
+  overflow: hidden;
+  border: 0;
   border-radius: var(--r-controle);
   background: var(--carton);
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition:
-    background-color var(--vif),
-    border-color var(--vif);
+}
+.solveur-actions button > :not(.part) {
+  z-index: 1;
 }
 .solveur-actions button:hover {
-  border-color: var(--lien);
-  background: var(--creux);
+  box-shadow: inset 0 0 0 1px var(--trait-fort);
+}
+.part {
+  position: absolute;
+  inset: 0;
+}
+.part > span {
+  display: block;
+  height: 100%;
+  background: var(--part);
 }
 .solveur-actions strong {
   font-size: var(--t-grand);
@@ -175,18 +185,13 @@
   overflow-x: auto;
   display: grid;
   gap: var(--e3);
-  padding: var(--marge);
-  background: var(--carton);
-  border: 1px solid var(--trait);
-  border-radius: var(--r-panneau);
 }
 .solveur-combos td .nature {
   display: block;
 }
 .solveur-imposer {
-  padding: var(--e3) var(--e4);
-  border: 1px solid var(--trait);
-  border-radius: var(--r-controle);
+  padding-block: var(--e3);
+  border-block: 1px solid var(--trait);
 }
 .solveur-imposer[open] > * + * {
   margin-top: var(--e3);
@@ -227,9 +232,8 @@
 .table-fiabilite {
   display: grid;
   gap: var(--e2);
-  padding: var(--e3) var(--e4);
-  border: 1px solid var(--trait);
-  border-radius: var(--r-controle);
+  padding-bottom: var(--e3);
+  border-bottom: 1px solid var(--trait);
 }
 .table-fiabilite dl {
   display: grid;

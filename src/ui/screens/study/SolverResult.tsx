@@ -14,6 +14,7 @@ import {
 } from '../../../strategy/solver.ts';
 import type { Line } from '../../../workers/solver-session.ts';
 import type { Reading, StreetSolution } from '../../../workers/street.ts';
+import { Share } from '../../components/Share.tsx';
 import { Cards, Pip, PlayingCard } from '../../components/Card.tsx';
 import { ErrorNote } from '../../components/Page.tsx';
 import { RangeGrid, type RangeLayer } from '../../components/RangeGrid.tsx';
@@ -294,6 +295,7 @@ function DecisionView(props: SpotProps & { decision: Decision; pot: number }) {
                 type="button"
                 onClick={() => onStep({ type: 'move', index: a, player, label: label(m) })}
               >
+                <Share x={summary.moves[a].frequency} />
                 <span className={`pastille pastille-${tones[a]}`} aria-hidden="true" />
                 <span>{label(m)}</span>
                 <strong>{pct(summary.moves[a].frequency)}</strong>
