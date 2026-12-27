@@ -12,6 +12,7 @@ import { bb, t } from '../i18n.ts';
 import { STREET_LABELS } from '../labels.ts';
 import { myHand } from '../my-hand.ts';
 import { Cards, PlayingCard } from './Card.tsx';
+import { Chips } from './Chips.tsx';
 import { Sigles } from './Sigle.tsx';
 
 interface Props {
@@ -78,7 +79,7 @@ export function PokerTable({ state, hero, names, positions, revealed = [], winne
           )}
         </div>
         <p className="table-pot">
-          {t('Pot')} <strong>{bb(potTotal(state))}</strong>
+          <Chips amount={potTotal(state)} /> {t('Pot')} <strong>{bb(potTotal(state))}</strong>
           {collected > 0 && collected !== potTotal(state) && (
             <span className="table-pot-detail">
               {t('dont {x} aux tours précédents', { x: bb(collected) })}
@@ -120,7 +121,7 @@ export function PokerTable({ state, hero, names, positions, revealed = [], winne
             {!state.folded[seat] && (
               <div className="place-cartes">
                 {show ? (
-                  <Cards cards={hole} size={seat === hero ? 'm' : 's'} />
+                  <Cards cards={hole} size={seat === hero ? 'm' : 's'} held={seat === hero} />
                 ) : (
                   <Cards cards={[null, null]} size="s" />
                 )}
@@ -145,7 +146,7 @@ export function PokerTable({ state, hero, names, positions, revealed = [], winne
             {state.streetBets[seat] > 0 && state.status === 'betting' && (
               <span className="place-mise">
                 <span className="sr-only">{t('a engagé')} </span>
-                <span className="jeton" aria-hidden="true" />
+                <Chips amount={state.streetBets[seat]} most={3} />
                 {bb(state.streetBets[seat])}
               </span>
             )}

@@ -37,7 +37,7 @@
   margin-bottom: var(--e5);
   border-radius: var(--r-controle);
   color: var(--encre);
-  font: 600 var(--t-grand) / 1.25 var(--titre);
+  font: 500 var(--t-grand) / 1.25 var(--titre);
   text-decoration: none;
 }
 /* Une carte retournée sur un as de pique : le seul signe de l'application. */
@@ -211,8 +211,8 @@ main {
   padding: 0.25rem 1rem;
   border: 1px solid transparent;
   border-radius: var(--r-controle);
-  background: var(--bleu);
-  color: #fff;
+  background: var(--action);
+  color: var(--sur-action);
   font-weight: 500;
   line-height: 1.25;
   text-decoration: none;
@@ -222,8 +222,17 @@ main {
     border-color var(--vif),
     transform var(--vif);
 }
-.bouton:hover:not(:disabled) {
-  background: var(--bleu-fonce);
+/* Au doigt, un survol resterait allumé après l'appui. */
+@media (hover: hover) {
+  .bouton:hover:not(:disabled) {
+    background: var(--action-forte);
+  }
+  .bouton-clair:hover:not(:disabled) {
+    background: var(--creux-fort);
+  }
+  .bouton-danger:hover:not(:disabled) {
+    background: var(--rouge-pale);
+  }
 }
 .bouton:active:not(:disabled) {
   transform: scale(0.985);
@@ -235,16 +244,10 @@ main {
   background: var(--creux);
   color: var(--encre);
 }
-.bouton-clair:hover:not(:disabled) {
-  background: var(--creux-fort);
-}
 .bouton-danger {
   background: none;
   border-color: color-mix(in srgb, var(--rouge) 55%, transparent);
   color: var(--rouge);
-}
-.bouton-danger:hover:not(:disabled) {
-  background: var(--rouge-pale);
 }
 .bouton:disabled {
   background: var(--creux);
@@ -798,9 +801,9 @@ figcaption {
   width: 100%;
   min-height: 3rem;
   padding: var(--e2) var(--e3);
-  border: 1px solid var(--trait-fort);
+  border: 1px solid var(--trait);
   border-radius: var(--r-controle);
-  background: var(--carton);
+  background: var(--creux);
   text-align: left;
   font-weight: 500;
   cursor: pointer;
@@ -808,13 +811,15 @@ figcaption {
     background-color var(--vif),
     border-color var(--vif);
 }
-.choix button:hover:enabled {
-  border-color: var(--lien);
-  background: var(--creux);
+@media (hover: hover) {
+  .choix button:hover:enabled {
+    border-color: var(--encre-discrete);
+    background: var(--creux-fort);
+  }
 }
 .choix button:disabled {
   cursor: default;
-  border-color: var(--trait);
+  background: none;
   color: inherit;
 }
 .choix button:focus-visible {
@@ -823,7 +828,6 @@ figcaption {
 .choix kbd {
   min-width: 1.5rem;
   height: 1.5rem;
-  background: var(--creux);
   color: var(--encre-douce);
 }
 .choix p {
@@ -851,8 +855,22 @@ figcaption {
   padding-top: var(--marge);
   border-top: 1px solid var(--trait);
 }
-.correction h3 {
-  font: 600 var(--t-titre) / 1.25 var(--titre);
+.correction > h3 {
+  font: 500 var(--t-enorme) / 1.2 var(--titre);
+}
+.correction[data-verdict='best'] > h3 {
+  color: var(--vert);
+}
+.correction[data-verdict='mistake'] > h3 {
+  color: var(--rouge);
+}
+.correction > .donne {
+  display: none;
+}
+@media (max-width: 40rem) {
+  .correction > .donne {
+    display: flex;
+  }
 }
 .actions > p {
   align-self: center;
@@ -908,7 +926,7 @@ figcaption {
   background: var(--fond);
 }
 .rush-etat [role='timer'] {
-  font: 600 var(--t-enorme) / 1.2 var(--titre);
+  font: 500 var(--t-enorme) / 1.2 var(--titre);
 }
 
 .defile {

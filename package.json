@@ -33,7 +33,7 @@
     "verify": "tsx scripts/verify.ts"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/besley": "^6.0.0",
     "@fontsource-variable/instrument-sans": "^5.3.1",
     "idb": "^8.0.4",
     "lucide-react": "^1.96.0",

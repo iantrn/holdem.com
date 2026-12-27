@@ -18,7 +18,7 @@
   top: calc(50% - 3px);
   height: 6px;
   border-radius: 3px;
-  background: var(--grille-pale);
+  background: var(--intervalle);
 }
 .taux-point {
   position: absolute;
@@ -118,7 +118,7 @@
   pointer-events: none;
 }
 .semaines-courbe polygon {
-  fill: var(--grille-pale);
+  fill: var(--intervalle);
   opacity: 0.45;
 }
 .semaines-courbe polyline {
@@ -140,7 +140,7 @@
   left: calc(50% - 3px);
   width: 6px;
   border-radius: 3px;
-  background: var(--grille-pale);
+  background: var(--intervalle);
 }
 .semaines-point {
   position: absolute;

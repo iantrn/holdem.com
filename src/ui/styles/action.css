@@ -18,14 +18,14 @@
 }
 /* Aucune action n'est mise en avant : l'écran ne doit pas souffler la réponse. */
 .bouton-action {
-  border-color: color-mix(in srgb, var(--lien) 55%, transparent);
-  background: var(--bleu-pale);
+  border-color: var(--trait);
+  background: var(--creux);
   color: var(--encre);
 }
 @media (hover: hover) {
   .bouton-action:hover:not(:disabled) {
-    background: var(--bleu);
-    color: #fff;
+    border-color: var(--encre-discrete);
+    background: var(--creux-fort);
   }
 }
 .barre-tailles {
@@ -43,7 +43,7 @@
   flex-wrap: wrap;
   gap: 2px;
   padding: 3px;
-  border-radius: 11px;
+  border-radius: 9px;
   background: var(--creux);
 }
 .barre-presets button,
@@ -90,12 +90,12 @@
 }
 .commandes .commande-forte {
   flex: 1.6;
-  background: var(--bleu);
-  color: #fff;
+  background: var(--action);
+  color: var(--sur-action);
 }
 .commandes .commande-forte:hover:enabled {
-  background: var(--bleu-fonce);
-  color: #fff;
+  background: var(--action-forte);
+  color: var(--sur-action);
 }
 .champ-erreur {
   color: var(--rouge);
@@ -184,12 +184,12 @@
   display: grid;
   gap: var(--e3);
 }
+/* Qui gagne : la phrase qu'on attend à la fin d'une main. */
 .resultat {
-  font-size: var(--t-grand);
-  font-weight: 600;
+  font: 500 var(--t-titre) / 1.3 var(--titre);
 }
 .resultat .nature {
-  font-weight: 400;
+  font: 400 var(--t-petit) / 1.5 var(--texte);
 }
 .resultat p:first-letter {
   text-transform: uppercase;

@@ -1,8 +1,23 @@
-PHASE_TERMINEE
-
 # Journal
 
-Demande en cours : [PROMPT_FINAL.md](PROMPT_FINAL.md), réaliser les douze idées de [PROPOSITIONS.md](../plan/PROPOSITIONS.md). Branche `nuit`.
+Demande en cours : refonte visuelle « le tapis vert » (27 décembre 2026), sur `nuit` seulement. Direction : [DIRECTION.md](../design/DIRECTION.md), décision : [ADR 0012](../architecture/DECISIONS/0012-tapis-vert.md). Aucun calcul, aucune note, aucune fonctionnalité ne change.
+
+| Famille | État |
+| --- | --- |
+| Table de jeu et résultat d'une décision | faite |
+| Navigation et accueil | à faire |
+| Exercices, puzzles, jouer | à faire |
+| Apprendre | à faire |
+| Étudier, solveurs, grille | à faire |
+| Analyser, bibliothèque | à faire |
+| Statistiques, paramètres, icône | à faire |
+| `npm run verify`, STATUS.md | à faire |
+
+**Reprise** : prendre la première famille « à faire », lire DIRECTION.md, comparer les captures à 360 × 740 et 1440 × 900, lancer les tests touchés, committer, pousser sur `nuit`.
+
+# Demande précédente : les douze idées
+
+Demande : [PROMPT_FINAL.md](PROMPT_FINAL.md), réaliser les douze idées de [PROPOSITIONS.md](../plan/PROPOSITIONS.md). Branche `nuit`.
 
 ## État
 

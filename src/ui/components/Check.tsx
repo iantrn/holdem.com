@@ -32,7 +32,7 @@ export function Check({
         <div className="question-cartes">
           {question.hole && (
             <figure>
-              <Cards cards={question.hole} />
+              <Cards cards={question.hole} held />
               <figcaption>{t('Vos cartes')}</figcaption>
             </figure>
           )}

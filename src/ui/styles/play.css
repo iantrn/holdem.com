@@ -125,7 +125,14 @@
 }
 @media (max-width: 40rem) {
   .page:has(.jeu) h1 {
-    font-size: var(--t-grand);
+    font-size: var(--t-base);
+  }
+  /* Abandonner n'est pas une action de jeu : du texte, à la taille du doigt. */
+  .page:has(.jeu) .page-titre .bouton {
+    padding-inline: 0;
+    background: none;
+    color: var(--encre-douce);
+    font-size: var(--t-petit);
   }
   .page:has(.jeu) .page-titre {
     flex-wrap: nowrap;

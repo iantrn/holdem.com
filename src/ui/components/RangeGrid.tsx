@@ -25,7 +25,7 @@ interface Props {
 
 /** Couleur du fond, puis du texte posé dessus. Les mises vont de la plus petite à la plus grosse. */
 const COLORS = {
-  fort: ['var(--bleu)', '#fff'],
+  fort: ['var(--grille-forte)', '#fff'],
   pale: ['var(--grille-pale)', 'var(--encre)'],
   alerte: ['var(--rouge-plein)', '#fff'],
   neutre: ['var(--grille-neutre)', 'var(--encre)'],

@@ -128,7 +128,7 @@
   }
 }
 .solveur-noeud h3 {
-  font: 600 var(--t-titre) / 1.25 var(--titre);
+  font: 500 var(--t-titre) / 1.25 var(--titre);
 }
 .solveur-noeud > :nth-child(n + 3) {
   grid-column: 1 / -1;
@@ -208,7 +208,7 @@
   max-width: 40rem;
 }
 .solveur-flop h3 {
-  font: 600 var(--t-titre) / 1.25 var(--titre);
+  font: 500 var(--t-titre) / 1.25 var(--titre);
 }
 .solveur-solution > a {
   flex: 1;

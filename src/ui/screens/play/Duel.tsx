@@ -245,7 +245,7 @@ export function Costly({
           {hands.map((h) => (
             <li key={h.seed}>
               <button type="button" className="lien-ligne" onClick={() => onOpen(h)}>
-                <Cards cards={h.setup.holes[h.hero]!} size="s" />{' '}
+                <Cards cards={h.setup.holes[h.hero]!} size="s" held />{' '}
                 {t('Perte : {x}', { x: bb(h.loss) })}
               </button>
               <span className="liste-detail">{date(h.at)}</span>

@@ -35,9 +35,9 @@ export function sizePresets(state: HandState, legal: LegalActions): SizePreset[]
     // Pot après avoir suivi, base habituelle des tailles de relance.
     const base = pot + legal.callAmount;
     sizes = [
-      [t('⅓ du pot'), 1 / 3],
+      [t('⅓ pot'), 1 / 3],
       [t('½ pot'), 1 / 2],
-      [t('⅔ du pot'), 2 / 3],
+      [t('⅔ pot'), 2 / 3],
       [t('Pot'), 1],
     ].map(([label, f]) => [label as string, state.currentBet + (f as number) * base]);
   }

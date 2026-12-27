@@ -27,6 +27,7 @@ h3 {
 h1,
 h2 {
   font-family: var(--titre);
+  font-weight: 500;
   line-height: 1.2;
 }
 h1 {

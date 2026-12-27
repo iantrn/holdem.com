@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { exampleById, toRecord } from '../../content/examples.ts';
 import { scenarioById } from '../../content/scenarios/index.ts';
-import { positionOf, POSITIONS, type Position } from '../../domain/hand.ts';
+import { BOARD_SIZE, positionOf, POSITIONS, type Position } from '../../domain/hand.ts';
 import { fromConfig, parseLine, replay, type HandRecord } from '../../domain/record.ts';
 import { DUEL_STACKS } from '../../strategy/duel.ts';
 import { BOT_IDS, type BotId } from '../../strategy/bots.ts';
@@ -409,7 +409,7 @@ function FromSpot({
 
 function maskBoard(setup: HandRecord['setup'], actions: HandRecord['actions']) {
   const s = replay(setup, actions).at(-1)!;
-  const seen = { preflop: 0, flop: 3, turn: 4, river: 5 }[s.street];
+  const seen = BOARD_SIZE[s.street];
   return { ...s.config, runout: s.config.runout.slice(0, seen) };
 }
 

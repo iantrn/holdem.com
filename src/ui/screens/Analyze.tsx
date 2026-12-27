@@ -61,7 +61,7 @@ function HandList({
           key={h.path}
           to={h.path}
           title={h.title}
-          before={<Cards cards={h.hole ?? [null, null]} size="s" />}
+          before={<Cards cards={h.hole ?? [null, null]} size="s" held />}
           detail={h.meta}
         />
       ))}

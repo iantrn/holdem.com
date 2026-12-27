@@ -41,6 +41,7 @@ export function PlayingCard({
     >
       <span aria-hidden="true">{rank === 'T' ? '10' : rank}</span>
       <Pip suit={suit} />
+      {size === 'l' && <Pip suit={suit} className="carte-enseigne" />}
     </span>
   );
 }
@@ -48,13 +49,16 @@ export function PlayingCard({
 export function Cards({
   cards,
   size,
+  held,
 }: {
   cards: readonly (Card | null)[] | string;
   size?: CardSize | undefined;
+  /** La main du joueur : ses deux cartes sont croisées, toutes les autres restent à plat. */
+  held?: boolean | undefined;
 }) {
   const list = typeof cards === 'string' ? parseCards(cards) : cards;
   return (
-    <span className="cartes">
+    <span className={held ? 'cartes cartes-tenues' : 'cartes'}>
       {list.map((c, i) => (
         <PlayingCard key={i} card={c} size={size} />
       ))}

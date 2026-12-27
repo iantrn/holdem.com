@@ -49,7 +49,7 @@ export function Block({ block }: { block: LessonBlock }) {
           <div className="exemple-cartes">
             {block.hole && (
               <span>
-                <Cards cards={block.hole} />
+                <Cards cards={block.hole} held />
                 <small>{t('Vous')}</small>
               </span>
             )}

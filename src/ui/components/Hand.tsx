@@ -7,7 +7,7 @@ export function QuestionHand({ question }: { question: Question }) {
   const { scenario, hole } = question;
   const cards: readonly Card[] | string | null | undefined =
     scenario?.setup.holes[scenario.hero] ?? hole;
-  return cards ? <Cards cards={cards} size="s" /> : null;
+  return cards ? <Cards cards={cards} size="s" held /> : null;
 }
 
 /** Le tableau d'une question courte, sans quoi son titre ne dit pas laquelle c'est. */

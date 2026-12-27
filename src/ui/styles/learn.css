@@ -29,14 +29,14 @@
 .lecon-marque svg {
   width: 0.875rem;
   height: 0.875rem;
-  color: #fff;
+  color: var(--sur-action);
 }
 [data-etat='encours'] .lecon-marque {
   box-shadow: inset 0 0 0 1.5px var(--lien);
-  background: linear-gradient(to top, var(--bleu) 50%, transparent 0);
+  background: linear-gradient(to top, var(--action) 50%, transparent 0);
 }
 [data-etat='finie'] .lecon-marque {
-  background: var(--bleu);
+  background: var(--action);
   box-shadow: none;
 }
 .lecon-etat {

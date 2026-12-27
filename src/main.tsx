@@ -1,5 +1,5 @@
 import '@fontsource-variable/instrument-sans/wght.css';
-import '@fontsource-variable/bricolage-grotesque/wght.css';
+import '@fontsource-variable/besley/wght.css';
 import './ui/styles/tokens.css';
 import './ui/styles/base.css';
 import './ui/styles/app.css';

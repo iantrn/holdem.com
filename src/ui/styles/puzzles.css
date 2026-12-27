@@ -86,13 +86,17 @@
   padding-top: 0;
   border-top: 0;
 }
+/* Le verdict est la plus grosse ligne de la correction. */
+.puzzle-correction h3 {
+  font: 500 var(--t-enorme) / 1.2 var(--titre);
+}
 .puzzle-correction h3 svg {
-  width: 1.375rem;
-  height: 1.375rem;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 .puzzle-correction h4 {
   margin: var(--e2) 0 0;
-  font: 600 var(--t-grand) / 1.35 var(--titre);
+  font: 500 var(--t-grand) / 1.35 var(--titre);
 }
 .puzzle-correction {
   gap: 0;
@@ -106,58 +110,78 @@
 .puzzle-verdict {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0 var(--e3);
 }
+/* La table est à côté : elle montre déjà la donne. */
+.puzzle-verdict .donne {
+  display: none;
+}
+/* Prend ce que le titre laisse, sans passer à la ligne. */
 .puzzle-gain {
+  position: relative;
+  flex: 1 1 0;
   font-weight: 500;
   text-align: right;
 }
 .puzzle-gain .nature {
   display: block;
 }
+/* Chaque ligne se remplit jusqu'à la part jouée : la fréquence se lit d'un coup d'œil, le nom et le chiffre dessus. */
 .frequences {
   display: grid;
+  gap: var(--e1);
   max-width: 44rem;
   list-style: none;
 }
 .frequences li {
-  display: grid;
-  grid-template-columns: 10.5rem minmax(0, 1fr) 3rem;
+  position: relative;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--e2);
-  padding: var(--e1) var(--e2);
+  min-height: 2.75rem;
+  padding: var(--e1) var(--e3);
+  overflow: hidden;
   border-radius: var(--r-controle);
+  background: var(--carton);
+}
+.frequences li > :not(.frequence) {
+  z-index: 1;
 }
 .frequences li > :first-child {
   font-weight: 500;
 }
 .frequences li > :last-child {
-  text-align: right;
+  font-weight: 600;
+  font-size: var(--t-grand);
 }
 .frequences [data-choisi] {
-  background: var(--creux);
+  box-shadow: inset 0 0 0 1px var(--encre-discrete);
 }
 .frequences .verdict,
 .frequences .nature {
+  margin-left: var(--e1);
+  color: var(--encre-douce);
   font-size: var(--t-petit);
   vertical-align: middle;
   white-space: nowrap;
 }
+.frequences .verdict-best {
+  color: var(--vert);
+}
 .frequence {
-  height: 0.5rem;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--creux-fort);
+  position: absolute;
+  inset: 0;
 }
 .frequence > span {
   display: block;
   height: 100%;
-  background: var(--encre-discrete);
+  background: var(--part);
 }
 [data-verdict='best'] > .frequence > span {
-  background: var(--vert);
+  background: var(--part-bonne);
 }
 .puzzle-actions th,
 .puzzle-actions td {
@@ -254,8 +278,27 @@
   .puzzle-resultat {
     padding-bottom: var(--e3);
   }
+  /* L'énoncé se replie dans son étiquette : « Indice » reste sur la même ligne, la table remonte. */
+  .puzzle .etiquettes {
+    flex-wrap: nowrap;
+  }
+  .puzzle-verdict .donne {
+    display: flex;
+    flex-basis: 100%;
+    margin-top: var(--e3);
+  }
+  /* Le titre dit déjà « Meilleur coup » : sur la ligne choisie, la coche suffit à l'œil. */
+  .frequences [data-choisi] .verdict {
+    gap: 0;
+    font-size: 0;
+  }
+  .puzzle-gain {
+    font-size: var(--t-petit);
+  }
   .puzzle-gain > span:not(.nature) {
     position: absolute;
+    inset: 0;
+    overflow: hidden;
     clip-path: inset(50%);
   }
 }

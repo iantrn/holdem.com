@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { lessonTitle } from '../../content/titles.ts';
+import { visibleBoard } from '../../domain/hand.ts';
 import { resolveScenario } from '../../domain/scenario.ts';
 import type { Question } from '../../training/question.ts';
 import { compute } from '../compute.ts';
@@ -8,6 +9,7 @@ import { bb, pct, t } from '../i18n.ts';
 import { BASIS_LABELS, CONCEPT_LABELS } from '../labels.ts';
 import { href } from '../router.ts';
 import { Cards } from './Card.tsx';
+import { Deal } from './Deal.tsx';
 import { ActionLog, PokerTable } from './PokerTable.tsx';
 import { Sigles } from './Sigle.tsx';
 import { VerdictMark } from './Verdict.tsx';
@@ -51,6 +53,14 @@ export function QuestionView({ question, onAnswer, after, takeFocus }: Props) {
   });
 
   const cards = !spot && (question.hole || question.board);
+  // La donne, reprise au-dessus de la correction quand la table est sortie de l'écran.
+  const deal = spot
+    ? {
+        hole: spot.scenario.setup.holes[spot.scenario.hero],
+        board: visibleBoard(spot.state),
+        notes: [`${t('Pot')} ${bb(spot.pot)}`],
+      }
+    : { hole: question.hole, board: question.board ?? [] };
   const chosen = choice === null ? null : question.choices[choice];
   return (
     <article className={spot || cards ? 'question' : 'question question-seule'}>
@@ -80,7 +90,7 @@ export function QuestionView({ question, onAnswer, after, takeFocus }: Props) {
         <div className="question-cartes question-cartes-seules">
           {question.hole && (
             <figure>
-              <Cards cards={question.hole} size="l" />
+              <Cards cards={question.hole} size="l" held />
               <figcaption>{t('Vos cartes')}</figcaption>
             </figure>
           )}
@@ -181,6 +191,7 @@ export function QuestionView({ question, onAnswer, after, takeFocus }: Props) {
             <h3 id="correction-titre" ref={verdictRef} tabIndex={-1}>
               {TITLES[chosen.verdict]}
             </h3>
+            {deal?.hole && <Deal {...deal} hole={deal.hole} />}
             <p>
               <Sigles text={question.explanation} />
             </p>

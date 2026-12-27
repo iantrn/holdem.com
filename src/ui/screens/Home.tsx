@@ -143,7 +143,7 @@ export function Home() {
                 key={h.id}
                 to={`/analyser/main/${h.id}`}
                 title={h.title || t('Main sans titre')}
-                before={<Cards cards={h.setup.holes[h.hero] ?? [null, null]} size="s" />}
+                before={<Cards cards={h.setup.holes[h.hero] ?? [null, null]} size="s" held />}
                 detail={date(h.createdAt)}
               />
             ))}

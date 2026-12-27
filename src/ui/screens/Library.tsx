@@ -63,7 +63,7 @@ const HANDS: Shelf<'hands'> = {
   label: t('Mains'),
   title: (h) => h.title || t('Main sans titre'),
   path: (h) => `/analyser/main/${h.id}`,
-  before: (h) => <Cards cards={h.setup.holes[h.hero] ?? [null, null]} size="s" />,
+  before: (h) => <Cards cards={h.setup.holes[h.hero] ?? [null, null]} size="s" held />,
   detail: (h) => positionOf(h.hero, h.setup.button, h.setup.stacks.length),
   empty: t('Les mains saisies, importées ou jouées contre des bots apparaîtront ici.'),
   add: { to: '/analyser/saisir', label: t('Saisir une main') },

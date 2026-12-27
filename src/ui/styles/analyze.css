@@ -25,7 +25,7 @@
   min-width: 0;
 }
 .editeur-tour {
-  font: 600 var(--t-titre) / 1.25 var(--titre);
+  font: 500 var(--t-titre) / 1.25 var(--titre);
 }
 .editeur-places {
   display: grid;

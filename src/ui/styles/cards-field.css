@@ -32,9 +32,9 @@
   border: 0;
   border-radius: var(--r-petit);
   background: var(--carte);
-  box-shadow: 0 0 0 1px rgb(10 14 30 / 0.22);
+  box-shadow: 0 0 0 1px rgb(20 14 10 / 0.28);
   color: var(--pique);
-  font: 700 var(--t-petit) / 1 var(--titre);
+  font: 600 var(--t-petit) / 1 var(--titre);
   letter-spacing: -0.03em;
   cursor: pointer;
 }
@@ -58,10 +58,10 @@
   height: 0.6875rem;
 }
 .jeu-52 button:hover:enabled {
-  background: #dfe7f8;
+  background: #ece6d9;
 }
 .jeu-52 button[aria-pressed='true'] {
-  background: #d3def7;
+  background: #e2dac9;
   box-shadow:
     0 0 0 2px var(--carton),
     0 0 0 4px var(--lien);

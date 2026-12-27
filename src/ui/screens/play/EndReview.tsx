@@ -4,6 +4,7 @@ import { summarize } from '../../../strategy/review.ts';
 import { DecisionCounts, ToWork } from '../../components/Decisions.tsx';
 import { ErrorNote } from '../../components/Page.tsx';
 import { actionText } from '../../components/PokerTable.tsx';
+import { StreetMark } from '../../components/StreetMark.tsx';
 import { VerdictMark } from '../../components/Verdict.tsx';
 import { Volet } from '../../components/Volet.tsx';
 import { compute } from '../../compute.ts';
@@ -73,7 +74,7 @@ export function EndReview({
                 <details>
                   <summary>
                     <VerdictMark verdict={d.verdict} />
-                    {STREET_LABELS[d.street]}
+                    <StreetMark street={d.street} /> {STREET_LABELS[d.street]}
                     {'\u00a0:'} {actionText(state.log[d.index], true, t('Vous'))}
                   </summary>
                   <p>

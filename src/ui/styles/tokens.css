@@ -1,54 +1,64 @@
 /* Le thème sombre est la base ; le clair redéfinit les mêmes rôles. Voir docs/design/DIRECTION.md. */
 :root {
   color-scheme: dark;
-  --fond: #121316;
-  --carton: #1a1c20;
-  --creux: #25282e;
-  --creux-fort: #30343c;
-  --trait: rgb(236 238 242 / 0.1);
-  --trait-fort: #737a89;
-  --encre: #eceef2;
-  --encre-douce: #b4b9c4;
-  --encre-discrete: #979daa;
+  --fond: #131211;
+  --carton: #1c1a18;
+  --creux: #2a2724;
+  --creux-fort: #37332f;
+  --trait: rgb(243 238 228 / 0.1);
+  --trait-fort: #7f776c;
+  --encre: #f3eee4;
+  --encre-douce: #c3bcb0;
+  --encre-discrete: #a59e92;
 
-  --bleu: #3b62c9;
-  --bleu-fonce: #4a72da;
-  --bleu-pale: #232d49;
-  --lien: #a9c0ff;
-  --focus: #a9c0ff;
-  --rouge: #ff9aa6;
-  --rouge-pale: #3a2127;
-  --rouge-plein: #a32a40;
-  --vert: #7fd6a8;
-  --vert-pale: #1b3328;
+  /* L'action principale est ivoire, comme une carte retournée. Un lien est de l'encre soulignée. */
+  --action: #f3eee4;
+  --action-forte: #ffffff;
+  --sur-action: #1b1917;
+  --lien: #f3eee4;
+  --focus: #f3eee4;
+  --rouge: #ff9d94;
+  --rouge-pale: #3b211e;
+  --rouge-plein: #a3322a;
+  --vert: #86cfa4;
+  --vert-pale: #1b3427;
+  /* Part jouée, sous le nom d'une action. */
+  --part: #37332f;
+  --part-bonne: #23513b;
   /* Une seule signification : « à vous ». */
-  --jaune: #f4c430;
-  --sur-jaune: #16181d;
+  --jaune: #f2c14b;
+  --sur-jaune: #1b1917;
 
-  --grille-vide: #22252a;
-  --grille-pale: #35528f;
-  --grille-neutre: #5a606d;
-  --mise-1: #4a74dd;
-  --mise-2: #86a6f5;
-  --mise-3: #cbd9ff;
+  /* La grille prend le vert du tapis : plus clair quand la mise monte. */
+  --grille-vide: #24211f;
+  --grille-forte: #2c7a57;
+  --grille-pale: #2a5a44;
+  --grille-neutre: #625c54;
+  --mise-1: #2c7a57;
+  --mise-2: #76bb96;
+  --mise-3: #c9e8d5;
   --sur-mise-1: #ffffff;
-  --sur-mise-2: #121316;
-  --sur-mise-3: #121316;
+  --sur-mise-2: #131211;
+  --sur-mise-3: #131211;
+  /* Intervalle autour d'une mesure. */
+  --intervalle: #5d564d;
 
-  /* Objets de la table. Ils ne changent pas avec le thème : une carte reste blanche. */
-  --pique: #16181d;
-  --coeur: #c4213a;
-  --carreau: #2347a5;
-  --trefle: #1b7046;
-  --carte: #ffffff;
-  --drap: #1f4096;
-  --drap-clair: #2850b3;
-  --bord: #23262d;
-  --plaque: #14161b;
+  /* Objets de la table. Ils ne changent pas avec le thème : une carte reste ivoire. */
+  --pique: #1b1917;
+  --coeur: #b92b27;
+  --carreau: #24499f;
+  --trefle: #1d6b45;
+  --carte: #fbf8f1;
+  --dos: #2b4f9e;
+  --drap: #14503a;
+  --drap-clair: #1b6348;
+  --cuir: #33271f;
+  --cuir-clair: #4d3b30;
+  --plaque: #16110e;
   --sur-drap: #ffffff;
-  --sur-drap-doux: #cfdaf6;
+  --sur-drap-doux: #cfe0d5;
 
-  --titre: 'Bricolage Grotesque Variable', 'Trebuchet MS', sans-serif;
+  --titre: 'Besley Variable', 'Rockwell', Georgia, serif;
   --texte: 'Instrument Sans Variable', 'Helvetica Neue', Arial, sans-serif;
 
   --t-mini: 0.8125rem;
@@ -67,10 +77,11 @@
   --e7: 3rem;
   --marge: 1.25rem;
 
+  /* Un seul arrondi de base, celui d'une carte. */
   --r-petit: 4px;
   --r-carte: 5px;
-  --r-controle: 8px;
-  --r-panneau: 14px;
+  --r-controle: 6px;
+  --r-panneau: 10px;
   --controle: 2.5rem;
   /* Bouton d'un groupe, lien de navigation, ligne à cocher. */
   --segment: calc(var(--controle) - 6px);
@@ -82,35 +93,40 @@
 
 [data-theme='light'] {
   color-scheme: light;
-  --fond: #f4f5f7;
+  --fond: #f4f2ed;
   --carton: #ffffff;
-  --creux: #e9ebef;
-  --creux-fort: #dcdfe5;
-  --trait: rgb(22 24 29 / 0.1);
-  --trait-fort: #7d8493;
-  --encre: #16181d;
-  --encre-douce: #4d5361;
-  --encre-discrete: #5d6372;
+  --creux: #e9e6df;
+  --creux-fort: #dcd8cf;
+  --trait: rgb(27 25 23 / 0.12);
+  --trait-fort: #857d71;
+  --encre: #1b1917;
+  --encre-douce: #544e46;
+  --encre-discrete: #645d54;
 
-  --bleu: #2347a5;
-  --bleu-fonce: #1a367f;
-  --bleu-pale: #e2e9f8;
-  --lien: #2347a5;
-  --focus: #2347a5;
-  --rouge: #b81f36;
-  --rouge-pale: #fbe7ea;
-  --rouge-plein: #b81f36;
-  --vert: #1b7046;
-  --vert-pale: #e0f1e7;
+  --action: #1b1917;
+  --action-forte: #3a352f;
+  --sur-action: #fbf8f1;
+  --lien: #1b1917;
+  --focus: #1b1917;
+  --rouge: #ab2a22;
+  --rouge-pale: #f9e4e1;
+  --rouge-plein: #ab2a22;
+  --vert: #17603f;
+  --vert-pale: #dcefe3;
+  --part: #dcd8cf;
+  --part-bonne: #bfe0cc;
 
-  --grille-vide: #e9ebef;
-  --grille-pale: #a9c1f2;
-  --grille-neutre: #a5abb8;
-  --mise-1: #4a70cf;
-  --mise-2: #2347a5;
-  --mise-3: #122564;
+  --grille-vide: #e9e6df;
+  --grille-forte: #1f6b4a;
+  --grille-pale: #b4d6c2;
+  --grille-neutre: #a89f93;
+  --mise-1: #6fae8d;
+  --mise-2: #1f6b4a;
+  --mise-3: #0d3a29;
+  --sur-mise-1: #131211;
   --sur-mise-2: #ffffff;
   --sur-mise-3: #ffffff;
+  --intervalle: #cfc8bc;
 }
 
 [data-text='grand'] {

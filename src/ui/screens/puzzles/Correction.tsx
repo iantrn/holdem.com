@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SCENE_LESSON } from '../../../content/concepts.ts';
 import { SCENE_TEXTS } from '../../../content/puzzles.ts';
 import { lessonTitle } from '../../../content/titles.ts';
+import { potTotal, visibleBoard } from '../../../domain/hand.ts';
 import type { Verdict } from '../../../domain/scenario.ts';
 import {
   isRanked,
@@ -9,11 +10,13 @@ import {
   type PuzzleOption,
   type PuzzleStep,
 } from '../../../strategy/puzzle.ts';
+import { Deal } from '../../components/Deal.tsx';
 import { RangeGrid } from '../../components/RangeGrid.tsx';
 import { Sigles } from '../../components/Sigle.tsx';
 import { VerdictMark } from '../../components/Verdict.tsx';
 import { Volet } from '../../components/Volet.tsx';
 import { bb, firstSentence, num, pct, t } from '../../i18n.ts';
+import { myHand } from '../../my-hand.ts';
 import { href } from '../../router.ts';
 import { jamsOnly, needBasis, shortMove, signed, solvedBefore } from './words.ts';
 
@@ -47,6 +50,9 @@ export function Correction(props: Props) {
   const ask = step.ask!;
   const chosen = ask.options[picked];
   const best = ask.options[ask.best];
+  const here = step.states.at(-1)!;
+  const hole = here.config.holes[step.hero]!;
+  const board = visibleBoard(here);
   const played = ask.options[chosen.next];
   // Seules les actions notées ont été proposées.
   const verdict = chosen.verdict!;
@@ -77,6 +83,11 @@ export function Correction(props: Props) {
             <VerdictMark verdict={verdict} label={TITLES[verdict]} />
           </h3>
           {children}
+          <Deal
+            hole={hole}
+            board={board}
+            notes={[myHand(hole, board)?.[0], `${t('Pot')} ${bb(potTotal(here))}`]}
+          />
         </div>
         <p>{summary(step, chosen, best, ask.scale)}</p>
         <ul className="frequences" aria-label={t('Fréquence de chaque action dans la solution')}>
