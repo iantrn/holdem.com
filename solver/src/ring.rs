@@ -25,8 +25,8 @@ pub struct Config {
 }
 
 /// Fin de coup avant le flop.
-pub(crate) struct Finish {
-    pub(crate) hand: Hand,
+pub struct Finish {
+    pub hand: Hand,
     /// Places encore dans le coup, et celle qui parlera la dernière au flop.
     pub(crate) alive: Vec<u8>,
     last: usize,
@@ -38,7 +38,7 @@ pub struct Ring {
     pub config: Config,
     pub tree: Tree,
     pub moves: Vec<Vec<Act>>,
-    pub(crate) ends: Vec<Finish>,
+    pub ends: Vec<Finish>,
     /// Force de la correction d'équité après le flop : 1, sauf pour voir ce qu'elle change.
     pub realized: f32,
 }

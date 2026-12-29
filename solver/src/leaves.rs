@@ -251,21 +251,21 @@ const SPREAD: f64 = 0.2;
 const FIX_KEPT: f64 = 0.9;
 
 /// Différence entre calcul fin et calcul rapide sur un flop.
-struct Fix {
+pub struct Fix {
     /// Logarithme du rapport tapis sur pot.
-    depth: f32,
-    weight: f64,
-    found: Found,
+    pub depth: f32,
+    pub weight: f64,
+    pub found: Found,
 }
 
 /// Par joueur et par type : gain au-delà de l'équité multiplié par le poids, poids.
-type Found = [[[f64; 2]; TYPES]; 2];
+pub type Found = [[[f64; 2]; TYPES]; 2];
 
 /// Mesures d'une table.
 #[derive(Default)]
 pub struct Known {
     pub lines: HashMap<usize, Measure>,
-    fixes: Vec<Fix>,
+    pub fixes: Vec<Fix>,
 }
 
 fn depth(f: &Field, spot: &Spot) -> f32 {
@@ -349,6 +349,9 @@ pub fn measure(
 }
 
 impl Measure {
+    pub fn cells(&self) -> &[[[f64; 3]; TYPES]] {
+        &self.0
+    }
     fn add<'a>(&mut self, found: impl Iterator<Item = (f64, &'a Found)> + Clone) {
         for p in 0..2 {
             for t in 0..TYPES {
