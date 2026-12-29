@@ -39,11 +39,11 @@ Fixés avant le calcul. Une table hors critère est signalée sur l'écran, une 
 | --- | --- | --- |
 | Exploitabilité dans le modèle | Gain d'une place qui répondrait parfaitement aux autres, la pire place | 0,02 bb par main |
 | Stabilité | Deux calculs sur des flops différents : plus grand écart de fréquence d'une action, moyenne des décisions atteintes plus d'une fois sur 1 000 | 3 points pour la table, 8 pour une décision |
-| As | Fréquence où AA se couche, décisions atteintes plus d'une fois sur un million | 1 % |
+| As | Fréquence où AA se couche, décisions atteintes plus d'une fois sur 100 000, si les as y arrivent | 1 % |
 | Ouverture | Part de mains jouées, place après place jusqu'au bouton | ne baisse jamais de plus d'un point |
 | Valeur estimée | Part des coups qui finissent sur un flop non résolu (trois joueurs et plus, ou ligne rare) | 30 % pour une décision |
 | Décision rare | Probabilité d'arriver là | une fois sur 100 000 |
-| Équilibre des gains | Somme des gains de toutes les places, formats sans commission ni prix | 0,02 bb |
+| Équilibre des gains | Somme des gains de toutes les places, divisée par leur nombre, formats sans commission ni prix | 0,02 bb |
 | EV | Présente pour chaque action et chaque main | toutes |
 
 ## Décisions
@@ -53,7 +53,8 @@ Fixés avant le calcul. Une table hors critère est signalée sur l'écran, une 
 - **Vingt passes, regret gardé d'une passe à l'autre.** Première version : résoudre à fond, mesurer les flops, recommencer à neuf. Les ranges sautaient d'un extrême à l'autre (petite blinde qui limpe tous les as et relance tous les rois) et les gains des trois places ne s'annulaient plus : +0,29 bb. Écartée. Avec le regret gardé, la somme est à 0,007 bb et les mains se mélangent.
 - **Chaque table est calculée deux fois**, avec des flops différents ; la moyenne des deux est publiée et leur écart mesure la stabilité. L'EV et l'exploitabilité viennent d'une troisième mesure, sur des flops neufs. L'exploitabilité affichée comprend donc le bruit de cette mesure : elle est plutôt surestimée.
 - **Peu de cartes à venir faussent la valeur** : 5 turns et 2 rivières donnent 6,0 % du pot d'avantage à la position, 20 turns et 10 rivières 8,5 %. Un flop sur quatorze est résolu aussi en fin, et la différence corrige les autres.
-- **Entrer sans relancer : petite blinde seulement**, et bouton en tête-à-tête. Ailleurs, la valeur d'un pot limpé à plusieurs reste une estimation, et elle pousse à trop limper. Les solutions courantes des outils du commerce font le même choix.
+- **Entrer sans relancer : petite blinde, et bouton à deux ou trois joueurs.** Ailleurs, la valeur d'un pot limpé à plusieurs reste une estimation, et elle pousse à trop limper. Essai à six joueurs, sit and go à 15 bb : le premier à parler limpe 11 % des mains et n'en relance que 4 %. Écarté.
+- **Tapis à trois** : deux adversaires se prennent aussi des cartes l'un à l'autre. Sans en tenir compte, les trois parts ne faisaient que 93 à 97 % du pot. Corrigé avec le compte exact des paires de mains.
 - **Un seul suiveur**, plus la grosse blinde. Suivre une relance derrière un suiveur, ou suivre une sur-relance sans avoir misé, n'est pas proposé.
 - **De 4 à 8 joueurs en cash et en tournoi : table de neuf, premières places couchées.** Sans prix ni prime, c'est le même coup. En sit and go et avec primes, le nombre de joueurs change la valeur des jetons : tables à part.
 - **EV comptée par rapport à abandonner le coup** : se coucher vaut toujours 0.

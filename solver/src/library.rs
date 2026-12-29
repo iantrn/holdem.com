@@ -61,8 +61,9 @@ impl Entry {
             }
             _ => None,
         };
-        // Au-delà de six joueurs, limper avant les blindes triplerait l'arbre pour une action presque jamais jouée.
-        Config { id: self.id(), setup: s, prizes, limps: players <= 6, jams: false }
+        // À plus de trois, limper avant les blindes mène à des pots dont la valeur est estimée, trop haute : à six,
+        // le premier à parler y mettrait 11 % des mains.
+        Config { id: self.id(), setup: s, prizes, limps: players == 3, jams: false }
     }
 }
 

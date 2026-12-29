@@ -714,7 +714,7 @@ function Origin({ source: { table }, step }: { source: RangeSource; step: RangeS
         {row(
           t('Simplifications'),
           t(
-            'une taille par relance, pas d’entrée sans relancer hors petite blinde, un seul suiveur en plus de la grosse blinde',
+            'une taille par relance, pas d’entrée sans relancer avant les blindes à plus de trois joueurs, un seul suiveur en plus de la grosse blinde',
           ),
         )}
       </dl>
