@@ -141,7 +141,7 @@ pub struct Solved {
 /// Un calcul complet, avec ses propres flops. La valeur des flops dépend des ranges, et les ranges de cette
 /// valeur : passer de l'une à l'autre d'un coup oscille. Ici le regret s'accumule d'une passe à l'autre, donc
 /// chaque passe déplace un peu moins les ranges.
-fn learn(f: &mut Field, plan: &Plan, threads: usize, seed: u64) -> (Known, usize) {
+fn learn(f: &mut Field, plan: &Plan, threads: usize, seed: u64) -> usize {
     let mut rng = Rng::new(seed);
     let mut known = Known::default();
     let mut used = 0;
@@ -162,7 +162,7 @@ fn learn(f: &mut Field, plan: &Plan, threads: usize, seed: u64) -> (Known, usize
         (0..plan.rounds).for_each(|_| f.iterate());
     }
     f.settle();
-    (known, used)
+    used
 }
 
 /// Une tournée de mesures : nombre de flops, le moins qu'en reçoit une ligne neuve, marge de `spots`, part gardée
@@ -188,67 +188,19 @@ impl Survey {
     }
 }
 
-/// Ajuste la stratégie moyenne à la valeur de la table : chaque action perd de sa fréquence selon ce qu'elle
-/// coûte, d'un facteur e tous les `FUZZ` du pot. Les passes laissent des traces de leurs premières erreurs : une
-/// action qui coûte une blinde disparaît, un mélange entre actions presque égales reste. Résoudre à fond avec ces
-/// valeurs, elles-mêmes mesurées pour les ranges d'arrivée, donnerait des ranges tout ou rien et un écart
-/// trois fois plus grand (docs/nuit/RANGES.md).
-fn refine(f: &mut Field, rounds: usize) {
-    let ring = f.ring;
-    let nodes = &ring.tree.nodes;
-    // Pot à la décision : le plus petit de ceux où elle peut mener.
-    let mut pots = vec![0.0f32; nodes.len()];
-    for id in (0..nodes.len()).rev() {
-        pots[id] = match &nodes[id] {
-            Node::End(e) => ring.ends[*e].hand.pot() as f32 / ring.config.setup.big as f32,
-            Node::Act { kids, .. } => {
-                kids.iter().map(|k| pots[*k as usize]).fold(f32::MAX, f32::min)
-            }
-        };
-    }
-    let base = f.play.clone();
-    for k in 0..rounds {
-        f.gaps();
-        let step = 2.0 / (k + 2) as f32;
-        for id in 0..nodes.len() {
-            let Node::Act { kids, .. } = &nodes[id] else { continue };
-            let (at, n) = (f.at[id], kids.len());
-            for t in 0..TYPES {
-                let gain = |a: usize| f.gains[at + a].0[t];
-                let best = (0..n).map(gain).fold(f32::MIN, f32::max);
-                // Un nœud où l'on n'arrive jamais n'a pas d'EV.
-                if (0..n).any(|a| !gain(a).is_finite()) {
-                    continue;
-                }
-                let one = |a: usize| {
-                    base[at + a].0[t].max(1e-4) * ((gain(a) - best) / (FUZZ * pots[id])).exp()
-                };
-                let sum: f32 = (0..n).map(one).sum();
-                let goal: Vec<f32> = (0..n).map(|a| one(a) / sum).collect();
-                for (a, g) in goal.into_iter().enumerate() {
-                    let play = &mut f.play[at + a].0[t];
-                    *play += step * (g - *play);
-                }
-            }
-        }
-    }
-}
-const FUZZ: f32 = 0.02;
-
-/// Deux calculs indépendants donnent la stabilité ; leur moyenne, ajustée à leurs mesures réunies, est publiée.
+/// Deux calculs indépendants donnent la stabilité ; leur moyenne est publiée telle quelle. L'ajuster à la dernière
+/// valeur connue des flops, ou résoudre jusqu'au bout avec elle, casse les mélanges et l'écart grandit
+/// (docs/nuit/RANGES.md).
 pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
     let started = Instant::now();
     let mut twin = Field::new(f.ring, f.cards);
     let half = threads.div_ceil(2);
-    let ((mine, used), (other, more)) = thread::scope(|s| {
+    let (used, more) = thread::scope(|s| {
         let other = s.spawn(|| learn(&mut twin, plan, half, plan.seed ^ (2 << 56)));
         (learn(f, plan, half, plan.seed ^ (1 << 56)), other.join().unwrap())
     });
     let (x, y) = (f.play.clone(), twin.play.clone());
     f.blend(&twin);
-    f.gaps();
-    mine.join(other).apply(f, &spots(f, LENT, 0.2));
-    refine(f, 30);
     // Mesure neuve, avec les ranges publiées : l'EV et l'écart ne doivent rien aux flops qui ont servi à
     // apprendre.
     f.gaps();
