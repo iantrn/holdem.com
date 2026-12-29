@@ -20,7 +20,7 @@
   display: flex;
   align-items: center;
   gap: var(--e5);
-  height: 3.5rem;
+  min-height: 3.5rem;
   padding-inline: max(var(--bord), (100% - 85rem) / 2);
   background: var(--fond);
   border-bottom: 1px solid var(--trait);
@@ -55,13 +55,12 @@
   width: 0.75rem;
   height: 0.75rem;
 }
-/* En très grand texte, la ligne défile plutôt que de se casser. */
+/* En grand texte, un groupe passe à la ligne plutôt que de sortir de l'écran. */
 .nav-liens {
   flex: 1;
   display: flex;
-  gap: var(--e4);
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
+  gap: 0 var(--e4);
 }
 .nav-groupe {
   display: flex;
@@ -1158,7 +1157,7 @@ figcaption {
   }
 }
 /* Entre la tablette et l'ordinateur, la carte suffit à dire où l'on est. */
-@media (max-width: 72rem) {
+@media (max-width: 78rem) {
   .marque-nom {
     position: absolute;
     clip-path: inset(50%);
@@ -1167,7 +1166,7 @@ figcaption {
     gap: var(--e3);
   }
   .nav-liens {
-    gap: var(--e2);
+    column-gap: var(--e2);
   }
   .nav-groupe + .nav-groupe {
     padding-left: var(--e2);
@@ -1177,6 +1176,23 @@ figcaption {
   }
   .nav-liens a {
     padding-inline: 0.5rem;
+  }
+}
+@media (max-width: 64rem) {
+  .nav-liens a {
+    padding-inline: 0.375rem;
+  }
+}
+/* Les seuils ne grandissent pas avec le texte : en grand, deux colonnes attendent un écran plus large. */
+@media (max-width: 70rem) {
+  [data-text='grand'] :is(.question, .question-seule) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-text='grand'] .question-spot {
+    position: static;
+  }
+  [data-text='grand'] .accueil {
+    grid-template: 'seance' 'table' 'suite' / minmax(0, 1fr);
   }
 }
 @media (pointer: coarse) {

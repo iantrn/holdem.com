@@ -127,6 +127,15 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+/* Le seuil ne grandit pas avec le texte : en grand, les chiffres restent sous le nom plus longtemps. */
+@media (max-width: 70rem) {
+  [data-text='grand'] .profils > .liste > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-text='grand'] .profils .donnees {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 @media (max-width: 60rem) {
   .jeu,
   .table-reglages {

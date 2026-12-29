@@ -126,6 +126,10 @@
   .solveur-noeud .table .table-pot-detail {
     display: none;
   }
+  /* La plaque du bas tient sur une ligne : ses voisines s'en écartent. */
+  .solveur-noeud .table:is([data-seats='8'], [data-seats='9']) .place-voisine .place-plaque {
+    translate: clamp(-0.5rem, var(--x) * 10rem, 0.5rem);
+  }
   .solveur-noeud .table[data-seats='9'] .place-couchee .place-plaque {
     padding-inline: 0.125rem;
     gap: 2px;

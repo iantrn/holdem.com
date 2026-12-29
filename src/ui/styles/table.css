@@ -141,6 +141,19 @@
   margin-bottom: var(--e2);
   padding-inline: var(--e4);
 }
+/* Sur une ligne même en grand texte : à 360 px et moins, les cartes suivent l'écran. */
+@media (max-width: 40rem) {
+  .donne-attente {
+    column-gap: var(--e2);
+    padding-inline: var(--e2);
+  }
+  .donne-attente .carte {
+    font-size: min(1.25rem, 5.6vw);
+  }
+  .donne-attente .carte-s {
+    font-size: min(0.7955rem, 3.5vw);
+  }
+}
 .donne-notes {
   flex-basis: 100%;
   display: flex;
@@ -545,6 +558,9 @@
   .table[data-seats='9'] .place-basse .place-plaque {
     width: auto;
     translate: clamp(-1rem, var(--x) * 10rem, 1rem);
+  }
+  .table:is([data-seats='7'], [data-seats='8']) .place-voisine .place-plaque {
+    translate: clamp(-0.5rem, var(--x) * 10rem, 0.5rem);
   }
   .table[data-seats='9'] .place-heros .place-plaque {
     gap: 0.25rem;

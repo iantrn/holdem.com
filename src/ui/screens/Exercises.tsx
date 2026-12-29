@@ -234,12 +234,15 @@ function Hub() {
           })}
         </ul>
       </section>
-      <Volet title={t('Composer une série')} hint={t('type, rue, position, tapis, niveau')}>
-        <Builder />
-      </Volet>
-      <Volet title={t('Défis précédents')} hint={t('les quatorze derniers jours')}>
-        <Archive />
-      </Volet>
+      {/* Une liste, pas deux sections : l'espace entre les blocs de la page ne les sépare pas. */}
+      <div>
+        <Volet title={t('Composer une série')} hint={t('type, rue, position, tapis, niveau')}>
+          <Builder />
+        </Volet>
+        <Volet title={t('Défis précédents')} hint={t('les quatorze derniers jours')}>
+          <Archive />
+        </Volet>
+      </div>
     </Page>
   );
 }
