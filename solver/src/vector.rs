@@ -429,10 +429,9 @@ impl<'a> Field<'a> {
             r.0.iter_mut().for_each(|v| *v = if *v < floor { 0.0 } else { *v });
             r
         });
-        let (m, n) = (blend(&self.cards.meet, &x), blend(&self.cards.meet, &y));
         for t in 0..TYPES {
-            let row = blend(&self.cards.three[t * TYPES..(t + 1) * TYPES], &x);
-            out.0[t] = dot(&row, &y) / (m.0[t] * n.0[t]).max(1e-30);
+            let sum = |table: &[Row]| dot(&blend(&table[t * TYPES..(t + 1) * TYPES], &x), &y);
+            out.0[t] = sum(&self.cards.three) / sum(&self.cards.pair).max(1e-30);
         }
         out
     }

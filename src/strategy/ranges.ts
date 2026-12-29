@@ -68,7 +68,6 @@ export function parseRange(text: string): number[] {
   const range = emptyRange();
   const normal = text
     .replace(/[♠♥♦♣]/g, '')
-    .replace(/10/g, 'T')
     .replace(/\s+/g, ' ')
     .replace(/ ?- ?/g, '-');
   for (const token of normal.split(/[\s,;]+/).filter(Boolean)) {
@@ -80,7 +79,9 @@ export function parseRange(text: string): number[] {
       range.fill(weight);
       continue;
     }
+    // Après le poids mis à part : « 0.105 » contient aussi un 10.
     const spec = body
+      .replace(/10/g, 'T')
       .replace(/[akqjt]/g, (c) => c.toUpperCase())
       .replace(/[SO]/g, (c) => c.toLowerCase());
     for (const cell of expandToken(spec, token)) range[cell] = weight;

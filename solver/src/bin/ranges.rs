@@ -13,11 +13,21 @@ const HELP: &str = "\
       --fils 4
       --effort 1             multiplie le nombre de flops
       --graine 1
-  Un calcul interrompu reprend à la première situation sans fichier.";
+  Un calcul interrompu reprend à la première situation sans fichier. Deux lancements se partagent la liste.";
 const OUT: &str = "target/bibliotheque";
 
 fn text(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
+}
+
+/// Prend une situation, sauf si un autre calcul encore vivant l'a prise.
+fn take(e: &Entry) -> bool {
+    let path = format!("{OUT}/{}.encours", e.id());
+    let owner = std::fs::read_to_string(&path).unwrap_or_default();
+    if !owner.is_empty() && std::path::Path::new(&format!("/proc/{owner}")).exists() {
+        return false;
+    }
+    std::fs::write(path, std::process::id().to_string()).is_ok()
 }
 
 /// Flops de la mesure finale. À court tapis, peu de coups voient un flop.
@@ -66,6 +76,10 @@ fn main() {
             let seed = text(&args, "--graine").map_or(1, |x| x.parse().expect("--graine"));
             let cards = Showdowns::load("target/resolutions/equites.bin", threads);
             for e in list.iter().filter(|e| only.is_some() || !done(e)) {
+                // Relu ici : l'autre calcul a pu la finir entre-temps.
+                if (only.is_none() && done(e)) || !take(e) {
+                    continue;
+                }
                 let ring = Ring::new(e.config());
                 let mut f = Field::new(&ring, &cards);
                 let s = solve(&mut f, &plan(e, effort, seed), threads);
@@ -76,6 +90,7 @@ fn main() {
                 }
                 // En dernier : sa présence dit que la table est finie.
                 std::fs::write(head(e), &text).unwrap();
+                let _ = std::fs::remove_file(format!("{OUT}/{}.encours", e.id()));
                 println!("{text}");
             }
         }

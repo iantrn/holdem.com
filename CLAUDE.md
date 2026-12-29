@@ -20,6 +20,8 @@ Application web locale et mono-joueur pour apprendre le Texas Hold'em No-Limit. 
 - `npm run solver:build` : recompile `src/workers/solver.wasm` après toute modification de `solver/src` (Rust)
 - `npm run solver:compare` : mêmes résultats en natif et en WebAssembly
 - `cargo run --release --manifest-path solver/Cargo.toml --bin tables` : commandes qui calculent les tables préflop et flop, reprenables ; puis `npm run tables:pack` les écrit dans `public/tables/`
+- `cargo run --release --manifest-path solver/Cargo.toml --bin ranges -- calculer` : calcule la bibliothèque de ranges, reprenable, une dizaine d'heures ; puis `npm run ranges:pack` l'écrit dans `public/tables/ranges/`
+- `npx tsx scripts/couverture-flops.ts 30`, puis `--bin tables -- flop --liste target/flops.txt` depuis `solver/` : choisit et résout les flops qui couvrent le plus de coups de la bibliothèque
 - `npm run bench:table` : délais du solveur de table dans un navigateur (`-- --navigateur firefox`, `-- --bride`)
 - `cargo run --release --manifest-path solver/Cargo.toml --bin puzzles` : commandes qui calculent et contrôlent les tables des puzzles ; `npx tsx scripts/puzzles-solveur.ts` avant `assembler` ; puis `npm run puzzles:pack`
 - `npm run puzzles:compare` : mêmes puzzles en natif et en WebAssembly ; `npm run bench:puzzles` : délais dans un navigateur ; `npx tsx scripts/parcours-puzzles.ts` : tout le mode sur un site construit à neuf, quatre formats
@@ -28,7 +30,7 @@ Application web locale et mono-joueur pour apprendre le Texas Hold'em No-Limit. 
 
 ## Architecture en bref
 
-`src/domain` (règles, pur) ← `src/strategy` (ranges, équité, bots, revue, pur) ← `src/training` (cote, répétition espacée, générateurs, pur) ← `src/content` (leçons, exercices) ← `src/storage`, `src/workers`, `src/ui`. ESLint interdit les imports à contresens, `Math.random` et `Date.now` dans les couches pures. Solveur : `solver/` (Rust), ADR 0008 et 0011 ; solveur de table, 2 à 9 joueurs : `docs/solver/DECISIONS.md`. Puzzles : `docs/puzzles/DECISIONS.md`. Détails : `docs/architecture/ARCHITECTURE.md`. État et prochaine action : `docs/plan/STATUS.md`.
+`src/domain` (règles, pur) ← `src/strategy` (ranges, équité, bots, revue, pur) ← `src/training` (cote, répétition espacée, générateurs, pur) ← `src/content` (leçons, exercices) ← `src/storage`, `src/workers`, `src/ui`. ESLint interdit les imports à contresens, `Math.random` et `Date.now` dans les couches pures. Solveur : `solver/` (Rust), ADR 0008 et 0011 ; solveur de table, 2 à 9 joueurs : `docs/solver/DECISIONS.md`. Bibliothèque de ranges : ADR 0013, `docs/nuit/RANGES.md`. Puzzles : `docs/puzzles/DECISIONS.md`. Détails : `docs/architecture/ARCHITECTURE.md`. État et prochaine action : `docs/plan/STATUS.md`.
 
 - Montants : entiers en centièmes de grosse blinde (100 = 1 bb).
 - Textes d'interface : `t('Texte français {n}', { n })`, le texte français est la clé de traduction.

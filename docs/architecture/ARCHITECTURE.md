@@ -79,7 +79,8 @@ Appareil cible : téléphone milieu de gamme, émulé par un ralentissement proc
 | Décision d'un bot | 50 ms |
 | Module du solveur (gzip) | 80 Ko |
 | Module des puzzles (gzip) | 110 Ko |
-| Tables du solveur et des puzzles, ensemble | 100 Mo |
+| Site publié, tables comprises (limite de GitHub Pages) | 1 Go |
+| Un fichier (limite de GitHub) | 100 Mo |
 | Première visite, sans les tables | 10 Mo |
 | Solveur de table, réponse complète, 99e centile | 1 s |
 | Puzzle suivant affiché, depuis la réserve, 99e centile | 100 ms |

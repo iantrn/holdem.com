@@ -40,7 +40,11 @@ const COLORS = {
   mise3: ['var(--mise-3)', 'var(--sur-mise-3)'],
 };
 
-const HALO = '0 0 2px x, 0 0 2px x, 0 0 3px x';
+/** Contour net, puis fondu : sur une case partagée, le nom traverse deux fonds. */
+const HALO = [-1, 0, 1]
+  .flatMap((a) => [-1, 0, 1].map((b) => `${a}px ${b}px 0 x`))
+  .concat('0 0 3px x')
+  .join(', ');
 
 function cellStyle(layers: RangeLayer[], cell: number) {
   const stops: string[] = [];

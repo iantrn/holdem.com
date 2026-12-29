@@ -12,6 +12,8 @@ const ROUTES = [
   '/etudier',
   '/etudier/chartes',
   '/etudier/chartes/bb-face-co/memoire',
+  '/etudier/ranges',
+  '/etudier/ranges?format=mtt&joueurs=9&tapis=20&vue=ranges',
   '/etudier/ranges/nouvelle',
   '/etudier/equite',
   '/etudier/resoudre',

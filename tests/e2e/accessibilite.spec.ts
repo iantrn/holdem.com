@@ -21,6 +21,8 @@ const ROUTES = [
   '/etudier/chartes',
   '/etudier/chartes/bb-face-co/memoire',
   '/etudier/ranges',
+  '/etudier/ranges?format=spin&joueurs=3&tapis=25&ligne=f&vue=ev',
+  '/etudier/ranges/mes-ranges',
   '/etudier/equite',
   '/etudier/resoudre',
   '/etudier/preflop',

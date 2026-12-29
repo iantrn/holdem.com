@@ -61,28 +61,33 @@ impl Entry {
             }
             _ => None,
         };
-        Config { id: self.id(), setup: s, prizes, limps: false, jams: false }
+        // Au-delà de six joueurs, limper avant les blindes triplerait l'arbre pour une action presque jamais jouée.
+        Config { id: self.id(), setup: s, prizes, limps: players <= 6, jams: false }
     }
 }
 
-/// Toutes les situations, les plus demandées d'abord. En cash et en tournoi, une table de moins de neuf joueurs
-/// se lit dans celle de neuf, premières places couchées : sans prix ni prime, c'est le même coup.
+/// Toutes les situations. Chaque format reçoit d'abord sa profondeur la plus demandée, puis la suivante. En cash
+/// et en tournoi, une table de moins de neuf joueurs se lit dans celle de neuf, premières places couchées :
+/// sans prix ni prime, c'est le même coup.
 pub fn entries() -> Vec<Entry> {
+    const PRIZED: [i64; 7] = [20, 30, 15, 10, 40, 25, 60];
+    const SMALL: [i64; 6] = [15, 10, 20, 25, 8, 12];
+    let groups: [(&'static str, &[usize], &[i64]); 6] = [
+        ("cash", &[9, 2], &[100, 200, 50, 150, 40, 75, 60, 30, 20]),
+        ("mtt", &[9, 2], &[20, 30, 15, 50, 100, 10, 40, 25, 12, 8, 60, 35, 80]),
+        ("spin", &[3, 2], &[25, 20, 15, 10, 12, 18, 8, 6]),
+        ("sng", &[9, 6, 3, 5, 4, 8, 7], &SMALL),
+        ("pko", &[9, 6, 3, 2], &PRIZED),
+        ("ko", &[9, 6, 3, 2], &PRIZED),
+    ];
+    let deepest = groups.iter().map(|g| g.2.len()).max().unwrap_or(0);
     let mut out = vec![];
-    let mut add = |format, players: &[usize], stacks: &[i64]| {
-        for p in players {
-            for bb in stacks {
-                out.push(Entry { format, players: *p, bb: *bb });
-            }
+    for k in 0..deepest {
+        for (format, seats, stacks) in &groups {
+            let Some(bb) = stacks.get(k) else { continue };
+            out.extend(seats.iter().map(|players| Entry { format, players: *players, bb: *bb }));
         }
-    };
-    add("cash", &[9, 2], &[100, 200, 50, 150, 40, 75, 60, 30, 20]);
-    add("mtt", &[9, 2], &[20, 30, 15, 50, 100, 10, 40, 25, 12, 8, 60, 35, 80]);
-    add("spin", &[3, 2], &[25, 20, 15, 10, 12, 18, 8, 6]);
-    add("sng", &[9, 6, 5, 4, 3], &[15, 10, 20, 25, 8, 12]);
-    add("pko", &[9, 6, 3, 2], &[20, 30, 15, 10, 40, 25, 60]);
-    add("ko", &[9, 6, 3, 2], &[20, 30, 15, 10, 40, 25, 60]);
-    add("sng", &[8, 7], &[15, 10, 20, 25, 8, 12]);
+    }
     out
 }
 
@@ -257,10 +262,14 @@ pub fn checks(f: &Field, s: &Solved) -> Checks {
             sum += (s.odds[id] * s.drift[id]) as f64;
             weight += s.odds[id] as f64;
         }
-        if s.odds[id] >= 1e-6 && f.ring.moves[id][0] == Act::Fold {
+    }
+    f.visit(1e-5, &mut |id, _, reach| {
+        let Node::Act { player, .. } = &f.ring.tree.nodes[id] else { return };
+        // Là où les as n'arrivent pas, leur réponse ne veut rien dire.
+        if f.ring.moves[id][0] == Act::Fold && reach[*player].0[0] > 0.01 {
             aces = aces.max(f.play[f.at[id]].0[0]);
         }
-    }
+    });
     let mut opens = vec![];
     let mut line = vec![];
     while let Some(id) = f.follow(&line) {

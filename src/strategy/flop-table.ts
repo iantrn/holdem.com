@@ -10,8 +10,8 @@ export interface FlopSpot {
   pot: number;
   /** Tapis effectif au flop. */
   stack: number;
-  /** Dernier relanceur avant le flop : 0 hors de position, 1 en position. */
-  leader: Seat;
+  /** Dernier relanceur avant le flop : 0 hors de position, 1 en position. `null` : pot sans relance. */
+  leader: Seat | null;
   /** Ranges des deux joueurs, en pour cent par type de main. */
   ranges: [number[], number[]];
   sample: [number, number];

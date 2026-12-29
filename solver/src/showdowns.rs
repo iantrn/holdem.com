@@ -32,6 +32,8 @@ pub struct Showdowns {
     pub tie: Vec<Row>,
     /// `three[t][j].0[k]` : probabilité que deux adversaires tiennent `j` et `k`, multipliée par ma part.
     pub three: Vec<Row>,
+    /// La même probabilité, seule : les deux adversaires se prennent aussi des cartes l'un à l'autre.
+    pub pair: Vec<Row>,
 }
 
 /// Nombre de tableaux tirés pour les équités à deux, puis de donnes pour celles à trois.
@@ -83,22 +85,38 @@ impl Showdowns {
                 tie[u].0[t] = p * split[t * TYPES + u];
             }
         }
-        let mut out = vec![Row([0.0; WIDE]); TYPES * TYPES];
-        for t in 0..TYPES {
-            for j in 0..TYPES {
-                for k in 0..TYPES {
-                    out[t * TYPES + j].0[k] =
-                        meet[j].0[t] * meet[k].0[t] * three[(t * TYPES + j) * TYPES + k];
-                }
-            }
+        let pair = pairs(&hands);
+        let mut won = pair.clone();
+        for (row, share) in won.iter_mut().zip(three.chunks_exact(TYPES)) {
+            row.0.iter_mut().zip(share).for_each(|(p, s)| *p *= s);
         }
-        Showdowns { combos, meet, win, tie, three: out }
+        Showdowns { combos, meet, win, tie, three: won, pair }
     }
 }
 
 pub fn by_type() -> Vec<Vec<[Card; 2]>> {
     let mut out = vec![vec![]; TYPES];
     crate::multiway::combos().for_each(|h| out[hand_type(h[0], h[1])].push(h));
+    out
+}
+
+/// Probabilité que deux adversaires tiennent `j` et `k` quand je tiens `t`, comptée sur toutes les mains.
+fn pairs(hands: &[Vec<[Card; 2]>]) -> Vec<Row> {
+    let bits: Vec<Vec<u64>> =
+        hands.iter().map(|l| l.iter().map(|h| 1 << h[0] | 1 << h[1]).collect()).collect();
+    let mut out = vec![Row([0.0; WIDE]); TYPES * TYPES];
+    for t in 0..TYPES {
+        let mine = bits[t][0];
+        for j in 0..TYPES {
+            let row = &mut out[t * TYPES + j].0;
+            for x in bits[j].iter().filter(|x| *x & mine == 0) {
+                for (k, list) in bits.iter().enumerate() {
+                    row[k] += list.iter().filter(|y| *y & (mine | x) == 0).count() as f32;
+                }
+            }
+            row.iter_mut().for_each(|p| *p /= 1225.0 * 1128.0);
+        }
+    }
     out
 }
 
@@ -257,5 +275,9 @@ mod tests {
         // AA contre KK : 82 %.
         near(s.win[14].0[0] / s.meet[14].0[0], 0.82);
         assert_eq!(s.combos.0[..TYPES].iter().sum::<f32>(), 1326.0);
+        // Contre moi, toutes les paires de mains adverses font 1, et mes as n'en laissent qu'une à deux joueurs.
+        let all: f32 = s.pair[..TYPES].iter().flat_map(|r| r.0).sum();
+        assert!((all - 1.0).abs() < 1e-3, "{all}");
+        assert_eq!(s.pair[0].0[0], 0.0);
     }
 }

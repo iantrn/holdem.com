@@ -99,3 +99,9 @@ describe('syntaxe des ranges', () => {
     expect(() => parseHolding('')).toThrow(/vide/);
   });
 });
+
+it('un poids qui contient « 10 » se relit, et « 10 » reste un dix', () => {
+  expect(formatRange(parseRange('J4o:0.105, AKs:0.31'))).toBe('AKs:0.31, J4o:0.105');
+  expect(formatRange(parseRange('A10s, 1010, 100%:0.1'))).toContain(':0.1');
+  expect(parseRange('A10s')).toEqual(parseRange('ATs'));
+});

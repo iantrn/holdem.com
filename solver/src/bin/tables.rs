@@ -25,6 +25,7 @@ const HELP: &str = "\
       --effort 1             multiplie le nombre de donnes
   tables flop                résout les flops qui manquent, avec les ranges des tables préflop
       --id bouton-100         une seule situation
+      --liste fichier        situations choisies par scripts/couverture-flops.ts
       --essai                mesure quelques flops sans rien écrire
       --perte 3              coût réel des décisions des tables, sur quelques flops
       --paquets 65           ne calcule que les premiers paquets de 27 flops
@@ -344,7 +345,7 @@ const ROUNDS: usize = 60;
 const RARE: f32 = 0.01;
 const ABSENT: u8 = 255;
 
-fn flop_betting(pot: f32, stack: f32, leader: usize, rake: Rake) -> Betting {
+fn flop_betting(pot: f32, stack: f32, leader: Option<usize>, rake: Rake) -> Betting {
     let size = |bets: &[f32]| Sizes { bets: bets.to_vec(), raises: vec![0.6], all_in: false };
     let street = || [size(&[0.33, 0.75]), size(&[0.75]), size(&[0.75])];
     Betting {
@@ -355,7 +356,7 @@ fn flop_betting(pot: f32, stack: f32, leader: usize, rake: Rake) -> Betting {
         max_raises: 3,
         all_in_from: 0.67,
         donk: false,
-        leader: Some(leader),
+        leader,
         rake,
     }
 }
@@ -374,36 +375,87 @@ fn decisions(s: &mut Solver) -> Vec<(Vec<usize>, usize, Vec<Move>)> {
     out
 }
 
+/// Un flop à deux à résoudre d'avance.
+struct Target {
+    id: String,
+    table: String,
+    pot: i64,
+    stack: i64,
+    /// Dernier relanceur avant le flop. Vide : personne n'a relancé.
+    leader: Option<usize>,
+    rake: Rake,
+    /// Range de chacun, hors de position d'abord.
+    ranges: [[f32; TYPES]; 2],
+}
+
+/// Situations écrites par `scripts/couverture-flops.ts`, une par ligne : nom, table, pot, tapis, dernier
+/// relanceur, part et plafond du prélèvement, puis 169 poids par joueur.
+fn listed(file: &str) -> Vec<Target> {
+    let text = std::fs::read_to_string(file).expect("--liste");
+    text.lines()
+        .map(|l| {
+            let [id, table, pot, stack, leader, rate, cap, a, b]: [&str; 9] =
+                l.split(';').collect::<Vec<_>>().try_into().expect("neuf champs");
+            let row = |x: &str| {
+                let list: Vec<f32> = x.split(' ').map(|w| w.parse().unwrap()).collect();
+                list.try_into().expect("169 poids")
+            };
+            Target {
+                id: id.into(),
+                table: table.into(),
+                pot: pot.parse().unwrap(),
+                stack: stack.parse().unwrap(),
+                leader: leader.parse().ok(),
+                rake: Rake { rate: rate.parse().unwrap(), cap: cap.parse().unwrap() },
+                ranges: [row(a), row(b)],
+            }
+        })
+        .collect()
+}
+
+/// Les cinq situations de départ, avec les ranges des anciennes tables préflop.
+fn built_in() -> Vec<Target> {
+    let configs = configs();
+    lines()
+        .iter()
+        .map(|line| {
+            let (config, _) = configs.iter().find(|c| c.0.id == line.table).unwrap();
+            let hand = replay(config.setup, &line.acts).expect("ligne valable");
+            assert!(hand.phase == Phase::Deal, "la ligne doit mener au flop");
+            let file =
+                std::fs::read(format!("{OUT}/preflop-{}.tab", line.table)).expect("table préflop");
+            let weights = ranges(&file, &line.acts, config.setup.players);
+            let button = config.setup.button;
+            let order: Vec<usize> = (1..=config.setup.players)
+                .map(|k| (button + k) % config.setup.players)
+                .filter(|i| !hand.folded[*i])
+                .collect();
+            let seats = [order[0], order[1]];
+            let r = config.setup.rake;
+            Target {
+                id: line.id.into(),
+                table: line.table.into(),
+                pot: hand.pot(),
+                stack: hand.stacks[seats[0]].min(hand.stacks[seats[1]]),
+                leader: seats.iter().position(|s| Some(*s) == hand.leader),
+                rake: Rake { rate: r.rate as f32, cap: r.cap as f32 },
+                ranges: seats.map(|s| weights[s]),
+            }
+        })
+        .collect()
+}
+
 fn flops(args: &[String]) {
     let only = text(args, "--id");
     let packs = text(args, "--paquets").map_or(usize::MAX, |x| x.parse().expect("--paquets"));
     let threads = text(args, "--fils").map_or(4, |x| x.parse().expect("--fils"));
     let all = all_flops();
-    let configs = configs();
-    for line in lines().iter().filter(|l| only.as_ref().is_none_or(|x| l.id == x)) {
-        let (config, _) = configs.iter().find(|c| c.0.id == line.table).unwrap();
-        let hand = replay(config.setup, &line.acts).expect("ligne valable");
-        assert!(hand.phase == Phase::Deal, "la ligne doit mener au flop");
-        let file =
-            std::fs::read(format!("{OUT}/preflop-{}.tab", line.table)).expect("table préflop");
-        let weights = ranges(&file, &line.acts, config.setup.players);
-        let button = config.setup.button;
-        let order: Vec<usize> = (1..=config.setup.players)
-            .map(|k| (button + k) % config.setup.players)
-            .filter(|i| !hand.folded[*i])
-            .collect();
-        let seats = [order[0], order[1]];
-        let leader = seats.iter().position(|s| Some(*s) == hand.leader).unwrap();
-        let pot = hand.pot();
-        let stack = hand.stacks[seats[0]].min(hand.stacks[seats[1]]);
-        let r = config.setup.rake;
-        let betting = flop_betting(
-            pot as f32,
-            stack as f32,
-            leader,
-            Rake { rate: r.rate as f32, cap: r.cap as f32 },
-        );
-        let full: [Vec<f32>; 2] = seats.map(|s| {
+    let targets = text(args, "--liste").map_or_else(built_in, |x| listed(&x));
+    for line in targets.iter().filter(|l| only.as_ref().is_none_or(|x| l.id == *x)) {
+        let Target { pot, stack, leader, rake, ranges: weights, .. } = line;
+        let first = leader.map_or("null".into(), |x| x.to_string());
+        let betting = flop_betting(*pot as f32, *stack as f32, *leader, *rake);
+        let full: [Vec<f32>; 2] = [0, 1].map(|s| {
             let top = weights[s].iter().fold(0f32, |a, b| a.max(*b));
             combos()
                 .map(|h| weights[s][hand_type(h[0], h[1])] / top)
@@ -431,10 +483,10 @@ fn flops(args: &[String]) {
                 scope.spawn(|| {
                     while let Some((k, list)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
                         let head = format!(
-                            "\"id\":\"{}\",\"table\":\"{}\",\"pot\":{pot},\"stack\":{stack},\"leader\":{leader},\"iterations\":{ROUNDS},\"sample\":{KEEP:?},\"ranges\":{}",
+                            "\"id\":\"{}\",\"table\":\"{}\",\"pot\":{pot},\"stack\":{stack},\"leader\":{first},\"iterations\":{ROUNDS},\"sample\":{KEEP:?},\"ranges\":{}",
                             line.id,
                             line.table,
-                            range_text(&seats.map(|s| weights[s]))
+                            range_text(weights)
                         );
                         let (out, gap) = pack(list, &full, &betting, &head);
                         let path = format!("{OUT}/flop-{}-{k}.tab", line.id);

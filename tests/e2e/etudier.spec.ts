@@ -31,7 +31,9 @@ test('créer une range au clavier et à la souris, l’enregistrer, la comparer'
   await expect(page.getByLabel('Notation')).toHaveValue('AA, AKs');
   await page.getByLabel('Comparer avec').selectOption({ label: 'Ouvrir depuis UTG' });
   await expect(page.getByText(/Recouvrement/)).toBeVisible();
+  // La liste a son onglet, à côté de la bibliothèque calculée.
   await page.goto('/#/etudier/ranges');
+  await page.getByRole('link', { name: 'Mes ranges' }).click();
   await expect(page.getByRole('link', { name: 'Premium' })).toBeVisible();
 });
 

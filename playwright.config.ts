@@ -50,7 +50,7 @@ export default defineConfig({
     {
       name: 'mobile',
       use: { ...devices['Pixel 7'] },
-      testMatch: /(mobile|puzzles|faiblesses|duel)\.spec\.ts/,
+      testMatch: /(mobile|ranges|puzzles|faiblesses|duel)\.spec\.ts/,
     },
     ...touch,
     ...others,
