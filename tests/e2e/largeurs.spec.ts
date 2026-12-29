@@ -144,3 +144,22 @@ test('en grand texte, la donne face cachée tient sur un petit téléphone', asy
       expect(over, `${path}, ${width} px`).toBeLessThanOrEqual(0);
     }
 });
+
+test('en grand texte sur un téléphone, les plaques d’une table ne se couvrent pas', async ({
+  page,
+}) => {
+  await bigText(page);
+  for (const width of [360, 390, 520])
+    for (const path of [
+      'analyser/saisir',
+      'puzzles/revoir/ouverture/3',
+      'etudier/table?joueurs=9',
+    ]) {
+      await page.goto('/#/etudier');
+      await visit(page, width, path);
+      await expect(page.locator('.table .place').first()).toBeVisible();
+      expect(await covered(page, '.place-plaque', '.place-plaque'), `${path}, ${width} px`).toEqual(
+        [],
+      );
+    }
+});

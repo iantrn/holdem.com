@@ -616,6 +616,12 @@
     line-height: 1;
   }
 }
+/* L'écran d'un téléphone ne grandit pas avec le texte : autour de la table, les places gardent leur mesure. */
+@media (max-width: 32rem) {
+  [data-text='grand'] .table .place {
+    zoom: calc(1 / 1.1875);
+  }
+}
 /* Téléphone : chaque rue tient en quelques lignes, à la suite. */
 @media (max-width: 60rem) {
   /* La décision suit la table ; le déroulé, sans rien d'actionnable, vient après. */
