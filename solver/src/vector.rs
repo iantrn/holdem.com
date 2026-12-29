@@ -30,7 +30,9 @@ pub struct End {
     pub extra: Vec<Row>,
     /// Passage du dernier calcul de `extra`, par place vivante. 0 : jamais.
     fresh: Vec<u32>,
-    /// Corrections mesurées sur de vrais flops : elles ne se recalculent plus.
+    /// Corrections tirées de vrais flops : elles ne se recalculent plus.
+    pub known: bool,
+    /// Ces flops sont ceux de cette ligne, et non de lignes semblables.
     pub solved: bool,
 }
 
@@ -117,6 +119,7 @@ impl<'a> Field<'a> {
                 tie: if k == 2 { ring.value(f, 3) } else { [0.0; MAX] },
                 extra: vec![Row([0.0; WIDE]); extra],
                 fresh: vec![0; extra],
+                known: false,
                 solved: false,
             }
         });
@@ -331,7 +334,7 @@ impl<'a> Field<'a> {
         let Some(mine) = f.alive.iter().position(|i| *i as usize == me) else {
             unreachable!("une place couchée ne va pas plus loin")
         };
-        if !self.ends[e].extra.is_empty() && !self.ends[e].solved {
+        if !self.ends[e].extra.is_empty() && !self.ends[e].known {
             // Une valeur de flop change lentement : elle se recalcule à tour de rôle. Une ligne rare qui
             // manque son tour n'attend pas le suivant : sans valeur, des as y perdraient tout.
             let period = if mode == Mode::Learn { (1 + self.rounds / 4).min(12) } else { 1 };

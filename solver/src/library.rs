@@ -94,9 +94,10 @@ pub fn entries() -> Vec<Entry> {
 
 /// Ce que coûte un calcul.
 pub struct Plan {
-    /// Itérations avant la première mesure, puis après chacune.
+    /// Itérations avant la première mesure, après chacune, puis avec toutes les mesures réunies.
     pub warm: usize,
     pub rounds: usize,
+    pub last: usize,
     /// Passes : à chacune, les ranges du moment donnent la valeur des flops, qui corrige les ranges.
     pub passes: usize,
     /// Flops de toutes les passes, puis de la mesure finale.
@@ -105,8 +106,10 @@ pub struct Plan {
     pub seed: u64,
 }
 
-/// Une ligne plus rare n'est pas mesurée sur de vrais flops.
+/// Une ligne qui compte moins, pot mis à part, n'est pas mesurée sur de vrais flops ; elle emprunte la valeur de ses
+/// semblables jusqu'au second seuil.
 const MEASURED: f32 = 2e-5;
+const LENT: f32 = 1e-6;
 /// Une décision plus rare n'est pas écrite.
 const WRITTEN: f32 = 1e-7;
 /// Pas de fréquence d'un fichier.
@@ -116,7 +119,7 @@ fn past(pass: usize) -> f64 {
     pass as f64 / (pass + 2) as f64
 }
 /// Flops d'une ligne mesurée pour la première fois.
-const FIRST: usize = 6;
+const FIRST: usize = 3;
 
 /// Écart entre deux calculs indépendants, par nœud : la plus grande différence de fréquence d'une action,
 /// toutes mains d'arrivée confondues, en part de 1.
@@ -139,7 +142,7 @@ pub struct Solved {
 /// Un calcul complet, avec ses propres flops. La valeur des flops dépend des ranges, et les ranges de cette
 /// valeur : passer de l'une à l'autre d'un coup oscille. Ici le regret s'accumule d'une passe à l'autre, donc
 /// chaque passe déplace un peu moins les ranges.
-fn learn(f: &mut Field, plan: &Plan, threads: usize, seed: u64) -> usize {
+fn learn(f: &mut Field, plan: &Plan, threads: usize, seed: u64) -> (Known, usize) {
     let mut rng = Rng::new(seed);
     let mut known = Known::default();
     let mut used = 0;
@@ -148,10 +151,9 @@ fn learn(f: &mut Field, plan: &Plan, threads: usize, seed: u64) -> usize {
         f.settle();
         f.gaps();
         let total = plan.flops[0] / plan.passes / 2;
-        let (list, counts) = known.shares(spots(f, MEASURED, 0.05), total, FIRST, &mut rng);
-        used += counts.iter().sum::<usize>();
         let seed = seed ^ ((k as u64 + 1) << 40);
-        measure(f, &mut known, &list, &counts, past(k), plan.method, threads, seed);
+        let how = Survey { total, first: FIRST, margin: 0.05, past: past(k), threads, seed };
+        used += how.run(f, &mut known, plan.method, &mut rng);
         // Les premières ranges viennent d'une valeur générale des flops : elles s'effacent vite.
         if k == 0 || k == plan.passes / 4 {
             f.restart();
@@ -161,39 +163,75 @@ fn learn(f: &mut Field, plan: &Plan, threads: usize, seed: u64) -> usize {
         (0..plan.rounds).for_each(|_| f.iterate());
     }
     f.settle();
-    used
+    (known, used)
 }
 
+/// Une tournée de mesures : nombre de flops, le moins qu'en reçoit une ligne neuve, marge de `spots`, part gardée
+/// des mesures d'avant.
+struct Survey {
+    total: usize,
+    first: usize,
+    margin: f32,
+    past: f64,
+    threads: usize,
+    seed: u64,
+}
+impl Survey {
+    /// Mesure les lignes qui comptent, met la table à jour, rend le nombre de flops.
+    fn run(&self, f: &mut Field, known: &mut Known, method: Method, rng: &mut Rng) -> usize {
+        let all = spots(f, LENT, self.margin);
+        let main: Vec<Spot> =
+            all.iter().filter(|s| s.stake >= MEASURED * s.pot as f32).cloned().collect();
+        let (list, counts) = known.shares(&main, self.total, self.first, rng);
+        measure(f, known, &list, &counts, self.past, method, self.threads, self.seed);
+        known.apply(f, &all);
+        counts.iter().sum()
+    }
+}
+
+/// Deux calculs indépendants donnent la stabilité. Leurs mesures réunies donnent la table publiée, calculée
+/// jusqu'au bout sans plus rien changer : la moyenne de vingt passes traîne derrière les dernières valeurs.
 pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
     let started = Instant::now();
     let mut twin = Field::new(f.ring, f.cards);
     let half = threads.div_ceil(2);
-    let used = thread::scope(|s| {
+    let ((mine, used), (other, more)) = thread::scope(|s| {
         let other = s.spawn(|| learn(&mut twin, plan, half, plan.seed ^ (2 << 56)));
-        learn(f, plan, half, plan.seed ^ (1 << 56)) + other.join().unwrap()
+        (learn(f, plan, half, plan.seed ^ (1 << 56)), other.join().unwrap())
     });
     let (x, y) = (f.play.clone(), twin.play.clone());
     f.blend(&twin);
+    f.gaps();
+    mine.join(other).apply(f, &spots(f, LENT, 0.2));
+    f.restart();
+    (0..plan.last).for_each(|_| f.iterate());
+    f.settle();
     // Mesure neuve, avec les ranges publiées : l'EV et l'écart ne doivent rien aux flops qui ont servi à
     // apprendre.
     f.gaps();
     let mut known = Known::default();
-    let list = spots(f, MEASURED, 0.2);
-    let mut rng = Rng::new(plan.seed);
-    let (list, counts) = known.shares(list, plan.flops[1], 2 * FIRST, &mut rng);
-    measure(f, &mut known, &list, &counts, 0.0, plan.method, threads, plan.seed ^ (3 << 56));
+    let last = Survey {
+        total: plan.flops[1],
+        first: 2 * FIRST,
+        margin: 0.2,
+        past: 0.0,
+        threads,
+        seed: plan.seed ^ (3 << 56),
+    };
+    let count = last.run(f, &mut known, plan.method, &mut Rng::new(plan.seed));
     let gaps = f.gaps();
     let (odds, drift) = compare(f, &x, &y);
-    let one = |s: &Spot| noise(&known.lines[&s.end], 0) + noise(&known.lines[&s.end], 1);
-    let errors: f64 = list.iter().map(|s| s.odds as f64 * one(s)).sum();
+    let list = spots(f, MEASURED, 0.2);
+    let one = |s: &Spot| known.lines.get(&s.end).map(|m| noise(m, 0) + noise(m, 1));
+    let errors: f64 = list.iter().filter_map(|s| Some(s.odds as f64 * one(s)?)).sum();
     let weight: f64 = list.iter().map(|s| 2.0 * s.odds as f64).sum();
     Solved {
         gaps,
         drift,
         guessed: guessed(f),
         odds,
-        lines: list.len(),
-        flops: used + counts.iter().sum::<usize>(),
+        lines: known.lines.len(),
+        flops: used + more + count,
         noise: errors / weight.max(1e-30),
         seconds: started.elapsed().as_secs_f64(),
     }
@@ -413,7 +451,7 @@ mod tests {
         let method = Method { quick, fine: Effort { keep: [3, 2], rounds: 4 }, every: 8 };
         let s = solve(
             &mut f,
-            &Plan { warm: 60, rounds: 15, passes: 6, flops: [200, 100], method, seed: 1 },
+            &Plan { warm: 60, rounds: 15, last: 100, passes: 6, flops: [200, 100], method, seed: 1 },
             2,
         );
         // Ce qu'une place gagne, les autres le perdent, à un centième de blinde chacune : les cartes des

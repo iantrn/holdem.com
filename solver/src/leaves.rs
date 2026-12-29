@@ -26,6 +26,10 @@ pub struct Spot {
     /// Probabilité d'arriver là, et pot en centièmes de grosse blinde.
     pub odds: f32,
     pub pot: i64,
+    /// Ce que pèse une erreur sur cette ligne : son pot, multiplié par la probabilité d'y arriver quand un des
+    /// deux joueurs y mène toutes les mains qui n'y perdent presque rien. Une ligne que personne ne joue compte
+    /// donc, si quelqu'un gagnerait peut-être à la jouer.
+    pub stake: f32,
     /// Fréquence d'arrivée de chaque main. Une main absente mais presque rentable garde une trace, pour être
     /// mesurée aussi ; une main sans intérêt vaut 0.
     pub ranges: [Row; 2],
@@ -33,6 +37,10 @@ pub struct Spot {
 
 /// Poids d'une main mesurée sans être jouée.
 const TRACE: f32 = 0.002;
+/// Poids d'une main qui pourrait venir : elle ne compte que si presque aucune ne vient.
+const DOUBT: f32 = 0.01;
+/// Perte ordinaire, en grosses blindes, d'une main qui pourrait venir quand même.
+const SMALL: f32 = 0.2;
 
 /// Turns et rivières gardés, itérations.
 #[derive(Clone, Copy, Debug)]
@@ -41,31 +49,44 @@ pub struct Effort {
     pub rounds: usize,
 }
 
-/// Lignes à deux au flop, par ordre d'importance : probabilité fois pot. À appeler après `Field::gaps`, qui
-/// donne les EV : une main dont l'action coûte plus de `margin` du pot n'est pas mesurée.
+/// Lignes à deux au flop, par ordre d'importance. À appeler après `Field::gaps`, qui donne les EV : une main
+/// dont l'action coûte plus de `margin` du pot n'est pas mesurée. `rare` : importance, sans le pot, sous laquelle
+/// une ligne est laissée.
 pub fn spots(f: &Field, rare: f32, margin: f32) -> Vec<Spot> {
     let mut out = vec![];
-    let start = [Row::of(1.0); MAX];
-    let lost = [Row::of(0.0); MAX];
-    descend(f, 0, start, lost, 1.0, rare, margin, &mut out);
-    out.sort_by(|a, b| {
-        let size = |s: &Spot| s.odds * s.pot as f32;
-        size(b).total_cmp(&size(a))
-    });
+    let start = Trail {
+        reach: [Row::of(1.0); MAX],
+        lost: [Row::of(0.0); MAX],
+        share: [1.0; MAX],
+        likely: [1.0; MAX],
+    };
+    descend(f, 0, &start, rare, margin, &mut out);
+    out.sort_by(|a, b| b.stake.total_cmp(&a.stake));
     out
 }
 
-#[allow(clippy::too_many_arguments)]
-fn descend(
-    f: &Field,
-    id: usize,
-    reach: [Row; MAX],
-    lost: [Row; MAX],
-    odds: f32,
-    rare: f32,
-    margin: f32,
-    out: &mut Vec<Spot>,
-) {
+/// Chemin jusqu'à un nœud, par place : fréquence de chaque main, ce qu'elle y a perdu, puis part de mains qui
+/// arrivent, et part de celles qui arrivent ou qui le pourraient presque sans perte.
+#[derive(Clone)]
+struct Trail {
+    reach: Reach,
+    lost: Reach,
+    share: [f32; MAX],
+    likely: [f32; MAX],
+}
+type Reach = [Row; MAX];
+impl Trail {
+    /// Probabilité d'arriver quand une seule place, parmi `seats`, y mène aussi les mains presque rentables.
+    fn worth(&self, players: usize, seats: &[usize]) -> f32 {
+        let one = |s: &usize| {
+            self.likely[*s]
+                * (0..players).filter(|j| j != s).map(|j| self.share[j]).product::<f32>()
+        };
+        seats.iter().map(one).fold(0.0, f32::max)
+    }
+}
+
+fn descend(f: &Field, id: usize, trail: &Trail, rare: f32, margin: f32, out: &mut Vec<Spot>) {
     let ring = f.ring;
     match &ring.tree.nodes[id] {
         Node::End(e) => {
@@ -80,32 +101,39 @@ fn descend(
             let pot = end.hand.pot();
             let allowed = 0.3 + margin * pot as f32 / setup.big as f32;
             let ranges = seats.map(|s| {
-                let top = reach[s].0.iter().fold(0f32, |a, b| a.max(*b)).max(1e-30);
+                let (reach, lost) = (&trail.reach[s].0, &trail.lost[s].0);
+                let come = |t: usize| reach[t].max(DOUBT * (-lost[t] / SMALL).exp());
+                let top = (0..TYPES).map(come).fold(1e-30, f32::max);
                 let mut r = Row::of(0.0);
                 for t in 0..TYPES {
-                    let w = reach[s].0[t] / top;
-                    let near = lost[s].0[t] <= allowed;
-                    r.0[t] = if w >= TRACE || near { w.max(TRACE) } else { 0.0 };
+                    let w = come(t) / top;
+                    r.0[t] = if w >= TRACE || lost[t] <= allowed { w.max(TRACE) } else { 0.0 };
                 }
                 r
             });
-            out.push(Spot { end: *e, seats, odds, pot, ranges });
+            let odds = trail.share[..setup.players].iter().product();
+            let stake = pot as f32 * trail.worth(setup.players, &seats);
+            out.push(Spot { end: *e, seats, odds, pot, stake, ranges });
         }
         Node::Act { player, kids, .. } => {
             let rows = f.at[id]..f.at[id] + kids.len();
             let gains = &f.gains[rows.clone()];
-            let before = dot(&reach[*player], &f.cards.combos).max(1e-30);
+            let every: Vec<usize> = (0..f.players()).collect();
             for (a, kid) in kids.iter().enumerate() {
-                let mut next = reach;
-                let mut cost = lost;
+                let mut next = trail.clone();
+                let mut likely = 0.0;
                 for t in 0..TYPES {
-                    next[*player].0[t] *= f.play[rows.start + a].0[t];
+                    let come = &mut next.reach[*player].0[t];
+                    *come *= f.play[rows.start + a].0[t];
                     let best = gains.iter().map(|g| g.0[t]).fold(f32::MIN, f32::max);
-                    cost[*player].0[t] += (best - gains[a].0[t]).max(0.0);
+                    let cost = &mut next.lost[*player].0[t];
+                    *cost += (best - gains[a].0[t]).max(0.0);
+                    likely += f.cards.combos.0[t] * come.max((-*cost / SMALL).exp());
                 }
-                let odds = odds * dot(&next[*player], &f.cards.combos) / before;
-                if odds >= rare {
-                    descend(f, *kid as usize, next, cost, odds, rare, margin, out);
+                next.share[*player] = dot(&next.reach[*player], &f.cards.combos) / 1326.0;
+                next.likely[*player] = likely / 1326.0;
+                if next.worth(f.players(), &every) >= rare {
+                    descend(f, *kid as usize, &next, rare, margin, out);
                 }
             }
         }
@@ -113,9 +141,11 @@ fn descend(
 }
 
 /// Mesures d'une ligne, par place vivante et par type de main : gain au-delà de l'équité, poids, carré des
-/// écarts d'un flop à l'autre.
+/// écarts d'un flop à l'autre. La dernière case est celle de la range entière.
 #[derive(Clone)]
-pub struct Measure(Vec<[[f64; 3]; TYPES]>);
+pub struct Measure(Vec<[[f64; 3]; CELLS]>);
+/// Types de main, puis range entière.
+pub const CELLS: usize = TYPES + 1;
 
 /// Flops différents aux couleurs près, rangés par genre, et nombre de flops réels de chacun.
 fn kinds_of_flops() -> &'static [([Card; 3], f64)] {
@@ -195,7 +225,7 @@ fn solve(f: &Field, spot: &Spot, flop: &[Card; 3], shift: f32, how: Effort) -> F
             .map(|h| spot.ranges[p].0[hand_type(h[0], h[1])])
             .collect::<Vec<f32>>()
     });
-    let mut out = [[[0.0; 2]; TYPES]; 2];
+    let mut out = [[[0.0; 2]; CELLS]; 2];
     let leader = spot.seats.iter().position(|s| Some(*s) == hand.leader);
     let stack = spot.seats.iter().map(|s| hand.stacks[*s]).min().unwrap() as f32;
     let r = config.setup.rake;
@@ -231,6 +261,11 @@ fn solve(f: &Field, spot: &Spot, flop: &[Card; 3], shift: f32, how: Effort) -> F
             cell[0] += (value[i] - base[i]) as f64 / net / whole;
             cell[1] += pairs[i] as f64 / whole;
         }
+        let width = dot(&spot.ranges[p], &f.cards.combos) as f64;
+        for k in 0..2 {
+            let sum = |t: usize| spot.ranges[p].0[t] as f64 * out[p][t][k];
+            out[p][TYPES][k] = (0..TYPES).map(sum).sum::<f64>() / width;
+        }
     }
     out
 }
@@ -247,6 +282,8 @@ pub struct Method {
 
 /// Dispersion ordinaire de la valeur d'une main d'un flop à l'autre, en part du pot.
 const SPREAD: f64 = 0.2;
+/// La même pour une range entière.
+const WHOLE: f64 = 0.1;
 /// Ce qu'une correction garde de son poids à chaque passe : elle dépend peu des ranges.
 const FIX_KEPT: f64 = 0.9;
 
@@ -259,7 +296,7 @@ pub struct Fix {
 }
 
 /// Par joueur et par type : gain au-delà de l'équité multiplié par le poids, poids.
-pub type Found = [[[f64; 2]; TYPES]; 2];
+pub type Found = [[[f64; 2]; CELLS]; 2];
 
 /// Mesures d'une table.
 #[derive(Default)]
@@ -305,11 +342,11 @@ fn depth(f: &Field, spot: &Spot) -> f32 {
     (stack / spot.pot as f32).max(0.05).ln()
 }
 
-/// Mesure `list`, chaque ligne sur `counts` flops, et met à jour leur valeur. `past` : ce que gardent les mesures
-/// précédentes, faites avec des ranges moins justes.
+/// Mesure `list`, chaque ligne sur `counts` flops ; `Known::apply` met ensuite la table à jour. `past` : ce que
+/// gardent les mesures précédentes, faites avec des ranges moins justes.
 #[allow(clippy::too_many_arguments)]
 pub fn measure(
-    f: &mut Field,
+    f: &Field,
     known: &mut Known,
     list: &[Spot],
     counts: &[usize],
@@ -334,7 +371,6 @@ pub fn measure(
     // Les longs d'abord : les fils finissent ensemble.
     jobs.sort_by_key(|j| !j.3);
     let next = AtomicUsize::new(0);
-    let shared = &*f;
     let parts: Vec<Vec<(usize, Found, bool)>> = thread::scope(|s| {
         let work: Vec<_> = (0..threads)
             .map(|_| {
@@ -343,9 +379,9 @@ pub fn measure(
                     while let Some((i, flop, shift, fine)) =
                         jobs.get(next.fetch_add(1, Ordering::Relaxed))
                     {
-                        let quick = solve(shared, &list[*i], flop, *shift, how.quick);
+                        let quick = solve(f, &list[*i], flop, *shift, how.quick);
                         if *fine {
-                            let mut gap = solve(shared, &list[*i], flop, *shift, how.fine);
+                            let mut gap = solve(f, &list[*i], flop, *shift, how.fine);
                             for (g, q) in gap.iter_mut().flatten().zip(quick.iter().flatten()) {
                                 g[0] -= q[0];
                             }
@@ -369,7 +405,7 @@ pub fn measure(
         }
     }
     for (spot, found) in list.iter().zip(&by_spot) {
-        let blank = || Measure(vec![[[0.0; 3]; TYPES]; 2]);
+        let blank = || Measure(vec![[[0.0; 3]; CELLS]; 2]);
         let m = known.lines.entry(spot.end).or_insert_with(blank);
         for cell in m.0.iter_mut().flatten() {
             *cell = [cell[0] * past, cell[1] * past, cell[2] * past * past];
@@ -377,16 +413,15 @@ pub fn measure(
         m.add(found.iter().map(|x| (1.0, *x)));
         known.kinds.insert(spot.end, Kind::both(f, spot));
     }
-    known.apply(f, list);
 }
 
 impl Measure {
-    pub fn cells(&self) -> &[[[f64; 3]; TYPES]] {
+    pub fn cells(&self) -> &[[[f64; 3]; CELLS]] {
         &self.0
     }
     fn add<'a>(&mut self, found: impl Iterator<Item = (f64, &'a Found)> + Clone) {
         for p in 0..2 {
-            for t in 0..TYPES {
+            for t in 0..CELLS {
                 let each = found.clone().map(|(w, x)| (w, x[p][t]));
                 let sum: f64 = each.clone().map(|(w, x)| w * x[0]).sum();
                 let weight: f64 = each.clone().map(|(w, x)| w * x[1]).sum();
@@ -411,13 +446,19 @@ impl Measure {
 
     /// Mesure et erreur type de chaque main de `p`.
     fn rows(&self, p: usize) -> Vec<Option<[f64; 2]>> {
-        let one = |[sum, weight, square]: &[f64; 3]| {
-            // Peu de flops mesurent mal leur propre dispersion : elle part d'une valeur ordinaire.
-            let spread = (square + 4.0 * SPREAD * SPREAD) / (weight + 4.0);
-            (*weight > 0.0).then(|| [sum / weight, (spread / weight).sqrt()])
-        };
-        self.0[p].iter().map(one).collect()
+        self.0[p][..TYPES].iter().map(|x| estimate(x, SPREAD)).collect()
     }
+    /// La même chose pour sa range entière.
+    fn whole(&self, p: usize) -> Option<[f64; 2]> {
+        estimate(&self.0[p][TYPES], WHOLE)
+    }
+}
+
+/// Moyenne et erreur type d'une case. Peu de flops mesurent mal leur propre dispersion : elle part d'une valeur
+/// ordinaire, `usual`.
+fn estimate([sum, weight, square]: &[f64; 3], usual: f64) -> Option<[f64; 2]> {
+    let spread = (square + 4.0 * usual * usual) / (weight + 4.0);
+    (*weight > 0.0).then(|| [sum / weight, (spread / weight).sqrt()])
 }
 
 impl Known {
@@ -432,99 +473,126 @@ impl Known {
         self
     }
 
-    /// Écrit dans la table la valeur des lignes de `list`.
-    fn apply(&self, f: &mut Field, list: &[Spot]) {
-        // Tendance de chaque type de main dans une ligne : ses voisines et elle.
+    /// Écrit dans la table la valeur des lignes de `list`. Une ligne qui n'a pas été mesurée prend la valeur de
+    /// ses semblables, s'il y en a.
+    pub fn apply(&self, f: &mut Field, list: &[Spot]) {
         let close = closeness(2.0);
         let ends: Vec<usize> = self.lines.keys().copied().collect();
+        // Sommes par ligne et par joueur : chaque type de main avec ses voisines, puis la range entière.
         let sums: Vec<[Vec<[f64; 2]>; 2]> = ends
             .iter()
-            .map(|e| [0, 1].map(|p| gathered(&self.lines[e].rows(p), &close)))
+            .map(|e| {
+                [0, 1].map(|p| {
+                    let mut all = gathered(&self.lines[e].rows(p), &close);
+                    all.push(self.lines[e].whole(p).map_or([0.0; 2], |x| weighed(&x)));
+                    all
+                })
+            })
             .collect();
-        for spot in list {
-            let trends = [0, 1].map(|p| {
-                let here = &self.kinds[&spot.end][p];
-                let mut all = vec![[0.0; 2]; TYPES];
-                for (e, sums) in ends.iter().zip(&sums) {
-                    let near = here.near(&self.kinds[e][p]);
-                    if near > 1e-4 {
-                        for (a, x) in all.iter_mut().zip(&sums[p]) {
-                            *a = [a[0] + near * x[0], a[1] + near * x[1]];
-                        }
+        let trend = |here: &Kind, p: usize| -> Vec<Option<f64>> {
+            let mut all = vec![[0.0; 2]; CELLS];
+            for (e, sums) in ends.iter().zip(&sums) {
+                let near = here.near(&self.kinds[e][p]);
+                if near > 1e-4 {
+                    for (a, x) in all.iter_mut().zip(&sums[p]) {
+                        *a = [a[0] + near * x[0], a[1] + near * x[1]];
                     }
                 }
-                trend(&all)
-            });
-            self.write(f, spot, trends);
+            }
+            all.iter().map(|x| mean(x)).collect()
+        };
+        // Écart ordinaire entre la moyenne d'une ligne et celle de ses semblables.
+        let own = [0, 1].map(|p| {
+            let (mut sum, mut total) = (0.0, 0.0);
+            for e in &ends {
+                let Some([level, error]) = self.lines[e].whole(p) else { continue };
+                let Some(usual) = trend(&self.kinds[e][p], p)[TYPES] else { continue };
+                let w = (error.powi(2) + 1e-3).powi(-2);
+                sum += w * ((level - usual).powi(2) - error.powi(2));
+                total += w;
+            }
+            (sum / f64::max(total, 1e-30)).max(1e-6)
+        });
+        for spot in list {
+            let kinds = Kind::both(f, spot);
+            self.write(f, spot, [0, 1].map(|p| trend(&kinds[p], p)), own);
         }
     }
 
-    fn write(&self, f: &mut Field, spot: &Spot, trends: [Vec<Option<f64>>; 2]) {
-        let m = &self.lines[&spot.end];
+    fn write(&self, f: &mut Field, spot: &Spot, trends: [Vec<Option<f64>>; 2], own: [f64; 2]) {
+        let m = self.lines.get(&spot.end);
+        if m.is_none() && trends.iter().any(|t| t[TYPES].is_none()) {
+            return;
+        }
         let here = depth(f, spot);
-        let mut fix = Measure(vec![[[0.0; 3]; TYPES]; 2]);
+        let mut fix = Measure(vec![[[0.0; 3]; CELLS]; 2]);
         let near = |x: &Fix| x.weight * (-((x.depth - here) as f64 / 0.35).powi(2) / 2.0).exp();
         fix.add(self.fixes.iter().map(|x| (near(x), &x.found)).filter(|x| x.0 > 1e-3));
         let wide = closeness(0.25);
         let alive = &f.ring.ends[spot.end].alive;
         let places = spot.seats.map(|s| alive.iter().position(|i| *i as usize == s).unwrap());
-        // Valeur de chaque main, lissée, et moyenne de la range avant lissage.
+        // Valeur de chaque main, lissée, moyenne de la range, et moyenne des valeurs lissées.
         let sides: [_; 2] = std::array::from_fn(|p| {
-            let (own, more) = (m.rows(p), fix.rows(p));
-            let bias = steadied(&more, &trend(&gathered(&more, &wide)));
-            let smooth: Vec<Option<f64>> = steadied(&own, &trends[p])
+            let more = fix.rows(p);
+            let around: Vec<_> = gathered(&more, &wide).iter().map(mean).collect();
+            let bias = steadied(&more, &around);
+            let rows = m.map_or_else(|| vec![None; TYPES], |m| m.rows(p));
+            let smooth: Vec<Option<f64>> = steadied(&rows, &trends[p])
                 .into_iter()
                 .zip(bias)
                 .map(|(x, y)| Some(x? + y.unwrap_or(0.0)))
                 .collect();
-            let mean = |value: &dyn Fn(usize) -> Option<f64>| {
-                let (mut sum, mut total) = (0.0, 0.0);
-                for t in 0..TYPES {
-                    let w = (spot.ranges[p].0[t] * f.cards.combos.0[t]) as f64;
-                    if let Some(x) = value(t) {
-                        (sum, total) = (sum + w * x, total + w);
-                    }
+            let usual = trends[p][TYPES];
+            let level = match m.and_then(|m| m.whole(p)) {
+                Some([level, error]) => {
+                    let trust = own[p] / (own[p] + error.powi(2));
+                    usual.map_or(level, |u| trust * level + (1.0 - trust) * u)
                 }
-                sum / total.max(1e-30)
-            };
-            let raw = mean(&|t| own[t].map(|x| x[0])) + mean(&|t| more[t].map(|x| x[0]));
-            let off = mean(&|t| smooth[t]);
-            (smooth, raw, off)
+                None => usual.unwrap_or(0.0),
+            } + fix.whole(p).map_or(0.0, |x| x[0]);
+            let (mut sum, mut total) = (0.0, 0.0);
+            for t in 0..TYPES {
+                let w = (spot.ranges[p].0[t] * f.cards.combos.0[t]) as f64;
+                if let Some(x) = smooth[t] {
+                    (sum, total) = (sum + w * x, total + w);
+                }
+            }
+            (smooth, level, sum / f64::max(total, 1e-30))
         });
         // Au flop, ce que l'un gagne au-delà de son équité, l'autre le perd. En tournoi, un jeton ne vaut pas
         // autant pour les deux.
         let lost =
             if f.ring.config.prizes.is_none() { (sides[0].1 + sides[1].1) / 2.0 } else { 0.0 };
         let end = &mut f.ends[spot.end];
-        end.solved = true;
-        for (place, (smooth, raw, off)) in places.into_iter().zip(sides) {
+        (end.known, end.solved) = (true, m.is_some());
+        for (place, (smooth, level, off)) in places.into_iter().zip(sides) {
             for (cell, x) in end.extra[place].0.iter_mut().zip(smooth) {
                 if let Some(x) = x {
-                    *cell = (x - off + raw - lost) as f32;
+                    *cell = (x - off + level - lost) as f32;
                 }
             }
         }
     }
 
-    /// Flops d'une passe. L'erreur d'une ligne compte selon sa probabilité et son pot, et baisse comme la racine
+    /// Flops d'une passe. L'erreur d'une ligne compte selon son importance, et baisse comme la racine
     /// du nombre de flops : la somme des erreurs est la plus petite à la puissance deux tiers. Une ligne neuve en reçoit assez pour
     /// ne pas partir sur un seul ; une ligne mineure n'est reprise que de temps en temps.
     pub fn shares(
         &self,
-        list: Vec<Spot>,
+        list: &[Spot],
         total: usize,
         first: usize,
         rng: &mut Rng,
     ) -> (Vec<Spot>, Vec<usize>) {
-        let size = |s: &Spot| ((s.odds * s.pot as f32) as f64).powf(2.0 / 3.0);
+        let size = |s: &Spot| (s.stake as f64).powf(2.0 / 3.0);
         let sum: f64 = list.iter().map(size).sum();
-        list.into_iter()
+        list.iter()
             .filter_map(|s| {
-                let share = total as f64 * size(&s) / sum;
+                let share = total as f64 * size(s) / sum;
                 let least = if self.lines.contains_key(&s.end) { 0 } else { first };
                 let n = (share + rng.unit() as f64) as usize;
                 let n = n.clamp(least, 5000);
-                (n > 0).then_some((s, n))
+                (n > 0).then(|| (s.clone(), n))
             })
             .unzip()
     }
@@ -532,7 +600,7 @@ impl Known {
 
 /// Erreur type moyenne des mesures d'une ligne, pour le joueur `p`, en part du pot.
 pub fn noise(m: &Measure, p: usize) -> f64 {
-    let list: Vec<f64> = m.0[p].iter().filter(|x| x[1] > 0.0).map(|x| x[2].sqrt() / x[1]).collect();
+    let list: Vec<f64> = m.0[p][..TYPES].iter().filter(|x| x[1] > 0.0).map(|x| x[2].sqrt() / x[1]).collect();
     list.iter().sum::<f64>() / list.len().max(1) as f64
 }
 
@@ -554,17 +622,23 @@ fn closeness(narrow: f64) -> Vec<[f64; TYPES]> {
 fn gathered(row: &[Option<[f64; 2]>], close: &[[f64; TYPES]]) -> Vec<[f64; 2]> {
     let one = |near: &[f64; TYPES]| {
         row.iter().zip(near).fold([0.0; 2], |[a, b], (x, near)| match x {
-            Some([mean, error]) => {
-                let w = near / (error.powi(2) + 1e-4);
-                [a + w * mean, b + w]
+            Some(x) => {
+                let [sum, weight] = weighed(x);
+                [a + near * sum, b + near * weight]
             }
             None => [a, b],
         })
     };
     close.iter().map(one).collect()
 }
-fn trend(sums: &[[f64; 2]]) -> Vec<Option<f64>> {
-    sums.iter().map(|[a, b]| (*b > 0.0).then(|| a / b)).collect()
+/// Une mesure et son erreur type : somme et poids, selon sa précision.
+fn weighed([mean, error]: &[f64; 2]) -> [f64; 2] {
+    let w = 1.0 / (error.powi(2) + 1e-4);
+    [w * mean, w]
+}
+/// Moyenne d'une somme de mesures, si elles valent ensemble plus qu'un flop ou deux.
+fn mean([sum, weight]: &[f64; 2]) -> Option<f64> {
+    (*weight > 1.0 / (SPREAD * SPREAD)).then(|| sum / weight)
 }
 
 /// Rapproche chaque mesure de la tendance, d'autant plus que son erreur type est grande face à l'écart
@@ -581,7 +655,8 @@ fn steadied(row: &[Option<[f64; 2]>], trend: &[Option<f64>]) -> Vec<Option<f64>>
     row.iter()
         .zip(trend)
         .map(|(x, t)| {
-            let [mean, error] = (*x)?;
+            // Une main qui n'a pas été mesurée prend la valeur de la tendance.
+            let Some([mean, error]) = *x else { return *t };
             let trust = own / (own + error.powi(2));
             Some(t.map_or(mean, |t| trust * mean + (1.0 - trust) * t))
         })

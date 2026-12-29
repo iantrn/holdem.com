@@ -47,6 +47,7 @@ fn plan(e: &Entry, effort: f64, seed: u64) -> Plan {
     Plan {
         warm: 150,
         rounds: 30,
+        last: 600,
         passes: 20,
         flops: [(0.6 * full) as usize, (0.4 * full) as usize],
         method: Method {
