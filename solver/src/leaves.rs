@@ -265,7 +265,38 @@ pub type Found = [[[f64; 2]; TYPES]; 2];
 #[derive(Default)]
 pub struct Known {
     pub lines: HashMap<usize, Measure>,
+    kinds: HashMap<usize, [Kind; 2]>,
     pub fixes: Vec<Fix>,
+}
+
+/// Ce qui rapproche deux lignes, vu d'un joueur : même place face à l'autre et même initiative, puis
+/// logarithmes du rapport tapis sur pot et de la largeur des deux ranges, la sienne d'abord.
+#[derive(Clone, Copy, Debug)]
+struct Kind {
+    leads: Option<bool>,
+    depth: f64,
+    wide: [f64; 2],
+}
+impl Kind {
+    fn both(f: &Field, spot: &Spot) -> [Kind; 2] {
+        let leader = f.ring.ends[spot.end].hand.leader;
+        let depth = depth(f, spot) as f64;
+        let wide = [0, 1].map(|p| (dot(&spot.ranges[p], &f.cards.combos) as f64).max(1.0).ln());
+        [0, 1].map(|p| Kind {
+            leads: leader.map(|s| s == spot.seats[p]),
+            depth,
+            wide: [wide[p], wide[1 - p]],
+        })
+    }
+    fn near(&self, other: &Kind) -> f64 {
+        if self.leads != other.leads {
+            return 0.0;
+        }
+        let far = (self.depth - other.depth).powi(2)
+            + (self.wide[0] - other.wide[0]).powi(2)
+            + (self.wide[1] - other.wide[1]).powi(2);
+        (-far / (2.0 * 0.2 * 0.2)).exp()
+    }
 }
 
 fn depth(f: &Field, spot: &Spot) -> f32 {
@@ -344,8 +375,9 @@ pub fn measure(
             *cell = [cell[0] * past, cell[1] * past, cell[2] * past * past];
         }
         m.add(found.iter().map(|x| (1.0, *x)));
-        known.apply(f, spot);
+        known.kinds.insert(spot.end, Kind::both(f, spot));
     }
+    known.apply(f, list);
 }
 
 impl Measure {
@@ -395,24 +427,54 @@ impl Known {
             let both = self.lines.get(&end).map_or_else(|| m.clone(), |x| x.join(&m));
             self.lines.insert(end, both);
         }
+        self.kinds.extend(other.kinds);
         self.fixes.extend(other.fixes);
         self
     }
 
-    pub fn apply(&self, f: &mut Field, spot: &Spot) {
-        let Some(m) = self.lines.get(&spot.end) else { return };
+    /// Écrit dans la table la valeur des lignes de `list`.
+    fn apply(&self, f: &mut Field, list: &[Spot]) {
+        // Tendance de chaque type de main dans une ligne : ses voisines et elle.
+        let close = closeness(2.0);
+        let ends: Vec<usize> = self.lines.keys().copied().collect();
+        let sums: Vec<[Vec<[f64; 2]>; 2]> = ends
+            .iter()
+            .map(|e| [0, 1].map(|p| gathered(&self.lines[e].rows(p), &close)))
+            .collect();
+        for spot in list {
+            let trends = [0, 1].map(|p| {
+                let here = &self.kinds[&spot.end][p];
+                let mut all = vec![[0.0; 2]; TYPES];
+                for (e, sums) in ends.iter().zip(&sums) {
+                    let near = here.near(&self.kinds[e][p]);
+                    if near > 1e-4 {
+                        for (a, x) in all.iter_mut().zip(&sums[p]) {
+                            *a = [a[0] + near * x[0], a[1] + near * x[1]];
+                        }
+                    }
+                }
+                trend(&all)
+            });
+            self.write(f, spot, trends);
+        }
+    }
+
+    fn write(&self, f: &mut Field, spot: &Spot, trends: [Vec<Option<f64>>; 2]) {
+        let m = &self.lines[&spot.end];
         let here = depth(f, spot);
         let mut fix = Measure(vec![[[0.0; 3]; TYPES]; 2]);
         let near = |x: &Fix| x.weight * (-((x.depth - here) as f64 / 0.35).powi(2) / 2.0).exp();
         fix.add(self.fixes.iter().map(|x| (near(x), &x.found)).filter(|x| x.0 > 1e-3));
+        let wide = closeness(0.25);
         let alive = &f.ring.ends[spot.end].alive;
         let places = spot.seats.map(|s| alive.iter().position(|i| *i as usize == s).unwrap());
         // Valeur de chaque main, lissée, et moyenne de la range avant lissage.
         let sides: [_; 2] = std::array::from_fn(|p| {
             let (own, more) = (m.rows(p), fix.rows(p));
-            let smooth: Vec<Option<f64>> = steadied(&own, 0.7)
+            let bias = steadied(&more, &trend(&gathered(&more, &wide)));
+            let smooth: Vec<Option<f64>> = steadied(&own, &trends[p])
                 .into_iter()
-                .zip(steadied(&more, 0.25))
+                .zip(bias)
                 .map(|(x, y)| Some(x? + y.unwrap_or(0.0)))
                 .collect();
             let mean = |value: &dyn Fn(usize) -> Option<f64>| {
@@ -474,11 +536,9 @@ pub fn noise(m: &Measure, p: usize) -> f64 {
     list.iter().sum::<f64>() / list.len().max(1) as f64
 }
 
-/// Rapproche chaque mesure de la tendance des mains voisines, d'autant plus que son erreur type est grande
-/// face à l'écart ordinaire entre une main et la tendance (Bayes empirique). `narrow` : plus il est grand, moins
-/// les voisines éloignées comptent. Seule la mesure de
-/// la valeur est concernée : les ranges, elles, sortent du calcul telles quelles.
-fn steadied(row: &[Option<[f64; 2]>], narrow: f64) -> Vec<Option<f64>> {
+/// Ressemblance de deux types de main : même genre (paire, assortie, dépareillée) et rangs voisins. `narrow` :
+/// plus il est grand, moins les voisines éloignées comptent.
+fn closeness(narrow: f64) -> Vec<[f64; TYPES]> {
     let place = |t: usize| {
         let (a, b) = (t / 13, t % 13);
         ((a > b) as u8 + 2 * (a == b) as u8, a.min(b) as f64, a.max(b) as f64)
@@ -487,25 +547,39 @@ fn steadied(row: &[Option<[f64; 2]>], narrow: f64) -> Vec<Option<f64>> {
         let ((k, h, l), (m, i, j)) = (place(t), place(u));
         if k != m { 0.0 } else { (-narrow * ((h - i).powi(2) + (l - j).powi(2))).exp() }
     };
-    let trend: Vec<Option<f64>> = (0..row.len())
-        .map(|t| {
-            let (mut a, mut b) = (0.0, 0.0);
-            for (u, x) in row.iter().enumerate().filter(|(u, _)| *u != t) {
-                let Some([mean, error]) = x else { continue };
-                let w = near(t, u) / (error.powi(2) + 1e-6);
-                (a, b) = (a + w * mean, b + w);
+    (0..TYPES).map(|t| std::array::from_fn(|u| near(t, u))).collect()
+}
+
+/// Somme des mesures voisines de chaque main, chacune selon sa précision, et somme de leurs poids.
+fn gathered(row: &[Option<[f64; 2]>], close: &[[f64; TYPES]]) -> Vec<[f64; 2]> {
+    let one = |near: &[f64; TYPES]| {
+        row.iter().zip(near).fold([0.0; 2], |[a, b], (x, near)| match x {
+            Some([mean, error]) => {
+                let w = near / (error.powi(2) + 1e-4);
+                [a + w * mean, b + w]
             }
-            (b > 0.0).then(|| a / b)
+            None => [a, b],
         })
-        .collect();
+    };
+    close.iter().map(one).collect()
+}
+fn trend(sums: &[[f64; 2]]) -> Vec<Option<f64>> {
+    sums.iter().map(|[a, b]| (*b > 0.0).then(|| a / b)).collect()
+}
+
+/// Rapproche chaque mesure de la tendance, d'autant plus que son erreur type est grande face à l'écart
+/// ordinaire entre une main et la tendance (Bayes empirique). Seule la mesure de la valeur est concernée : les
+/// ranges, elles, sortent du calcul telles quelles. Contrôlé sur des flops qui n'ont pas servi
+/// (`examples/bruit.rs`).
+fn steadied(row: &[Option<[f64; 2]>], trend: &[Option<f64>]) -> Vec<Option<f64>> {
     let gaps: Vec<f64> = row
         .iter()
-        .zip(&trend)
+        .zip(trend)
         .filter_map(|(x, t)| Some((x.as_ref()?[0] - t.as_ref()?).powi(2) - x.as_ref()?[1].powi(2)))
         .collect();
     let own = (gaps.iter().sum::<f64>() / gaps.len().max(1) as f64).max(1e-6);
     row.iter()
-        .zip(&trend)
+        .zip(trend)
         .map(|(x, t)| {
             let [mean, error] = (*x)?;
             let trust = own / (own + error.powi(2));

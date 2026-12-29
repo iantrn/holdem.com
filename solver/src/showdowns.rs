@@ -197,40 +197,48 @@ fn trios(deals: usize, threads: usize) -> Vec<f32> {
                     let mut rng = Rng::new(7000 + n as u64);
                     let zero = vec![Row([0.0; WIDE]); size];
                     let (mut sum, mut count) = (zero.clone(), zero);
-                    let mut force = [0u32; TYPES];
-                    let mut bits = [0u64; TYPES];
-                    // `free[t].0[u]` : 1 si les deux mains tirées n'ont aucune carte commune.
-                    let mut free = vec![Row([0.0; WIDE]); TYPES];
+                    // Trois tirages de chaque type, un par joueur : deux d'entre eux peuvent tenir la même main
+                    // en d'autres couleurs.
+                    let mut force = [[0u32; TYPES]; 3];
+                    let mut bits = [[0u64; TYPES]; 3];
+                    // `free[p][t].0[u]` : 1 si les deux mains tirées n'ont aucune carte commune, pour les paires
+                    // de joueurs 0 et 1, 0 et 2, 1 et 2.
+                    let mut free = vec![vec![Row([0.0; WIDE]); TYPES]; 3];
                     for _ in 0..deals / threads {
                         let (cards, used) = board(&mut rng);
-                        for t in 0..TYPES {
-                            let h = hands[t][rng.below(hands[t].len())];
-                            let b = 1u64 << h[0] | 1 << h[1];
-                            // Une main qui touche le tableau ne se compte pas : ses bits heurtent tout.
-                            bits[t] = if b & used == 0 { b } else { u64::MAX };
-                            force[t] = evaluate_cards(cards.into_iter().chain(h));
+                        for p in 0..3 {
+                            for t in 0..TYPES {
+                                let h = hands[t][rng.below(hands[t].len())];
+                                let b = 1u64 << h[0] | 1 << h[1];
+                                // Une main qui touche le tableau ne se compte pas : ses bits heurtent tout.
+                                bits[p][t] = if b & used == 0 { b } else { u64::MAX };
+                                force[p][t] = evaluate_cards(cards.into_iter().chain(h));
+                            }
                         }
-                        for t in 0..TYPES {
-                            for u in 0..TYPES {
-                                free[t].0[u] = (bits[t] & bits[u] == 0) as u32 as f32;
+                        for (p, [x, y]) in [[0, 1], [0, 2], [1, 2]].into_iter().enumerate() {
+                            for t in 0..TYPES {
+                                for u in 0..TYPES {
+                                    free[p][t].0[u] = (bits[x][t] & bits[y][u] == 0) as u32 as f32;
+                                }
                             }
                         }
                         for t in 0..TYPES {
+                            let mine = force[0][t];
                             let mut above = Row([0.0; WIDE]);
                             let mut even = Row([0.0; WIDE]);
                             for u in 0..TYPES {
-                                above.0[u] = (force[t] > force[u]) as u32 as f32;
-                                even.0[u] = (force[t] == force[u]) as u32 as f32;
+                                above.0[u] = (mine > force[2][u]) as u32 as f32;
+                                even.0[u] = (mine == force[2][u]) as u32 as f32;
                             }
-                            for j in (0..TYPES).filter(|j| free[t].0[*j] > 0.0) {
-                                let [a, b] = match force[t].cmp(&force[j]) {
+                            for j in (0..TYPES).filter(|j| free[0][t].0[*j] > 0.0) {
+                                let [a, b] = match mine.cmp(&force[1][j]) {
                                     std::cmp::Ordering::Greater => [1.0, 0.5],
                                     std::cmp::Ordering::Equal => [0.5, 1.0 / 3.0],
                                     _ => [0.0, 0.0],
                                 };
                                 let c = &mut count[t * TYPES + j].0;
                                 let s = &mut sum[t * TYPES + j].0;
-                                let (x, y) = (&free[t].0, &free[j].0);
+                                let (x, y) = (&free[1][t].0, &free[2][j].0);
                                 for k in 0..WIDE {
                                     let ok = x[k] * y[k];
                                     c[k] += ok;
@@ -279,5 +287,13 @@ mod tests {
         let all: f32 = s.pair[..TYPES].iter().flat_map(|r| r.0).sum();
         assert!((all - 1.0).abs() < 1e-3, "{all}");
         assert_eq!(s.pair[0].0[0], 0.0);
+        // À trois aussi, les parts font 1, même quand deux joueurs tiennent la même main : dames, puis AK
+        // dépareillé deux fois.
+        let share = |t: usize, j: usize, k: usize| {
+            s.three[t * TYPES + j].0[k] / s.pair[t * TYPES + j].0[k]
+        };
+        let (queens, ace_king) = (28, 13);
+        near(share(queens, ace_king, ace_king) + 2.0 * share(ace_king, queens, ace_king), 1.0);
+        assert!(share(ace_king, queens, ace_king) > 0.1);
     }
 }
