@@ -29,14 +29,31 @@ import { TagsField } from '../../components/TagsField.tsx';
 import { useData } from '../../hooks.ts';
 import { num, pct, t } from '../../i18n.ts';
 import { href, navigate } from '../../router.ts';
+import '../../styles/library.css';
+import { RangeLibrary } from './RangeLibrary.tsx';
 
 export function Ranges({ id, query }: { id: string | undefined; query: URLSearchParams }) {
   if (id === 'nouvelle') {
     const chart = chartById(query.get('charte') ?? '');
     return <Editor initial={chart ? { name: chart.title, range: chart.raise } : undefined} />;
   }
-  return id ? <Existing id={id} /> : <List />;
+  if (id && id !== MINE) return <Existing id={id} />;
+  return (
+    <>
+      <nav className="onglets" aria-label={t('Ranges')}>
+        <a href={href('/etudier/ranges')} aria-current={id ? undefined : 'page'}>
+          {t('Bibliothèque')}
+        </a>
+        <a href={href(`/etudier/ranges/${MINE}`)} aria-current={id ? 'page' : undefined}>
+          {t('Mes ranges')}
+        </a>
+      </nav>
+      {id ? <List /> : <RangeLibrary query={query} />}
+    </>
+  );
 }
+/** Les ranges peintes ou copiées par la personne. Les identifiants enregistrés sont des UUID. */
+const MINE = 'mes-ranges';
 
 function List() {
   const { data, error } = useData('ranges', () => searchItems('ranges', { limit: 200 }));
@@ -73,8 +90,8 @@ function List() {
         <>
           <RangePreview layers={[]} />
           <p>
-            {t('Aucune range enregistrée. Partez d’une grille vide, ou d’une')}{' '}
-            <a href={href('/etudier/chartes')}>{t('charte préflop')}</a>.
+            {t('Aucune range enregistrée. Partez d’une grille vide, ou copiez-en une de la')}{' '}
+            <a href={href('/etudier/ranges')}>{t('bibliothèque')}</a>.
           </p>
         </>
       )}
@@ -120,6 +137,7 @@ function Editor({
   );
   const [text, setText] = useState(initial?.range ?? '');
   const [weight, setWeight] = useState(1);
+  const source = saved?.source;
   const [other, setOther] = useState('');
   const [message, setMessage] = useState('');
   const [asking, setAsking] = useState(false);
@@ -157,6 +175,7 @@ function Editor({
         range: formatRange(range),
         notes,
         tags: saved?.tags ?? [],
+        ...(source ? { source } : {}),
         createdAt: saved?.createdAt ?? at,
         updatedAt: at,
       });
@@ -212,6 +231,7 @@ function Editor({
           {t('Comparer avec')}
           <select value={other} onChange={(e) => setOther(e.target.value)}>
             <option value="">{t('Aucune comparaison')}</option>
+            {source && <option value={source.range}>{t('L’originale de la bibliothèque')}</option>}
             {list.data?.items
               .filter((r) => r.id !== saved?.id)
               .map((r) => (
@@ -240,6 +260,11 @@ function Editor({
             }}
           />
         </label>
+        {source && (
+          <p>
+            <a href={href(source.path)}>{t('Ouvrir la décision dans la bibliothèque')}</a>
+          </p>
+        )}
         {saved && (
           <TagsField
             tags={saved.tags}
@@ -282,7 +307,7 @@ function Editor({
               onClick={() =>
                 asking
                   ? void deleteItem('ranges', saved.id).then(() =>
-                      navigate('/etudier/ranges', true),
+                      navigate(`/etudier/ranges/${MINE}`, true),
                     )
                   : setAsking(true)
               }

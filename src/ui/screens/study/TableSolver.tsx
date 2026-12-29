@@ -36,7 +36,7 @@ import '../../styles/solver.css';
 import { tonesOf } from './SolverResult.tsx';
 import { buttonOf, formOf, PRESETS, readActs, readForm, type TableForm } from './table-form.ts';
 
-const FORMAT_NAMES: Record<Format, string> = {
+export const FORMAT_NAMES: Record<Format, string> = {
   cash: t('Cash'),
   mtt: t('Tournoi'),
   sng: t('Sit and go'),
@@ -251,12 +251,14 @@ function useReply(situation: Situation): Studied {
 
 interface ReadingProps {
   situation: Situation;
+  /** Actions montrées ailleurs : la ligne d'ici commence après. */
+  from?: number;
   names: string[];
   board: string;
   onBoard: (x: string) => void;
   onActs: (acts: SolverMove[]) => void;
 }
-function Reading({ situation, names, board, onBoard, onActs }: ReadingProps) {
+export function Reading({ situation, from = 0, names, board, onBoard, onActs }: ReadingProps) {
   const found = useReply(situation);
   const { acts, setup } = situation;
   const { replay, reply, error } = found;
@@ -269,29 +271,36 @@ function Reading({ situation, names, board, onBoard, onActs }: ReadingProps) {
   const wanted = state ? state.street + 2 + Number(state.phase === 'carte') : 0;
   return (
     <div className="solveur-lecture">
-      <h2>{t('Le coup')}</h2>
+      <h2>{from ? t('Après le flop') : t('Le coup')}</h2>
       {replay && (
         <ol className="solveur-ligne" aria-label={t('Ligne jouée')}>
           <li>
-            <button type="button" disabled={!acts.length} onClick={() => onActs([])}>
-              {t('Début du coup')}
+            <button
+              type="button"
+              disabled={acts.length === from}
+              onClick={() => onActs(acts.slice(0, from))}
+            >
+              {from ? t('Flop') : t('Début du coup')}
             </button>
           </li>
-          {replay.states.slice(0, -1).map((s, i) => (
-            <li key={i}>
-              <button
-                type="button"
-                disabled={i === acts.length - 1}
-                onClick={() => onActs(acts.slice(0, i + 1))}
-              >
-                <span className="nature">{names[s.toAct]}</span>
-                {found.key && moveText((JSON.parse(found.key) as Situation).acts[i], s)}
-              </button>
-            </li>
-          ))}
+          {replay.states.slice(0, -1).map(
+            (s, i) =>
+              i >= from && (
+                <li key={i}>
+                  <button
+                    type="button"
+                    disabled={i === acts.length - 1}
+                    onClick={() => onActs(acts.slice(0, i + 1))}
+                  >
+                    <span className="nature">{names[s.toAct]}</span>
+                    {found.key && moveText((JSON.parse(found.key) as Situation).acts[i], s)}
+                  </button>
+                </li>
+              ),
+          )}
         </ol>
       )}
-      {acts.length > 0 && (
+      {acts.length > from && (
         <div>
           <button
             type="button"

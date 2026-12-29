@@ -45,6 +45,8 @@ export interface SavedRange extends Item {
   name: string;
   range: string;
   notes: string;
+  /** Copiée de la bibliothèque : adresse de la décision, et range d'origine. */
+  source?: { path: string; range: string };
 }
 export interface Note extends Item {
   title: string;

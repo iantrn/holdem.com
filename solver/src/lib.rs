@@ -12,6 +12,10 @@ pub mod formats;
 pub mod game;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod joint;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod leaves;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod library;
 pub mod multiway;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod native;
@@ -27,6 +31,8 @@ pub mod realization;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod ring;
 pub mod sampling;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod showdowns;
 pub mod solve;
 pub mod table;
 #[cfg(not(target_arch = "wasm32"))]
@@ -34,6 +40,8 @@ pub mod three_way;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod train;
 pub mod tree;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod vector;
 #[cfg(any(feature = "table", not(target_arch = "wasm32")))]
 pub mod wasm;
 #[cfg(not(target_arch = "wasm32"))]

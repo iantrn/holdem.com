@@ -1,5 +1,9 @@
 /** Dossiers de tables, et cache de chacun : une mise à jour de l'écran ou de l'autre ne l'efface pas. */
-const CACHES = { tables: 'holdem-tables-', 'tables/puzzles': 'holdem-puzzles-' };
+const CACHES = {
+  tables: 'holdem-tables-',
+  'tables/puzzles': 'holdem-puzzles-',
+  'tables/ranges': 'holdem-ranges-',
+};
 /** Copie de secours de la liste. Une autre adresse que la vraie : le service worker ne la sert pas à sa place. */
 const SPARE = '?hors-ligne';
 

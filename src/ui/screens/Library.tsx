@@ -77,7 +77,7 @@ const RANGES: Shelf<'ranges'> = {
   path: (r) => `/etudier/ranges/${r.id}`,
   detail: (r) => (r.range.length > 60 ? `${r.range.slice(0, 60)}…` : r.range),
   empty: t('Les ranges dessinées dans l’éditeur apparaîtront ici.'),
-  add: { to: '/etudier/ranges', label: t('Dessiner une range') },
+  add: { to: '/etudier/ranges/nouvelle', label: t('Dessiner une range') },
   text: (r) => [r.name, r.range, r.notes].filter(Boolean).join('\n'),
 };
 const NOTES: Shelf<'notes'> = {

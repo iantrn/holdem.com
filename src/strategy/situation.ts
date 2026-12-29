@@ -12,6 +12,8 @@ export interface Situation {
   board: Card[];
   /** Actions depuis le début du coup, sans les mises forcées. */
   acts: SolverMove[];
+  /** Ranges au flop déjà connues, par place et par type de main. `null` : couchée. Sans elles, une table les donne. */
+  ranges?: (number[] | null)[];
 }
 export const FORMATS = ['cash', 'mtt', 'sng', 'spin', 'ko', 'pko'] as const;
 export type Format = (typeof FORMATS)[number];

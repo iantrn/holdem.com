@@ -195,7 +195,7 @@ export class Study {
     wanted: TableState | null,
   ): Promise<Stage> {
     const { s, acts, ranges } = x;
-    const key = [table, s.format, s.setup, s.prizes, x.board, s.acts.slice(0, x.from)];
+    const key = [table, s.format, s.setup, s.prizes, x.board, s.acts.slice(0, x.from), s.ranges];
     // Une table peut suivre la ligne jusqu'à une décision qu'elle n'a pas.
     const holds = (y: Stage) => (wanted ? y.answer(acts, wanted) : y.after(acts)) !== null;
     return this.stages.get(

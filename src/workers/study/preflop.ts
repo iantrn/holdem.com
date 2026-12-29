@@ -36,6 +36,16 @@ export async function readPreflop(
   states: TableState[],
 ): Promise<Start> {
   const state = states[states.length - 1];
+  if (s.ranges && state.street > 0)
+    return {
+      answer: null,
+      ranges: new Map(
+        s.ranges.flatMap((r, i) => (r ? [[i, spread(Float32Array.from(r))] as const] : [])),
+      ),
+      known: states.findIndex((x) => x.street > 0),
+      gaps: [],
+      id: 'bibliotheque',
+    };
   const index = await library.index();
   const file = nearestTable(index.preflop, s, effectiveStack(s, states));
   const table = file && (await library.preflop(file));

@@ -131,6 +131,14 @@ const item = (r: Row) =>
   listOf(r.tags, (t) => text(t, 50));
 const verdict = oneOf(['best', 'ok', 'mistake']);
 
+/** Copie de la bibliothèque : une adresse de l'application, et une range lisible. */
+const validSource = (x: unknown): boolean => {
+  if (x === undefined) return true;
+  if (typeof x !== 'object' || x === null) return false;
+  const { path, range } = x as Record<string, unknown>;
+  return text(path) && path.startsWith('/etudier/ranges?') && validRange(range);
+};
+
 function validRange(x: unknown): boolean {
   if (!text(x, 5000)) return false;
   try {
@@ -213,7 +221,12 @@ const CHECKS: Record<
     between(r.choice, 0, 20) &&
     between(r.ms, 0, Number.MAX_VALUE),
   reviews: (r) => text(r.questionId) && between(r.box, 0, 10) && time(r.due) && time(r.lastAt),
-  ranges: (r) => item(r) && text(r.name) && validRange(r.range) && text(r.notes, 20_000),
+  ranges: (r) =>
+    item(r) &&
+    text(r.name) &&
+    validRange(r.range) &&
+    text(r.notes, 20_000) &&
+    validSource(r.source),
   notes: (r) => item(r) && text(r.title) && text(r.body, 100_000),
   sets: (r) => item(r) && text(r.name) && filters(r.filters),
   rushes: (r) => time(r.at) && between(r.correct, 0, 1e6) && between(r.answered, 0, 1e6),

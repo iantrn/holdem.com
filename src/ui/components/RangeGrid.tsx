@@ -20,6 +20,10 @@ interface Props {
   onSelect?: ((cell: number) => void) | undefined;
   /** Texte d'une case, quand les couches ne se lisent pas telles quelles. */
   describeCell?: ((cell: number) => string | null) | undefined;
+  /** Intensité d'une case, de 0 à 1, à la place des couches. */
+  shade?: ((cell: number) => number) | undefined;
+  /** Nombre sous le nom d'une case, quand elle est assez grande. */
+  note?: ((cell: number) => string | null) | undefined;
   label: string;
 }
 
@@ -61,6 +65,15 @@ function cellStyle(layers: RangeLayer[], cell: number) {
   };
 }
 
+/** Du vide au vert plein. Le texte devient blanc sur le seul palier assez foncé. */
+const shadeStyle = (x: number) =>
+  x <= 0
+    ? undefined
+    : {
+        background: `color-mix(in srgb, var(--grille-forte) ${x >= 1 ? 100 : x * 70}%, var(--grille-vide))`,
+        color: x >= 1 ? '#fff' : 'var(--encre)',
+      };
+
 const describe = (layers: RangeLayer[], cell: number): string => {
   const parts = layers
     .filter((l) => l.range[cell] > 0)
@@ -76,8 +89,17 @@ export function RangeGrid({
   selected,
   onSelect,
   describeCell,
+  shade,
+  note,
   label,
 }: Props) {
+  const styleOf = (c: number) => (shade ? shadeStyle(shade(c)) : cellStyle(layers, c));
+  const content = (c: number) => (
+    <>
+      {cellName(c)}
+      {note && <small>{note(c)}</small>}
+    </>
+  );
   const textOf = (c: number) => describeCell?.(c) ?? describe(layers, c);
   const interactive = Boolean(onPaint ?? onSelect);
   const [focus, setFocus] = useState(0);
@@ -90,8 +112,8 @@ export function RangeGrid({
     return (
       <div className="grille" role="img" aria-label={label}>
         {cells.map((c) => (
-          <span key={c} style={cellStyle(layers, c)} title={textOf(c)}>
-            {cellName(c)}
+          <span key={c} style={styleOf(c)} title={textOf(c)}>
+            {content(c)}
           </span>
         ))}
       </div>
@@ -141,7 +163,7 @@ export function RangeGrid({
           type="button"
           data-case={c}
           tabIndex={c === focus ? 0 : -1}
-          style={cellStyle(layers, c)}
+          style={styleOf(c)}
           aria-label={textOf(c)}
           aria-pressed={onPaint ? inRange(c) : selected === c}
           onFocus={() => setFocus(c)}
@@ -151,7 +173,7 @@ export function RangeGrid({
             onSelect?.(c);
           }}
         >
-          {cellName(c)}
+          {content(c)}
         </button>
       ))}
     </div>

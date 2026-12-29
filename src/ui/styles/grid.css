@@ -18,6 +18,20 @@
   color: var(--encre-discrete);
   font: 500 clamp(0.625rem, 2.4cqi, 0.875rem) / 1 var(--texte);
 }
+/* Sur téléphone, le nombre ne tient pas : la case touchée le donne. */
+.grille small {
+  display: none;
+  font-size: 0.6875rem;
+}
+@container (min-width: 32rem) {
+  .grille small {
+    display: block;
+  }
+  .grille > :has(small) {
+    align-content: center;
+    gap: 2px;
+  }
+}
 .grille-active > * {
   cursor: pointer;
 }

@@ -20,6 +20,44 @@ Demande du 29 décembre 2026 : la section des ranges doit offrir une bibliothèq
 5. Couverture des flops, en tâche de fond.
 6. Rapport final, `npm run verify`, suppression de la tâche planifiée.
 
+## Audit des tables d'avant
+
+Tables `preflop-*.tab` publiées, calculées le 24 décembre par échantillonnage (`ring.rs`) :
+
+- 18 tables : cash 9 joueurs à 40, 100 et 200 bb ; tournoi 9 joueurs de 10 à 100 bb ; sit and go 9 joueurs à 10, 15 et 25 bb ; spin 3 joueurs à 10, 15 et 25 bb ; primes 9 joueurs à 20 et 40 bb. Deux joueurs : 8 solutions à part, sans ante ni commission.
+- Aucune EV, aucun nombre de visites, exploitabilité non mesurée.
+- Valeur des flops fausse : 44, 88 et K8o surestimées ([erreur connue](../puzzles/DECISIONS.md)). La correction existe, les tables n'avaient pas été refaites.
+- Entrer sans relancer : 9 à 17 % des mains en début de parole. C'est un artefact : le modèle ne joue pas le flop, donc il ignore l'avantage de la relance. Avec de vrais flops, cette part baisse à chaque passe.
+
+Elles restent en place pour « Solveur de table ». La bibliothèque part de calculs neufs.
+
+## Critères de qualité
+
+Fixés avant le calcul. Une table hors critère est signalée sur l'écran, une décision aussi.
+
+| Critère | Mesure | Seuil |
+| --- | --- | --- |
+| Exploitabilité dans le modèle | Gain d'une place qui répondrait parfaitement aux autres, la pire place | 0,02 bb par main |
+| Stabilité | Deux calculs sur des flops différents : plus grand écart de fréquence d'une action, moyenne des décisions atteintes plus d'une fois sur 1 000 | 3 points pour la table, 8 pour une décision |
+| As | Fréquence où AA se couche, décisions atteintes plus d'une fois sur un million | 1 % |
+| Ouverture | Part de mains jouées, place après place jusqu'au bouton | ne baisse jamais de plus d'un point |
+| Valeur estimée | Part des coups qui finissent sur un flop non résolu (trois joueurs et plus, ou ligne rare) | 30 % pour une décision |
+| Décision rare | Probabilité d'arriver là | une fois sur 100 000 |
+| Équilibre des gains | Somme des gains de toutes les places, formats sans commission ni prix | 0,02 bb |
+| EV | Présente pour chaque action et chaque main | toutes |
+
+## Décisions
+
+- **Un nouveau calcul, sans tirage au sort des mains** (`vector.rs`). L'ancien laissait du bruit et ne savait pas mesurer son écart. Celui-ci converge à moins de 0,002 bb en trois secondes à trois joueurs.
+- **Flops à deux résolus ligne par ligne** (`leaves.rs`), avec les ranges de la ligne. C'est ce qui donne sa vraie valeur à l'initiative et à la position.
+- **Vingt passes, regret gardé d'une passe à l'autre.** Première version : résoudre à fond, mesurer les flops, recommencer à neuf. Les ranges sautaient d'un extrême à l'autre (petite blinde qui limpe tous les as et relance tous les rois) et les gains des trois places ne s'annulaient plus : +0,29 bb. Écartée. Avec le regret gardé, la somme est à 0,007 bb et les mains se mélangent.
+- **Chaque table est calculée deux fois**, avec des flops différents ; la moyenne des deux est publiée et leur écart mesure la stabilité. L'EV et l'exploitabilité viennent d'une troisième mesure, sur des flops neufs. L'exploitabilité affichée comprend donc le bruit de cette mesure : elle est plutôt surestimée.
+- **Peu de cartes à venir faussent la valeur** : 5 turns et 2 rivières donnent 6,0 % du pot d'avantage à la position, 20 turns et 10 rivières 8,5 %. Un flop sur quatorze est résolu aussi en fin, et la différence corrige les autres.
+- **Entrer sans relancer : petite blinde seulement**, et bouton en tête-à-tête. Ailleurs, la valeur d'un pot limpé à plusieurs reste une estimation, et elle pousse à trop limper. Les solutions courantes des outils du commerce font le même choix.
+- **Un seul suiveur**, plus la grosse blinde. Suivre une relance derrière un suiveur, ou suivre une sur-relance sans avoir misé, n'est pas proposé.
+- **De 4 à 8 joueurs en cash et en tournoi : table de neuf, premières places couchées.** Sans prix ni prime, c'est le même coup. En sit and go et avec primes, le nombre de joueurs change la valeur des jetons : tables à part.
+- **EV comptée par rapport à abandonner le coup** : se coucher vaut toujours 0.
+
 ## Prochaine étape
 
-Écrire et contrôler `solver/src/vector.rs`.
+Calculer toutes les tables : `cargo run --release --manifest-path solver/Cargo.toml --bin ranges -- calculer`, reprenable. Fichiers dans `solver/target/bibliotheque`.

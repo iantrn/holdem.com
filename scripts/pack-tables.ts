@@ -13,8 +13,8 @@ import type { TableIndex } from '../src/workers/study.ts';
 
 const FROM = 'solver/target/resolutions';
 const TO = 'public/tables';
-/** Budget de l'ensemble des tables, en octets. */
-const BUDGET = 100_000_000;
+/** GitHub refuse un fichier plus lourd. Le poids de l'ensemble se contrôle au build : scripts/check-bundle.ts. */
+const LIMIT = 100_000_000;
 
 mkdirSync(TO, { recursive: true });
 const headerOf = (bytes: Buffer): unknown =>
@@ -24,6 +24,7 @@ const hash = createHash('sha256');
 let total = 0;
 const pack = (name: string, bytes: Buffer): number => {
   const small = gzipSync(bytes, { level: 9 });
+  if (small.length > LIMIT) throw new Error(`${name} dépasse la limite d'un fichier sur GitHub.`);
   writeFileSync(join(TO, name), small);
   hash.update(small);
   total += small.length;
@@ -70,8 +71,4 @@ for (const s of index.flops) {
   const size = s.packs.reduce((n, p) => n + p.bytes, 0);
   console.log(`flop ${s.id} : ${flops} flops sur 1755, ${s.packs.length} fichiers, ${mo(size)}`);
 }
-console.log(`Total : ${mo(total)} / ${mo(BUDGET)}`);
-if (total > BUDGET) {
-  console.error('Budget dépassé');
-  process.exit(1);
-}
+console.log(`Total : ${mo(total)}`);

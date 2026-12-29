@@ -35,8 +35,8 @@ const TOOLS: {
   },
   {
     path: 'ranges',
-    title: t('Mes ranges'),
-    intro: t('Peindre une range sur la grille, l’enregistrer, la comparer'),
+    title: t('Ranges'),
+    intro: t('Calculées de 2 à 9 joueurs, position par position'),
     render: ({ location }) => (
       <Ranges key={location.segments[2]} id={location.segments[2]} query={location.query} />
     ),
