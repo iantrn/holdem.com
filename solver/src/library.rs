@@ -94,10 +94,9 @@ pub fn entries() -> Vec<Entry> {
 
 /// Ce que coûte un calcul.
 pub struct Plan {
-    /// Itérations avant la première mesure, après chacune, puis avec toutes les mesures réunies.
+    /// Itérations avant la première mesure, puis après chacune.
     pub warm: usize,
     pub rounds: usize,
-    pub last: usize,
     /// Passes : à chacune, les ranges du moment donnent la valeur des flops, qui corrige les ranges.
     pub passes: usize,
     /// Flops de toutes les passes, puis de la mesure finale.
@@ -189,8 +188,54 @@ impl Survey {
     }
 }
 
-/// Deux calculs indépendants donnent la stabilité. Leurs mesures réunies donnent la table publiée, calculée
-/// jusqu'au bout sans plus rien changer : la moyenne de vingt passes traîne derrière les dernières valeurs.
+/// Ajuste la stratégie moyenne à la valeur de la table : chaque action perd de sa fréquence selon ce qu'elle
+/// coûte, d'un facteur e tous les `FUZZ` du pot. Les passes laissent des traces de leurs premières erreurs : une
+/// action qui coûte une blinde disparaît, un mélange entre actions presque égales reste. Résoudre à fond avec ces
+/// valeurs, elles-mêmes mesurées pour les ranges d'arrivée, donnerait des ranges tout ou rien et un écart
+/// trois fois plus grand (docs/nuit/RANGES.md).
+fn refine(f: &mut Field, rounds: usize) {
+    let ring = f.ring;
+    let nodes = &ring.tree.nodes;
+    // Pot à la décision : le plus petit de ceux où elle peut mener.
+    let mut pots = vec![0.0f32; nodes.len()];
+    for id in (0..nodes.len()).rev() {
+        pots[id] = match &nodes[id] {
+            Node::End(e) => ring.ends[*e].hand.pot() as f32 / ring.config.setup.big as f32,
+            Node::Act { kids, .. } => {
+                kids.iter().map(|k| pots[*k as usize]).fold(f32::MAX, f32::min)
+            }
+        };
+    }
+    let base = f.play.clone();
+    for k in 0..rounds {
+        f.gaps();
+        let step = 2.0 / (k + 2) as f32;
+        for id in 0..nodes.len() {
+            let Node::Act { kids, .. } = &nodes[id] else { continue };
+            let (at, n) = (f.at[id], kids.len());
+            for t in 0..TYPES {
+                let gain = |a: usize| f.gains[at + a].0[t];
+                let best = (0..n).map(gain).fold(f32::MIN, f32::max);
+                // Un nœud où l'on n'arrive jamais n'a pas d'EV.
+                if (0..n).any(|a| !gain(a).is_finite()) {
+                    continue;
+                }
+                let one = |a: usize| {
+                    base[at + a].0[t].max(1e-4) * ((gain(a) - best) / (FUZZ * pots[id])).exp()
+                };
+                let sum: f32 = (0..n).map(one).sum();
+                let goal: Vec<f32> = (0..n).map(|a| one(a) / sum).collect();
+                for (a, g) in goal.into_iter().enumerate() {
+                    let play = &mut f.play[at + a].0[t];
+                    *play += step * (g - *play);
+                }
+            }
+        }
+    }
+}
+const FUZZ: f32 = 0.02;
+
+/// Deux calculs indépendants donnent la stabilité ; leur moyenne, ajustée à leurs mesures réunies, est publiée.
 pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
     let started = Instant::now();
     let mut twin = Field::new(f.ring, f.cards);
@@ -203,9 +248,7 @@ pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
     f.blend(&twin);
     f.gaps();
     mine.join(other).apply(f, &spots(f, LENT, 0.2));
-    f.restart();
-    (0..plan.last).for_each(|_| f.iterate());
-    f.settle();
+    refine(f, 30);
     // Mesure neuve, avec les ranges publiées : l'EV et l'écart ne doivent rien aux flops qui ont servi à
     // apprendre.
     f.gaps();
@@ -451,7 +494,7 @@ mod tests {
         let method = Method { quick, fine: Effort { keep: [3, 2], rounds: 4 }, every: 8 };
         let s = solve(
             &mut f,
-            &Plan { warm: 60, rounds: 15, last: 100, passes: 6, flops: [200, 100], method, seed: 1 },
+            &Plan { warm: 60, rounds: 15, passes: 6, flops: [200, 100], method, seed: 1 },
             2,
         );
         // Ce qu'une place gagne, les autres le perdent, à un centième de blinde chacune : les cartes des
