@@ -95,9 +95,7 @@ fn descend(f: &Field, id: usize, trail: &Trail, rare: f32, margin: f32, out: &mu
                 return;
             }
             let setup = &ring.config.setup;
-            let mut seats = [end.alive[0] as usize, end.alive[1] as usize];
-            // La première place après le bouton parle la première.
-            seats.sort_by_key(|s| (s + setup.players - setup.button - 1) % setup.players);
+            let seats = end.seats(setup);
             let pot = end.hand.pot();
             let allowed = 0.3 + margin * pot as f32 / setup.big as f32;
             let ranges = seats.map(|s| {
@@ -217,7 +215,7 @@ fn betting(pot: f32, stack: f32, leader: Option<usize>, rake: Rake, bets: bool) 
 }
 
 /// Résout `flop` pour une ligne. Rend, par joueur et par type : gain au-delà de l'équité, poids.
-fn solve(f: &Field, spot: &Spot, flop: &[Card; 3], shift: f32, how: Effort) -> Found {
+pub fn solve(f: &Field, spot: &Spot, flop: &[Card; 3], shift: f32, how: Effort) -> Found {
     let config = &f.ring.config;
     let hand = &f.ring.ends[spot.end].hand;
     let ranges = [0, 1].map(|p| {

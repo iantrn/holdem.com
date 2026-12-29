@@ -261,6 +261,13 @@ impl Finish {
         Finish { hand, alive, last, spr }
     }
 
+    /// Les deux places d'un coup à deux, celle qui parle la première au flop d'abord : la première après le bouton.
+    pub fn seats(&self, setup: &Setup) -> [usize; 2] {
+        let mut seats = [self.alive[0] as usize, self.alive[1] as usize];
+        seats.sort_by_key(|s| (s + setup.players - setup.button - 1) % setup.players);
+        seats
+    }
+
     /// Part du pot qu'une main gagne en plus ou en moins de son équité.
     pub(crate) fn realized(&self, seat: usize, kind: usize) -> f32 {
         let Some((i, part)) = self.spr else { return 0.0 };

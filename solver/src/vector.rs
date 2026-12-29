@@ -8,6 +8,7 @@
 //! (`realization`).
 
 use crate::deal::TYPES;
+use crate::flop_value::{FACTS, Net, density, facts, scaled};
 use crate::ring::Ring;
 use crate::sampling::Node;
 use crate::showdowns::{Row, Showdowns, WIDE};
@@ -30,6 +31,8 @@ pub struct End {
     pub extra: Vec<Row>,
     /// Passage du dernier calcul de `extra`, par place vivante. 0 : jamais.
     fresh: Vec<u32>,
+    /// Ce que le réseau voit de cette ligne, hors ranges : `flop_value`. Seulement à deux au flop.
+    facts: Option<Box<[f32; FACTS]>>,
     /// Corrections tirées de vrais flops : elles ne se recalculent plus.
     pub known: bool,
     /// Ces flops sont ceux de cette ligne, et non de lignes semblables.
@@ -60,6 +63,8 @@ pub struct Field<'a> {
     pub ends: Vec<End>,
     /// Gain d'une place déjà couchée, par nœud. Constant en jetons, pas en tournoi.
     outside: Vec<[f32; MAX]>,
+    /// Ce qui donne la valeur des flops à deux. Sans lui, la correction générale.
+    pub net: Option<&'static Net>,
     pub rounds: u32,
     /// Passages depuis le dernier changement de la valeur des flops : règle l'oubli du passé.
     age: f32,
@@ -119,6 +124,7 @@ impl<'a> Field<'a> {
                 tie: if k == 2 { ring.value(f, 3) } else { [0.0; MAX] },
                 extra: vec![Row([0.0; WIDE]); extra],
                 fresh: vec![0; extra],
+                facts: None,
                 known: false,
                 solved: false,
             }
@@ -134,6 +140,7 @@ impl<'a> Field<'a> {
             gains: vec![],
             ends: ends.collect(),
             outside: vec![[0.0; MAX]; ring.tree.nodes.len()],
+            net: None,
             rounds: 0,
             age: 0.0,
         };
@@ -259,11 +266,10 @@ impl<'a> Field<'a> {
                 }
                 continue;
             }
-            if mode == Mode::Learn {
-                let play = &self.play[at + a].0;
-                for i in 0..TYPES {
-                    reach[me].0[i] = own.0[i] * (keep * play[i] + more);
-                }
+            // Sert à la moyenne et à la valeur des flops, qui dépend aussi de sa propre range.
+            let play = &self.play[at + a].0;
+            for i in 0..TYPES {
+                reach[me].0[i] = own.0[i] * (keep * play[i] + more);
             }
             gains[a] = self.walk(*kid as usize, me, reach, mass, odds, mode);
         }
@@ -340,7 +346,8 @@ impl<'a> Field<'a> {
             let period = if mode == Mode::Learn { (1 + self.rounds / 4).min(12) } else { 1 };
             let last = self.ends[e].fresh[mine];
             let late = last == 0 || self.rounds - last >= period;
-            if late || (self.rounds + e as u32).is_multiple_of(period) {
+            let turn = (self.rounds + e as u32).is_multiple_of(period) && last != self.rounds;
+            if late || turn || mode != Mode::Learn {
                 self.refresh(e, mine, me, reach, mass, odds > FINE);
             }
         }
@@ -394,6 +401,9 @@ impl<'a> Field<'a> {
         let f = &self.ring.ends[e];
         let k = f.alive.len();
         let others: Vec<usize> = f.alive.iter().map(|i| *i as usize).filter(|i| *i != me).collect();
+        if let (2, true, Some(net)) = (k, f.spr.is_some(), self.net) {
+            return self.predict(net, e, reach);
+        }
         let mut out = Row([0.0; WIDE]);
         if k > 2 {
             out = self.share(&others, reach, mass, fine);
@@ -419,6 +429,28 @@ impl<'a> Field<'a> {
         }
         self.ends[e].extra[mine] = out;
         self.ends[e].fresh[mine] = self.rounds;
+    }
+
+    /// Valeur d'un flop à deux selon le réseau, pour les deux joueurs à la fois.
+    fn predict(&mut self, net: &Net, e: usize, reach: &Reach) {
+        let f = &self.ring.ends[e];
+        let config = &self.ring.config;
+        let seats = f.seats(&config.setup);
+        let end = &mut self.ends[e];
+        let facts = end.facts.get_or_insert_with(|| Box::new(facts(self.ring, e, seats)));
+        let ranges = seats.map(|s| scaled(&reach[s]));
+        let mut found = net.value(facts, &ranges, &self.cards.combos);
+        // Sans prix ni commission, ce que l'un gagne au-delà de son équité, l'autre le perd.
+        if config.prizes.is_none() && config.setup.rake.rate == 0.0 {
+            let sum = |p: usize| dot(&found[p], &density(&ranges[p], &self.cards.combos));
+            let lost = (sum(0) + sum(1)) / (2 * TYPES) as f32;
+            found.iter_mut().for_each(|r| r.0.iter_mut().for_each(|x| *x -= lost));
+        }
+        for (s, row) in seats.into_iter().zip(found) {
+            let place = f.alive.iter().position(|i| *i as usize == s).unwrap();
+            end.extra[place] = row;
+            end.fresh[place] = self.rounds;
+        }
     }
 
     /// Part du pot de chaque main contre deux adversaires ou plus. Contre deux, et si la ligne compte, d'après

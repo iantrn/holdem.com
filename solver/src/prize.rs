@@ -3,7 +3,7 @@
 use crate::game::Game;
 use crate::order::sort_by;
 use crate::table::{MAX, Pot, Settlement, Setup};
-use crate::tree::Kind;
+use crate::tree::{Kind, Rake};
 
 /// Primes gagnées en éliminant un joueur, dans la même unité que les prix.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -150,26 +150,29 @@ impl Duel {
         self.seats.map(|s| all[s])
     }
 
+    /// Ce que valent perdre, gagner et partager pour chacun, quand chacun a mis `both` : même échelle que `apply`.
+    pub fn stakes(&self, pot: f32, both: f32, rake: Rake, showdown: bool) -> [[f32; 3]; 2] {
+        let root = [0, 1].map(|w| self.value(Some(w), 0, pot as i64, false));
+        let (lose, win) = ([root[1][0], root[0][1]], [root[0][0], root[1][1]]);
+        let total = pot + 2.0 * both;
+        let amount = (total - rake.on(total)) as i64;
+        let by = [Some(0), Some(1), None].map(|w| self.value(w, both as i64, amount, showdown));
+        [0, 1].map(|p| {
+            let scale = pot as f64 / (win[p] - lose[p]).max(1e-12);
+            [by[1 - p][p], by[p][p], by[2][p]].map(|v| ((v - lose[p]) * scale) as f32)
+        })
+    }
+
     /// Remplace les jetons par la valeur en tournoi aux fins de coup de `game`. Chaque joueur garde une
     /// échelle où gagner le pot de départ sans autre mise vaut ce pot : les écarts restent lisibles.
     pub fn apply(&self, game: &mut Game) {
-        let pot = game.pot;
-        let root = [0, 1].map(|w| self.value(Some(w), 0, pot as i64, false));
-        let (lose, win) = ([root[1][0], root[0][1]], [root[0][0], root[1][1]]);
         let ends = game.tree.nodes.iter().map(|node| {
             let showdown = match node.kind {
                 Kind::Fold { .. } => false,
                 Kind::Showdown => true,
                 _ => return [[0.0; 3]; 2],
             };
-            let both = node.put[0].min(node.put[1]);
-            let total = pot + 2.0 * both;
-            let amount = (total - game.rake.on(total)) as i64;
-            let by = [Some(0), Some(1), None].map(|w| self.value(w, both as i64, amount, showdown));
-            [0, 1].map(|p| {
-                let scale = pot as f64 / (win[p] - lose[p]).max(1e-12);
-                [by[1 - p][p], by[p][p], by[2][p]].map(|v| ((v - lose[p]) * scale) as f32)
-            })
+            self.stakes(game.pot, node.put[0].min(node.put[1]), game.rake, showdown)
         });
         game.prizes = ends.collect();
     }

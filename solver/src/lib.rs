@@ -6,6 +6,8 @@ pub mod cards;
 #[cfg(any(feature = "puzzle", not(target_arch = "wasm32")))]
 pub mod deal;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod flop_value;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod flops;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod formats;
