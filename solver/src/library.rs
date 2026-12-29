@@ -111,8 +111,10 @@ const MEASURED: f32 = 2e-5;
 const WRITTEN: f32 = 1e-7;
 /// Pas de fréquence d'un fichier.
 const LEVELS: f32 = 200.0;
-/// Ce qu'une mesure garde des passes d'avant.
-const PAST: f64 = 0.7;
+/// Ce qu'une mesure garde des passes d'avant : de plus en plus, car les ranges bougent de moins en moins.
+fn past(pass: usize) -> f64 {
+    pass as f64 / (pass + 2) as f64
+}
 /// Flops d'une ligne mesurée pour la première fois.
 const FIRST: usize = 6;
 
@@ -149,7 +151,7 @@ fn learn(f: &mut Field, plan: &Plan, threads: usize, seed: u64) -> usize {
         let (list, counts) = known.shares(spots(f, MEASURED, 0.05), total, FIRST, &mut rng);
         used += counts.iter().sum::<usize>();
         let seed = seed ^ ((k as u64 + 1) << 40);
-        measure(f, &mut known, &list, &counts, PAST, plan.method, threads, seed);
+        measure(f, &mut known, &list, &counts, past(k), plan.method, threads, seed);
         // Les premières ranges viennent d'une valeur générale des flops : elles s'effacent vite.
         if k == 0 || k == plan.passes / 4 {
             f.restart();

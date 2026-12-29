@@ -441,7 +441,8 @@ impl Known {
         }
     }
 
-    /// Flops d'une passe : selon la racine de l'importance d'une ligne. Une ligne neuve en reçoit assez pour
+    /// Flops d'une passe. L'erreur d'une ligne compte selon sa probabilité et son pot, et baisse comme la racine
+    /// du nombre de flops : la somme des erreurs est la plus petite à la puissance deux tiers. Une ligne neuve en reçoit assez pour
     /// ne pas partir sur un seul ; une ligne mineure n'est reprise que de temps en temps.
     pub fn shares(
         &self,
@@ -450,14 +451,14 @@ impl Known {
         first: usize,
         rng: &mut Rng,
     ) -> (Vec<Spot>, Vec<usize>) {
-        let size = |s: &Spot| ((s.odds * s.pot as f32) as f64).sqrt();
+        let size = |s: &Spot| ((s.odds * s.pot as f32) as f64).powf(2.0 / 3.0);
         let sum: f64 = list.iter().map(size).sum();
         list.into_iter()
             .filter_map(|s| {
                 let share = total as f64 * size(&s) / sum;
                 let least = if self.lines.contains_key(&s.end) { 0 } else { first };
                 let n = (share + rng.unit() as f64) as usize;
-                let n = n.clamp(least, 600.max(least));
+                let n = n.clamp(least, 5000);
                 (n > 0).then_some((s, n))
             })
             .unzip()

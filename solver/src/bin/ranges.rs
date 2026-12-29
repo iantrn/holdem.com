@@ -30,14 +30,20 @@ fn take(e: &Entry) -> bool {
     std::fs::write(path, std::process::id().to_string()).is_ok()
 }
 
-/// Flops de la mesure finale. À court tapis, peu de coups voient un flop.
+/// Flops de toute la table. À court tapis, peu de coups voient un flop. À deux, chaque ligne pèse lourd dans les
+/// gains : il en faut plus. À quatre et plus, une erreur sur une ligne rare compte peu.
 fn plan(e: &Entry, effort: f64, seed: u64) -> Plan {
-    let full = match e.bb {
-        ..=12 => 2500.0,
-        ..=25 => 6000.0,
-        _ => 9000.0,
-    } * effort
-        * if e.players == 2 { 0.5 } else { 1.0 };
+    let full = effort
+        * match e.bb {
+            ..=12 => 2500.0,
+            ..=25 => 6000.0,
+            _ => 9000.0,
+        }
+        * match e.players {
+            2 => 2.0,
+            3 => 1.0,
+            _ => 0.6,
+        };
     Plan {
         warm: 150,
         rounds: 30,
