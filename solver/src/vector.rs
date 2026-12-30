@@ -62,6 +62,8 @@ pub struct Field<'a> {
     pub play: Vec<Row>,
     /// EV de chaque action pour qui arrive au nœud, après `Mode::Keep`.
     pub gains: Vec<Row>,
+    /// Meilleure réponse de chaque place, après `gaps` : 1 pour l'action choisie par chaque main.
+    pub reply: Vec<Row>,
     pub ends: Vec<End>,
     /// Pot à chaque nœud, en grosses blindes, et part du pot qui fait hésiter une main.
     pots: Vec<f32>,
@@ -142,6 +144,7 @@ impl<'a> Field<'a> {
             average: zero.clone(),
             play: zero,
             gains: vec![],
+            reply: vec![],
             ends: ends.collect(),
             pots: vec![0.0; ring.tree.nodes.len()],
             doubt: DOUBT,
@@ -300,6 +303,12 @@ impl<'a> Field<'a> {
                 Mode::Best if a == 0 => out = gains[0],
                 Mode::Best => out.0.iter_mut().zip(g).for_each(|(o, x)| *o = o.max(*x)),
                 _ => (0..WIDE).for_each(|i| out.0[i] += p[i] * g[i]),
+            }
+        }
+        if mode == Mode::Best {
+            for i in 0..TYPES {
+                let best = (1..n).fold(0, |b, a| if gains[a].0[i] > gains[b].0[i] { a } else { b });
+                (0..n).for_each(|a| self.reply[at + a].0[i] = (a == best) as u8 as f32);
             }
         }
         if mode == Mode::Keep {
@@ -572,26 +581,39 @@ impl<'a> Field<'a> {
     /// À appeler après `settle`. Garde l'EV de chaque action.
     pub fn gaps(&mut self) -> Vec<[f64; 2]> {
         self.gains = vec![Row([f32::NAN; WIDE]); self.play.len()];
+        self.reply = self.play.clone();
         if self.ring.config.prizes.is_some() {
             self.look_outside();
         }
         (0..self.players())
             .map(|me| {
-                let mut value = |mode| {
-                    let (mut reach, mut mass) = self.start();
-                    let v = self.walk(0, me, &mut reach, &mut mass, 1.0, mode);
-                    let sum = |r: &Row| {
-                        r.0.iter()
-                            .zip(&self.cards.combos.0)
-                            .map(|(x, c)| (x * c) as f64)
-                            .sum::<f64>()
-                    };
-                    sum(&v) / 1326.0
-                };
-                let mean = value(Mode::Keep);
-                [mean, value(Mode::Best) - mean]
+                let mean = self.worth(me, Mode::Keep);
+                [mean, self.worth(me, Mode::Best) - mean]
             })
             .collect()
+    }
+
+    /// Ce que gagne chaque place à jouer sa ligne de `reply` plutôt que sa moyenne, les autres jouant la leur.
+    pub fn against(&mut self, reply: &[Row]) -> Vec<f64> {
+        (0..self.players())
+            .map(|me| {
+                let before = self.worth(me, Mode::Value);
+                let mine: Vec<usize> = (0..self.at.len())
+                    .filter(|id| matches!(&self.ring.tree.nodes[*id], Node::Act { player, .. } if *player == me))
+                    .flat_map(|id| self.rows(id))
+                    .collect();
+                let old: Vec<Row> = mine.iter().map(|r| std::mem::replace(&mut self.play[*r], reply[*r])).collect();
+                let after = self.worth(me, Mode::Value);
+                mine.iter().zip(old).for_each(|(r, x)| self.play[*r] = x);
+                after - before
+            })
+            .collect()
+    }
+
+    fn worth(&mut self, me: usize, mode: Mode) -> f64 {
+        let (mut reach, mut mass) = self.start();
+        let v = self.walk(0, me, &mut reach, &mut mass, 1.0, mode);
+        v.0.iter().zip(&self.cards.combos.0).map(|(x, c)| (x * c) as f64).sum::<f64>() / 1326.0
     }
 
     /// Gain de `who` s'il perd le coup sans rien remettre, à un nœud où il peut dire parole.

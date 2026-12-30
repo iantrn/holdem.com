@@ -156,7 +156,7 @@ const KEEP: f64 = 0.7;
 
 /// Mesure sur de vrais flops les lignes qui comptent, avec les ranges de `play`, et corrige la table. Rend le nombre
 /// de flops et l'erreur type moyenne, en part du pot.
-fn check(f: &mut Field, price: &mut Pricer, flops: usize, seed: u64, threads: usize) -> (usize, usize, f64) {
+pub fn check(f: &mut Field, price: &mut Pricer, flops: usize, seed: u64, threads: usize) -> (usize, usize, f64) {
     price.run(f, LENT, MARGIN);
     f.look();
     let mut list = spots(f, MEASURED, MARGIN);
