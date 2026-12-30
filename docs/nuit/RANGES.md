@@ -50,17 +50,30 @@ Fixés avant le calcul. Une table hors critère est signalée sur l'écran, une 
 
 - **Un nouveau calcul, sans tirage au sort des mains** (`vector.rs`). L'ancien laissait du bruit et ne savait pas mesurer son écart. Celui-ci converge à moins de 0,002 bb en trois secondes à trois joueurs.
 - **Flops à deux résolus ligne par ligne** (`leaves.rs`), avec les ranges de la ligne. C'est ce qui donne sa vraie valeur à l'initiative et à la position.
-- **Vingt passes, regret gardé d'une passe à l'autre.** Première version : résoudre à fond, mesurer les flops, recommencer à neuf. Les ranges sautaient d'un extrême à l'autre (petite blinde qui limpe tous les as et relance tous les rois) et les gains des trois places ne s'annulaient plus : +0,29 bb. Écartée. Avec le regret gardé, la somme est à 0,007 bb et les mains se mélangent.
-- **Chaque table est calculée deux fois**, avec des flops différents ; la moyenne des deux est publiée et leur écart mesure la stabilité. L'EV et l'exploitabilité viennent d'une troisième mesure, sur des flops neufs. L'exploitabilité affichée comprend donc le bruit de cette mesure : elle est plutôt surestimée.
-- **Peu de cartes à venir faussent la valeur** : 5 turns et 2 rivières donnent 6,0 % du pot d'avantage à la position, 20 turns et 10 rivières 8,5 %. Un flop sur quatorze est résolu aussi en fin, et la différence corrige les autres.
+- **Un petit réseau prédit la valeur d'un flop** (`flop_value.rs`, `apprentissage/valeurs.py`, `data/valeurs.bin`). Mesurer chaque ligne de chaque table sur quelques dizaines de flops laissait trop de bruit : le calcul choisissait les actions que le hasard surestimait, et une place gagnait encore 0,06 à 0,17 bb en déviant (cash, neuf joueurs, 100 bb). Le réseau apprend sur nos seules résolutions, tirées de tables de tous formats, de 2 à 9 joueurs et de 5 à 220 bb. Il voit les deux ranges, le rapport tapis sur pot, l'initiative, la commission et ce que vaut un jeton en tournoi. Une table converge alors en quelques secondes à trois joueurs.
+- **La valeur suit la stratégie moyenne**, celle qu'on publie, et non celle d'une itération, qui oscille.
+- **De vrais flops corrigent ensuite le réseau, ligne par ligne**, dans chaque table. Les flops d'une ligne sont tirés par genre : leur moyenne varie deux fois moins que celle de flops au hasard.
+- **Hésitation de 0,5 % du pot** (`DOUBT`, `vector.rs`) : une main dont deux actions se valent à peu près joue les deux. Même règle partout, sans retouche d'aucune range. Sans elle, le calcul bascule d'une action à l'autre et ne se fixe pas. Elle ne coûte rien de mesurable : l'écart reste entre 0,002 et 0,010 bb dans le modèle.
+- **Chaque table est calculée deux fois**, avec deux réseaux appris sur des exemples différents et des flops différents ; leur écart mesure la stabilité. Un troisième calcul part de leur moyenne et c'est lui qu'on publie. L'EV et l'exploitabilité viennent d'une dernière mesure, sur des flops neufs. L'exploitabilité affichée comprend donc le bruit de cette mesure : elle est plutôt surestimée.
+- **Peu de cartes à venir faussent la valeur** : 5 turns et 2 rivières donnent 6,0 % du pot d'avantage à la position, 20 turns et 10 rivières 8,5 %. Une ligne d'exemple sur trois est aussi résolue en fin sur un flop, et une seconde partie du réseau apprend la différence.
 - **Entrer sans relancer : petite blinde, et bouton à deux ou trois joueurs.** Ailleurs, la valeur d'un pot limpé à plusieurs reste une estimation, et elle pousse à trop limper. Essai à six joueurs, sit and go à 15 bb : le premier à parler limpe 11 % des mains et n'en relance que 4 %. Écarté.
 - **Tapis à trois** : deux adversaires se prennent aussi des cartes l'un à l'autre. Sans en tenir compte, les trois parts ne faisaient que 93 à 97 % du pot. Corrigé avec le compte exact des paires de mains.
 - **Deux joueurs avec la même main** : la table des équités à trois ne tirait qu'une main par type, donc AK contre AK contre QQ n'était jamais mesuré et comptait pour zéro. Trouvé le 29 décembre au soir par le contrôle des as ; table d'équités refaite, toutes les ranges recalculées.
-- **Mesures des lignes semblables mises en commun.** Chaque ligne n'est mesurée que sur quelques dizaines de flops. L'ancien lissage, main par main dans la même ligne, faisait pire que la mesure brute : 4,9 % du pot d'erreur contre 3,8 %, vérifié sur 6 000 autres flops (cash, neuf joueurs, 100 bb). Rapprocher aussi les lignes de même position, même initiative, profondeur et largeur de ranges voisines donne 2,3 %, comme quatre fois plus de flops. Outil : `solver/examples/bruit.rs`.
 - **Un seul suiveur**, plus la grosse blinde. Suivre une relance derrière un suiveur, ou suivre une sur-relance sans avoir misé, n'est pas proposé.
 - **De 4 à 8 joueurs en cash et en tournoi : table de neuf, premières places couchées.** Sans prix ni prime, c'est le même coup. En sit and go et avec primes, le nombre de joueurs change la valeur des jetons : tables à part.
 - **EV comptée par rapport à abandonner le coup** : se coucher vaut toujours 0.
 
+## Essais écartés
+
+- Résoudre à fond, mesurer les flops, recommencer à neuf : les ranges sautent d'un extrême à l'autre.
+- Vingt à quarante passes de mesures avec le regret gardé : les mélanges sont bons, mais l'écart reste trop grand aux tables profondes.
+- Mettre en commun les mesures des lignes semblables d'une même table : mieux que rien, remplacé par le réseau.
+- Ajuster les fréquences après coup à la dernière valeur connue des flops : l'écart passe de 0,008 à 0,088 bb.
+- Donner au réseau les ranges de l'itération en cours : le calcul ne se fixe pas.
+
 ## Prochaine étape
 
-Calculer toutes les tables : `cargo run --release --manifest-path solver/Cargo.toml --bin ranges -- calculer`, reprenable. Fichiers dans `solver/target/bibliotheque`.
+1. Exemples pour le réseau, depuis `solver/` : `target/release/valeurs exemples --graine 1000 --tables 100000`, à laisser tourner plusieurs heures ; fichiers dans `target/exemples`, une table déjà écrite est sautée. Viser 1 000 tables ou plus.
+2. `python3 apprentissage/valeurs.py` (demande `pip install jax optax`), puis `cargo build --release --bins`.
+3. Contrôler `spin-3-15`, `cash-2-100` et `cash-9-100` avec `ranges calculer --id …`.
+4. Calculer toutes les tables : `cargo run --release --manifest-path solver/Cargo.toml --bin ranges -- calculer`, reprenable. Fichiers dans `solver/target/bibliotheque`. Puis `npm run ranges:pack`.

@@ -135,7 +135,7 @@ pub struct Solved {
 
 /// Itère, et recalcule la valeur des flops d'après la stratégie moyenne : souvent au début, puis de moins en moins,
 /// comme elle bouge.
-fn learn(f: &mut Field, price: &mut Pricer, rounds: u32) {
+pub fn learn(f: &mut Field, price: &mut Pricer, rounds: u32) {
     let mut next = f.rounds;
     for _ in 0..rounds {
         if f.rounds >= next {
@@ -207,7 +207,7 @@ pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
     }
 }
 
-fn compare(f: &Field, x: &[Row], y: &[Row]) -> (Vec<f32>, Drift) {
+pub fn compare(f: &Field, x: &[Row], y: &[Row]) -> (Vec<f32>, Drift) {
     let n = f.at.len();
     let (mut odds, mut drift) = (vec![0.0; n], vec![0.0; n]);
     f.visit(WRITTEN, &mut |id, p, reach| {

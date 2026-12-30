@@ -15,6 +15,11 @@ use crate::table::{Act, MAX};
 
 /// Part d'actions au hasard pendant l'apprentissage : chaque ligne reste apprise.
 const TREMBLE: f32 = 0.004;
+/// Hésitation, en part du pot : une main dont deux actions se valent à peu près joue les deux, à parts égales si elles
+/// se valent, et la seconde e fois moins souvent par tranche de cette perte. Bien plus petite que ce que coûte une
+/// mauvaise décision, et de l'ordre de l'erreur sur la valeur d'un flop : sans elle, cette erreur suffit à faire
+/// basculer une main d'une action à l'autre.
+const DOUBT: f32 = 0.005;
 /// Une suite plus rare n'est pas parcourue.
 const CUT: f32 = 1e-8;
 /// Une fin à trois plus probable que cela se partage d'après les équités à trois.
@@ -58,6 +63,9 @@ pub struct Field<'a> {
     /// EV de chaque action pour qui arrive au nœud, après `Mode::Keep`.
     pub gains: Vec<Row>,
     pub ends: Vec<End>,
+    /// Pot à chaque nœud, en grosses blindes, et part du pot qui fait hésiter une main.
+    pots: Vec<f32>,
+    pub doubt: f32,
     /// Gain d'une place déjà couchée, par nœud. Constant en jetons, pas en tournoi.
     outside: Vec<[f32; MAX]>,
     pub rounds: u32,
@@ -135,12 +143,23 @@ impl<'a> Field<'a> {
             play: zero,
             gains: vec![],
             ends: ends.collect(),
+            pots: vec![0.0; ring.tree.nodes.len()],
+            doubt: DOUBT,
             outside: vec![[0.0; MAX]; ring.tree.nodes.len()],
             rounds: 0,
             hasty: false,
             age: 0.0,
         };
         f.match_regrets();
+        for id in (0..f.pots.len()).rev() {
+            // Le pot d'une décision est le plus petit de ceux où elle mène : celui d'un joueur qui se couche.
+            f.pots[id] = match &ring.tree.nodes[id] {
+                Node::End(e) => ring.ends[*e].hand.pot() as f32 / ring.config.setup.big as f32,
+                Node::Act { kids, .. } => {
+                    kids.iter().map(|k| f.pots[*k as usize]).fold(f32::MAX, f32::min)
+                }
+            };
+        }
         // Avant tout calcul, une place couchée compte la moyenne des issues possibles.
         for id in (0..f.outside.len()).rev() {
             f.outside[id] = match &ring.tree.nodes[id] {
@@ -296,6 +315,22 @@ impl<'a> Field<'a> {
             }
         }
         if mode == Mode::Learn {
+            // Le mélange compte dans l'apprentissage de ce nœud, pas dans l'EV qu'il rend.
+            let mut mixed = out;
+            if self.doubt > 0.0 {
+                let mut met = Row::of(self.doubt * self.pots[id]);
+                for j in (0..self.players()).filter(|j| *j != me) {
+                    times(&mut met, &mass[j]);
+                }
+                for a in 0..n {
+                    let (g, p) = (&mut gains[a].0, &self.play[at + a].0);
+                    for i in 0..WIDE {
+                        let bonus = -met.0[i] * log(p[i].max(1e-6));
+                        g[i] += bonus;
+                        mixed.0[i] += p[i] * bonus;
+                    }
+                }
+            }
             let grown = self.age.powf(1.5);
             let up = grown / (grown + 1.0);
             let past = (self.age / (self.age + 1.0)).powi(2);
@@ -309,7 +344,7 @@ impl<'a> Field<'a> {
                 let r = &mut self.regret[at + a].0;
                 for i in 0..WIDE {
                     let x = r[i] * if r[i] > 0.0 { up } else { 0.5 };
-                    r[i] = x + g[i] - out.0[i];
+                    r[i] = x + g[i] - mixed.0[i];
                 }
                 let (s, p) = (&mut self.average[at + a].0, &self.play[at + a].0);
                 for i in 0..WIDE {
@@ -604,6 +639,14 @@ impl<'a> Field<'a> {
         }
         reach[*player] = old;
     }
+}
+
+/// Logarithme naturel à un centième près, assez simple pour être calculé sur huit mains à la fois.
+fn log(x: f32) -> f32 {
+    let bits = x.to_bits();
+    let power = (bits >> 23) as i32 - 127;
+    let m = f32::from_bits(bits & 0x7f_ffff | 0x3f80_0000);
+    (power as f32 + (-0.344_845 * m + 2.024_658) * m - 1.674_873) * std::f32::consts::LN_2
 }
 
 /// Compte pour zéro les nombres trop petits pour la représentation ordinaire : ils ralentissent tout calcul d'un
