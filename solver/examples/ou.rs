@@ -1,18 +1,23 @@
-//! Où se perd l'écart d'une table : par place, puis par décision. `ou <flops> <table>…`
+//! Où se perd l'écart d'une table : par place, puis par décision. `ou <flops> <itérations avant la première mesure> <après chacune> <table>…`
 use solver::{
     flop_value::Pricer, library::*, ring::Ring, sampling::Node, showdowns::Showdowns, vector::Field,
 };
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let flops: usize = args[0].parse().unwrap();
+    let rounds = [1, 2].map(|k| args[k].parse().unwrap());
     let cards = Showdowns::load("target/resolutions/equites.bin", 2);
-    for id in &args[1..] {
+    for id in &args[3..] {
         let e = entries().into_iter().find(|e| e.id() == *id).unwrap();
         let ring = Ring::new(e.config());
         let mut f = Field::new(&ring, &cards);
-        let plan = Plan { rounds: [2400, 600], turns: 5, flops, seed: 7 };
+        let plan = Plan { rounds, turns: 5, flops, seed: 7 };
         let done = solve(&mut f, &plan, 2);
-        println!("{id} : écart {:?}, {} lignes, {:.0} s", done.gap, done.lines, done.seconds);
+        let c = checks(&f, &done);
+        println!(
+            "{id} {rounds:?} : écart {:.4} à {:.4}, stabilité {:.4}, as {:.4}, {} lignes, {:.0} s",
+            done.gap[0], done.gap[1], c.drift, c.aces, done.lines, done.seconds
+        );
         for k in 0..2 {
             if k == 1 {
                 Pricer::new(None).run(&mut f, 1e-6, 0.2);
