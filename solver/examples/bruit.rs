@@ -5,7 +5,7 @@
 
 use solver::deal::TYPES;
 use solver::flop_value::{Pricer, sum};
-use solver::leaves::{measure, shares, spots};
+use solver::leaves::{CALM, measure, shares, spots};
 use solver::library::{Plan, entries, solve};
 use solver::ring::Ring;
 use solver::showdowns::{Row, Showdowns};
@@ -26,11 +26,22 @@ fn main() {
     // Erreur au carré, sans la variance de la seconde mesure : main par main, puis sur la range entière.
     let mut lost = [[[0.0f64; 2]; 4]; 2];
     let mut total = [0.0; 2];
+    // Variance réelle face à celle que donnerait un tirage au hasard : les flops, tirés par genre, varient moins.
+    let mut true_ = [[0.0f64; 2]; 4];
     for (k, s) in list.iter().enumerate() {
         let (a, b, guess) = (&first[k], &second[k], price.guess(&f, s));
         let more = a.beyond(&guess.quick);
         let group = (k >= 30) as usize;
         for p in 0..2 {
+            let n = [10, 40, 150].iter().filter(|x| counts[k] >= **x).count();
+            for t in 0..TYPES {
+                let ([x, w, v], [y, u, z]) = (a.cells()[p][t], b.cells()[p][t]);
+                if w > 0.0 && u > 0.0 {
+                    let part = (s.ranges[p].0[t] * cards.combos.0[t]) as f64;
+                    true_[n][0] += part * (x / w - y / u).powi(2);
+                    true_[n][1] += part * (v / w.powi(2) + z / u.powi(2));
+                }
+            }
             let mut raw = Row::of(0.0);
             (0..TYPES).for_each(|t| raw.0[t] = (a.cells()[p][t][0] / a.cells()[p][t][1].max(1e-9)) as f32);
             let says = [Row::of(0.0), guess.quick[p], raw, sum(&guess.quick[p], &more[p])];
@@ -43,16 +54,17 @@ fn main() {
                     let w = (s.ranges[p].0[t] * cards.combos.0[t]) as f64 / whole;
                     level += w * said.0[t] as f64;
                     if weight > 0.0 {
-                        let far = (said.0[t] as f64 - sum / weight).powi(2) - square / weight.powi(2);
+                        let far = (said.0[t] as f64 - sum / weight).powi(2) - CALM * square / weight.powi(2);
                         lost[group][n][0] += w * s.stake as f64 * s.pot as f64 * far;
                     }
                 }
                 let [sum, weight, square] = b.cells()[p][TYPES];
-                let far = (level - sum / weight).powi(2) - square / weight.powi(2);
+                let far = (level - sum / weight).powi(2) - CALM * square / weight.powi(2);
                 lost[group][n][1] += s.stake as f64 * s.pot as f64 * far;
             }
         }
     }
+    println!("variance réelle, moins de 10, 40, 150 flops et plus : {:.2?}", true_.map(|x| x[0] / x[1]));
     println!("{:24} {:>8} {:>8}", "erreur, part du pot", "main", "range");
     for (g, group) in ["30 lignes principales", "les autres"].iter().enumerate() {
         println!("{group}");

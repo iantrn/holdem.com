@@ -3,8 +3,8 @@
 //! Lu par `src/strategy/range-library.ts`. Critères de qualité : docs/nuit/RANGES.md.
 
 use crate::deal::TYPES;
-use crate::flop_value::{Pricer, set, sum};
-use crate::leaves::{Spot, measure, noise, shares, spots};
+use crate::flop_value::Pricer;
+use crate::leaves::{Measure, Spot, measure, noise, shares, spots};
 use crate::prize::{Bounty, Prizes};
 use crate::ring::Config;
 use crate::sampling::Node;
@@ -95,9 +95,9 @@ pub fn entries() -> Vec<Entry> {
 
 /// Ce que coûte un calcul.
 pub struct Plan {
-    /// Itérations de chacun des deux calculs, puis itérations communes.
+    /// Itérations avant une mesure, puis après.
     pub rounds: [u32; 2],
-    /// Flops de la mesure finale.
+    /// Flops des trois mesures.
     pub flops: usize,
     pub seed: u64,
 }
@@ -149,36 +149,51 @@ fn learn(f: &mut Field, price: &mut Pricer, rounds: u32) {
     f.settle();
 }
 
-/// Deux calculs indépendants, chacun avec son réseau, donnent la stabilité. Leur moyenne sert de départ à un
-/// troisième, avec les deux réseaux, qui est publié. L'EV et l'écart viennent ensuite de vrais flops, mesurés avec
-/// les ranges publiées.
+/// Mesure sur de vrais flops les lignes qui comptent, avec les ranges de `play`, et corrige la table. Rend les
+/// lignes, les mesures et le nombre de flops.
+fn check(f: &mut Field, price: &mut Pricer, plan: &Plan, turn: u64, threads: usize) -> (Vec<Spot>, Vec<Measure>, usize) {
+    price.run(f, LENT, MARGIN);
+    f.look();
+    let mut list = spots(f, MEASURED, MARGIN);
+    list.retain(|s| s.stake >= MEASURED * s.pot as f32);
+    let counts = shares(&list, plan.flops / 3, LEAST);
+    let found = measure(f, &list, &counts, threads, plan.seed ^ (turn << 56));
+    price.correct(f, &list, &found);
+    (list, found, counts.iter().sum())
+}
+
+/// Un calcul complet, avec son réseau et ses flops : apprend, mesure, corrige, reprend.
+fn draft(f: &mut Field, plan: &Plan, k: usize, threads: usize) -> (Pricer, usize) {
+    let mut price = Pricer::new(Some(k));
+    learn(f, &mut price, plan.rounds[0]);
+    let used = check(f, &mut price, plan, k as u64 + 1, threads).2;
+    learn(f, &mut price, plan.rounds[1]);
+    (price, used)
+}
+
+/// Deux calculs indépendants donnent la stabilité. Leur moyenne sert de départ à un troisième, avec les deux
+/// réseaux et les deux séries de mesures : c'est lui qu'on publie. L'EV et l'écart viennent d'autres flops, tirés à
+/// la fin.
 pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
     let started = Instant::now();
     let mut twin = Field::new(f.ring, f.cards);
-    thread::scope(|s| {
-        s.spawn(|| learn(&mut twin, &mut Pricer::new(Some(1)), plan.rounds[0]));
-        learn(f, &mut Pricer::new(Some(0)), plan.rounds[0]);
+    let half = threads.div_ceil(2);
+    let (a, b) = thread::scope(|s| {
+        let other = s.spawn(|| draft(&mut twin, plan, 1, half));
+        (draft(f, plan, 0, half), other.join().unwrap())
     });
     let (x, y) = (f.play.clone(), twin.play.clone());
     f.blend(&twin);
-    let mut price = Pricer::new(None);
+    let first = a.1 + b.1;
+    let mut price = Pricer::both(a.0, b.0);
     learn(f, &mut price, plan.rounds[1]);
-    price.run(f, LENT, MARGIN);
-    f.look();
-    let list: Vec<Spot> =
-        spots(f, MEASURED, MARGIN).into_iter().filter(|s| s.stake >= MEASURED * s.pot as f32).collect();
-    let counts = shares(&list, plan.flops, LEAST);
-    let found = measure(f, &list, &counts, threads, plan.seed);
+    let (list, found, count) = check(f, &mut price, plan, 3, threads);
+    let gaps = f.gaps();
     let (mut errors, mut weight) = (0.0, 0.0);
     for (s, m) in list.iter().zip(&found) {
-        let guess = price.guess(f, s);
-        let beyond = m.beyond(&guess.quick);
-        set(f, s, [0, 1].map(|p| sum(&sum(&guess.quick[p], &guess.more[p]), &beyond[p])));
-        f.ends[s.end].solved = true;
         errors += s.odds as f64 * (noise(m, 0) + noise(m, 1));
         weight += 2.0 * s.odds as f64;
     }
-    let gaps = f.gaps();
     let (odds, drift) = compare(f, &x, &y);
     Solved {
         gaps,
@@ -186,7 +201,7 @@ pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
         guessed: guessed(f),
         odds,
         lines: list.len(),
-        flops: counts.iter().sum(),
+        flops: first + count,
         noise: errors / f64::max(weight, 1e-30),
         seconds: started.elapsed().as_secs_f64(),
     }

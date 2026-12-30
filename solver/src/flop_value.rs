@@ -9,7 +9,7 @@ use crate::ring::Ring;
 use crate::sampling::Rng;
 use crate::showdowns::Row;
 use crate::tree::Rake;
-use crate::leaves::{Spot, spots};
+use crate::leaves::{Measure, Spot, spots};
 use crate::vector::{Field, dot};
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -172,6 +172,12 @@ pub struct Guess {
     pub more: [Row; 2],
 }
 
+impl Guess {
+    pub fn whole(&self) -> [Row; 2] {
+        [0, 1].map(|p| sum(&self.quick[p], &self.more[p]))
+    }
+}
+
 impl Net {
     fn guess(&self, facts: &[f32; FACTS], ranges: &[Row; 2], combos: &Row) -> [Vec<f32>; 2] {
         let mut input = Vec::with_capacity(FACTS + 2 * TYPES);
@@ -192,20 +198,53 @@ impl Net {
 pub struct Pricer {
     nets: &'static [Net],
     facts: HashMap<usize, [f32; FACTS]>,
+    /// Ce que de vrais flops ont montré que le réseau manque, par ligne : la suite de l'apprentissage le garde.
+    learned: HashMap<usize, [Row; 2]>,
 }
 
 impl Pricer {
     /// Un seul réseau, ou la moyenne de tous.
     pub fn new(one: Option<usize>) -> Pricer {
-        Pricer { nets: one.map_or(nets(), |k| &nets()[k..=k]), facts: HashMap::new() }
+        Pricer { nets: one.map_or(nets(), |k| &nets()[k..=k]), facts: HashMap::new(), learned: HashMap::new() }
+    }
+
+    /// Les deux réseaux, et la moyenne de ce que deux calculs ont appris sur de vrais flops.
+    pub fn both(a: Pricer, b: Pricer) -> Pricer {
+        let mut out = Pricer { nets: nets(), facts: a.facts, learned: a.learned };
+        for (end, more) in b.learned {
+            let mean = |x: &[Row; 2]| {
+                [0, 1].map(|p| {
+                    let mut row = sum(&x[p], &more[p]);
+                    row.0.iter_mut().for_each(|v| *v /= 2.0);
+                    row
+                })
+            };
+            let both = out.learned.get(&end).map_or(more, mean);
+            out.learned.insert(end, both);
+        }
+        out
     }
 
     /// `rare`, `margin` : lignes et mains retenues, voir `spots`. À appeler après `settle`.
     pub fn run(&mut self, f: &mut Field, rare: f32, margin: f32) {
         f.look();
         for s in spots(f, rare, margin) {
-            let guess = self.guess(f, &s);
-            set(f, &s, [0, 1].map(|p| sum(&guess.quick[p], &guess.more[p])));
+            let mut value = self.guess(f, &s).whole();
+            if let Some(more) = self.learned.get(&s.end) {
+                value = [0, 1].map(|p| sum(&value[p], &more[p]));
+            }
+            set(f, &s, value);
+        }
+    }
+
+    /// Corrige la table et la suite de l'apprentissage par les mesures de `list`.
+    pub fn correct(&mut self, f: &mut Field, list: &[Spot], found: &[Measure]) {
+        for (s, m) in list.iter().zip(found) {
+            let guess = self.guess(f, s);
+            let more = m.beyond(&guess.quick);
+            set(f, s, [0, 1].map(|p| sum(&guess.whole()[p], &more[p])));
+            f.ends[s.end].solved = true;
+            self.learned.insert(s.end, more);
         }
     }
 

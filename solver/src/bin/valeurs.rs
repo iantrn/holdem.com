@@ -1,7 +1,7 @@
 //! Exemples pour le réseau qui prédit la valeur d'un flop (`flop_value`). Sans argument, donne les commandes.
 
 use solver::deal::TYPES;
-use solver::flop_value::{WIDTHS, density, disturb, facts, width};
+use solver::flop_value::{Pricer, WIDTHS, density, disturb, facts, width};
 use solver::leaves::{FINE, Found, QUICK, Spot, flops, solve, spots};
 use solver::library::Entry;
 use solver::ring::Ring;
@@ -68,10 +68,19 @@ fn examples(cards: &Showdowns, seed: u64) -> Vec<u8> {
     let mut rng = Rng::new(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1);
     let ring = Ring::new(table(&mut rng).config());
     let mut f = Field::new(&ring, cards);
+    let mut price = Pricer::new(None);
     let mut out = vec![];
     // Des ranges moyennes, et d'autres telles qu'une itération les joue : le réseau sert aussi pendant l'apprentissage.
     for (rounds, settled) in [(20, true), (40, false), (100, true), (7, false)] {
-        (0..rounds).for_each(|_| f.iterate());
+        for k in 0..rounds {
+            // Les réseaux déjà appris rapprochent ces tables de celles qu'ils serviront à calculer.
+            if k % 10 == 0 {
+                f.settle();
+                price.run(&mut f, 1e-6, 0.2);
+                f.resume();
+            }
+            f.iterate();
+        }
         if settled {
             f.settle();
         }

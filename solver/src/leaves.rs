@@ -272,6 +272,9 @@ pub fn solve(f: &Field, spot: &Spot, flop: &[Card; 3], shift: f32, how: Effort) 
     out
 }
 
+/// Les flops d'une ligne, tirés par genre, donnent une moyenne deux fois moins variable que des flops au hasard
+/// (`examples/bruit.rs`).
+pub const CALM: f64 = 0.5;
 /// Dispersion ordinaire de la valeur d'une main d'un flop à l'autre, en part du pot.
 const SPREAD: f64 = 0.2;
 
@@ -358,14 +361,14 @@ impl Measure {
     }
 }
 /// Plus il est grand, moins une mesure sert aux mains voisines.
-const NARROW: f64 = 0.5;
+const NARROW: f64 = 1.0;
 /// Le plus grand écart ordinaire admis entre le réseau et les mesures.
 const USUAL: f64 = 0.05;
 
 /// Moyenne et erreur type d'une case. Peu de flops mesurent mal leur propre dispersion : elle part d'une valeur
 /// ordinaire.
 fn estimate([sum, weight, square]: &[f64; 3]) -> Option<[f64; 2]> {
-    let spread = (square + 4.0 * SPREAD * SPREAD) / (weight + 4.0);
+    let spread = CALM * (square + 4.0 * SPREAD * SPREAD) / (weight + 4.0);
     (*weight > 0.0).then(|| [sum / weight, (spread / weight).sqrt()])
 }
 
