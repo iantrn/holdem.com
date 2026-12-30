@@ -241,7 +241,7 @@ impl Pricer {
     pub fn correct(&mut self, f: &mut Field, list: &[Spot], found: &[Measure]) {
         for (s, m) in list.iter().zip(found) {
             let guess = self.guess(f, s);
-            let more = m.beyond(&guess.quick);
+            let more = m.beyond(&guess.quick, &s.ranges, &f.cards.combos);
             set(f, s, [0, 1].map(|p| sum(&guess.whole()[p], &more[p])));
             f.ends[s.end].solved = true;
             self.learned.insert(s.end, more);

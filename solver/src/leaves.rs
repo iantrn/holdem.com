@@ -334,36 +334,60 @@ impl Measure {
         &self.0
     }
 
-    /// Ce que ces mesures ajoutent à la valeur prédite `said`, par joueur. Une main profite des mesures de ses
-    /// voisines, puis l'écart se rapproche de zéro, d'autant plus que son erreur type est grande face à l'écart
-    /// ordinaire de la ligne (Bayes empirique). Contrôlé sur des flops qui n'ont pas servi (`examples/bruit.rs`).
-    pub fn beyond(&self, said: &[Row; 2]) -> [Row; 2] {
-        static CLOSE: OnceLock<Vec<[f64; TYPES]>> = OnceLock::new();
-        let close = CLOSE.get_or_init(|| closeness(NARROW));
+    /// Ce que ces mesures ajoutent à la valeur prédite `said`, par joueur. `ranges` : poids de chaque main. D'abord le
+    /// décalage commun à toute la range, le mieux mesuré et celui qui décide des fréquences totales ; puis ce que
+    /// partagent des mains assez proches, puis très proches. Chaque étage part de ce que laisse le précédent, et se
+    /// rapproche de zéro d'autant plus que son erreur type est grande face à l'écart ordinaire de la ligne (Bayes
+    /// empirique). Contrôlé sur des flops qui n'ont pas servi (`examples/bruit.rs`).
+    pub fn beyond(&self, said: &[Row; 2], ranges: &[Row; 2], combos: &Row) -> [Row; 2] {
+        static CLOSE: OnceLock<Vec<Vec<[f64; TYPES]>>> = OnceLock::new();
+        let close = CLOSE.get_or_init(|| NARROW.map(closeness).to_vec());
         [0, 1].map(|p| {
-            let gaps: Vec<Option<[f64; 2]>> = (0..TYPES)
+            let mut gaps: Vec<Option<[f64; 2]>> = (0..TYPES)
                 .map(|t| estimate(&self.0[p][t]).map(|[x, e]| [x - said[p].0[t] as f64, e]))
                 .collect();
-            let list = || gaps.iter().flatten();
-            let own = list().map(|[x, e]| x * x - e * e).sum::<f64>() / list().count().max(1) as f64;
-            let own = own.clamp(1e-6, USUAL * USUAL);
-            let mut out = Row::of(0.0);
-            for (t, near) in close.iter().enumerate() {
-                let [sum, weight] = gaps.iter().zip(near).fold([0.0; 2], |[a, b], (x, near)| {
-                    let Some([x, e]) = x else { return [a, b] };
-                    let w = near / (e * e + 1e-4);
-                    [a + w * x, b + w]
-                });
-                out.0[t] = (sum / (weight + 1.0 / own)) as f32;
+            let (mut level, mut total) = (0.0, 0.0);
+            for t in 0..TYPES {
+                let w = (ranges[p].0[t] * combos.0[t]) as f64;
+                level += w * said[p].0[t] as f64;
+                total += w;
+            }
+            let mut common = 0.0;
+            if let Some([x, e]) = estimate(&self.0[p][TYPES]) {
+                let gap = x - level / total.max(1e-30);
+                common = gap * LEVEL * LEVEL / (LEVEL * LEVEL + e * e);
+            }
+            let mut out = Row::of(common as f32);
+            gaps.iter_mut().flatten().for_each(|x| x[0] -= common);
+            for close in close {
+                let list = || gaps.iter().flatten();
+                let own = list().map(|[x, e]| x * x - e * e).sum::<f64>() / list().count().max(1) as f64;
+                let own = own.clamp(1e-6, USUAL * USUAL);
+                let more: Vec<f64> = close
+                    .iter()
+                    .map(|near| {
+                        let [sum, weight] = gaps.iter().zip(near).fold([0.0; 2], |[a, b], (x, near)| {
+                            let Some([x, e]) = x else { return [a, b] };
+                            let w = near / (e * e + 1e-4);
+                            [a + w * x, b + w]
+                        });
+                        sum / (weight + 1.0 / own)
+                    })
+                    .collect();
+                for (t, m) in more.into_iter().enumerate() {
+                    out.0[t] += m as f32;
+                    gaps[t].iter_mut().for_each(|x| x[0] -= m);
+                }
             }
             out
         })
     }
 }
-/// Plus il est grand, moins une mesure sert aux mains voisines.
-const NARROW: f64 = 1.0;
-/// Le plus grand écart ordinaire admis entre le réseau et les mesures.
+/// Portée des deux étages : plus un nombre est grand, moins une mesure sert aux mains voisines.
+const NARROW: [f64; 2] = [0.1, 1.0];
+/// Écart ordinaire entre le réseau et les mesures, au plus pour une main, puis pour la range entière.
 const USUAL: f64 = 0.05;
+const LEVEL: f64 = 0.02;
 
 /// Moyenne et erreur type d'une case. Peu de flops mesurent mal leur propre dispersion : elle part d'une valeur
 /// ordinaire.

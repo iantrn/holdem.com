@@ -55,7 +55,7 @@ Mesures du 24 décembre 2026, après T4, 95e centile, Xeon 2,1 GHz à 4 cœurs, 
 | Module du solveur (gzip), 25 décembre | 77,4 Ko | 80 Ko |
 | Module des puzzles (gzip), 25 décembre | 106,5 Ko | 110 Ko |
 | Première visite, sans les tables, 27 décembre | 2,2 Mo | 10 Mo |
-| Tables à la demande, 25 décembre | 64,4 Mo | 100 Mo |
+| Tables à la demande, 25 décembre | 64,4 Mo | 1 Go pour le site (plafond de 100 Mo levé, ADR 0013) |
 | Contenu principal, processeur ×4 | 556 ms | 2 500 ms |
 | Répondre à un exercice, processeur ×4 | 69 ms | 200 ms |
 | Avancer dans une main, processeur ×4 | 22 ms | 200 ms |

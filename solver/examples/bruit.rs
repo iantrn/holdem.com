@@ -30,7 +30,7 @@ fn main() {
     let mut true_ = [[0.0f64; 2]; 4];
     for (k, s) in list.iter().enumerate() {
         let (a, b, guess) = (&first[k], &second[k], price.guess(&f, s));
-        let more = a.beyond(&guess.quick);
+        let more = a.beyond(&guess.quick, &s.ranges, &cards.combos);
         let group = (k >= 30) as usize;
         for p in 0..2 {
             let n = [10, 40, 150].iter().filter(|x| counts[k] >= **x).count();

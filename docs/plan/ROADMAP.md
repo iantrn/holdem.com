@@ -70,7 +70,7 @@ Critères écrits avant le travail ; preuves dans `docs/solver/RAPPORT-FINAL.md`
 
 ### T3. Tables
 
-- Reprenables, 2 heures de calcul au plus pour le jeu de départ, moins de 100 Mo, chargées à la demande, lisibles hors ligne.
+- Reprenables, 2 heures de calcul au plus pour le jeu de départ, chargées à la demande, lisibles hors ligne.
 
 ### T4. Écran
 

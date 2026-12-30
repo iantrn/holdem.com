@@ -7,8 +7,9 @@
 ## Calcul
 
 - `solver/src/vector.rs` : à chaque passage, les 169 mains de chaque place parcourent tout l'arbre (DCFR). Pas de tirage au sort, donc pas de bruit, et l'exploitabilité se mesure.
-- `solver/src/leaves.rs` : un coup qui va au flop à deux vaut ce que notre solveur d'après flop trouve sur de vrais flops, avec les ranges de cette ligne. La plupart des flops sont résolus sur peu de cartes, un sur douze sur beaucoup plus ; l'écart entre les deux corrige les autres.
-- `solver/src/library.rs` : vingt passes, où les ranges donnent la valeur des flops et inversement. Deux calculs indépendants, puis une mesure finale sur des flops neufs.
+- `solver/src/flop_value.rs` : un petit réseau prédit la valeur d'un coup qui va au flop à deux, d'après les deux ranges, les tapis, l'initiative et ce que vaut un jeton. Il apprend sur nos seules résolutions de flops (`bin/valeurs.rs`, puis `apprentissage/valeurs.py`) ; ses poids sont dans `solver/data/valeurs.bin`. Il ne sert qu'au calcul en natif, jamais dans l'application.
+- `solver/src/leaves.rs` : dans chaque table, de vrais flops, résolus avec les ranges de chaque ligne, corrigent ensuite ce que le réseau manque.
+- `solver/src/library.rs` : deux calculs indépendants, chacun avec son réseau et ses flops, puis un troisième qui part de leur moyenne et qu'on publie. Une mesure finale, sur des flops neufs, donne l'EV et l'exploitabilité.
 - Une fin à trois joueurs et plus garde une valeur estimée, tirée de `realization.rs`. L'écran donne la part des coups concernés.
 
 Critères de qualité, essais écartés et mesures : [docs/nuit/RANGES.md](../../nuit/RANGES.md).
