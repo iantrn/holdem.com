@@ -340,7 +340,9 @@ function Seats({
 
 const DOUBTS: Record<Doubt, string> = {
   rare: t('Décision très rare : le calcul y a passé peu de temps.'),
-  instable: t('Deux calculs sur des flops différents ne s’accordent pas bien.'),
+  instable: t(
+    'Deux calculs indépendants donnent des fréquences différentes. Compare l’EV des actions avant de t’y fier.',
+  ),
   estimee: t('Beaucoup de ces coups finissent à trois ou plus, où la valeur du flop est estimée.'),
   exploitable: t('Une place gagnerait encore à changer de stratégie.'),
   as: t('Des as s’y couchent parfois.'),
