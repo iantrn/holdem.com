@@ -34,6 +34,12 @@ fn take(e: &Entry) -> bool {
 /// Une itération ne coûte rien à deux ou trois joueurs. À neuf, elle prend un quart de seconde.
 fn plan(e: &Entry, effort: f64, seed: u64) -> Plan {
     let (rounds, turns, flops) = match e.players {
+        // À primes, presque tout se joue à tapis : une petite relance reste si rare que sa valeur bouge avec ses
+        // ranges. Des mesures rapprochées la suivent, de longues phases l'en éloignaient (0,07 bb d'écart au lieu de
+        // 0,002 à trois joueurs).
+        3.. if e.format.ends_with("ko") => {
+            ([450, 100], 15, if e.bb > 30 && e.players > 3 { 6000.0 } else { 2500.0 })
+        }
         2 => ([6000, 1600], 5, 1200.0),
         3 => ([3000, 800], 5, 1500.0),
         // À fort tapis, plusieurs centaines de lignes vont au flop.

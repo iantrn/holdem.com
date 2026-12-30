@@ -92,6 +92,8 @@ Dans le sit and go à 4 joueurs 15 bb, les as se couchaient à 5,6 % sur une rel
 
 Primes à 6 joueurs : la petite relance n'est presque jamais jouée, sa range tient en quelques mains et sa valeur saute d'une mesure à l'autre. Quinze passes au lieu de cinq, avec deux fois plus de flops : 0,009.
 
+Knockout 3 joueurs, suite (23 h 40 UTC) : la table finie avec l'effacement restait à 0,070 bb. L'essai gardait des phases courtes (450 puis 100 itérations), la table des longues (3000 puis 800) : entre deux mesures, les ranges de la petite relance s'éloignaient de celles qu'on avait mesurées. À 900 flops, phases courtes : 0,0024 avec cinq passes, 0,0018 avec quinze. Primes et knockout à trois joueurs et plus : phases courtes et quinze passes (`plan`). Les trois tables à refaire le sont avec ce réglage ; `ko-6-20`, `ko-9-20`, `pko-3-20` et `pko-9-20` passaient déjà les critères.
+
 Les tables finies avant 22 h 30 UTC ont l'ancien réglage ; seules `ko-3-20`, `sng-4-15` et `pko-6-20` sont refaites, les autres passent ces critères ou ne dépassent que la stabilité.
 
 ## Prochaine étape
