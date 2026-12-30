@@ -202,6 +202,12 @@ impl<'a> Field<'a> {
         self.match_regrets();
     }
 
+    /// Ne garde qu'un dixième des regrets. Ceux du début se comptent face à des ranges au hasard : à une décision
+    /// devenue rare depuis, ils pesaient encore des centaines d'itérations plus tard, et des as s'y couchaient.
+    pub fn fade(&mut self) {
+        self.regret.iter_mut().for_each(|r| r.0.iter_mut().for_each(|x| *x *= 0.1));
+    }
+
     /// Ajoute la stratégie moyenne d'un autre calcul de la même table, puis joue la moyenne des deux.
     pub fn blend(&mut self, other: &Field) {
         for (a, b) in self.average.iter_mut().zip(&other.average) {

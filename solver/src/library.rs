@@ -253,6 +253,9 @@ fn settle(
         .sum()
 }
 
+/// Itérations avant le premier oubli (`Field::fade`) ; les suivants, chaque fois que leur nombre double.
+const START: u32 = 30;
+
 /// Deux calculs indépendants, chacun avec son réseau et ses flops, donnent la stabilité. Leur moyenne sert de départ à
 /// un troisième, avec les deux réseaux et toutes les mesures : c'est lui qu'on publie, et `bounds` le contrôle.
 pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
@@ -261,7 +264,13 @@ pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
     let half = threads.div_ceil(2);
     let draft = |f: &mut Field, k: usize| {
         let mut price = Pricer::new(Some(k));
-        learn(f, &mut price, plan.rounds[0]);
+        let mut next = START;
+        while 2 * next <= plan.rounds[0] {
+            learn(f, &mut price, next - f.rounds);
+            f.fade();
+            next *= 2;
+        }
+        learn(f, &mut price, plan.rounds[0] - f.rounds);
         let used = settle(f, &mut price, plan, plan.turns, k as u64 + 1, half);
         (price, used)
     };
