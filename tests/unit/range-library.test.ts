@@ -175,10 +175,16 @@ test('chaque table respecte les critères ou porte une réserve', () => {
     expect(doubts.includes('instable'), table.id).toBe(table.drift > QUALITY.drift);
     // Au-delà, une table ne se publie pas du tout.
     expect(table.gap, table.id).toBeLessThan(5 * QUALITY.gap);
+    // La borne basse ne dépasse pas la haute, et l'écart affiché est leur milieu.
+    const [low, high] = table.between;
+    expect(low, table.id).toBeLessThanOrEqual(high);
+    expect(table.gap, table.id).toBeCloseTo((low + high) / 2, 3);
     for (const part of table.starts.keys()) {
       const { count, node } = partOf(table, part);
       for (let i = 0; i < count; i += 97) {
         const n = node(i);
+        // Une place qui ne peut que se coucher n'a rien à décider.
+        expect(n.moves.length, `${table.id}, nœud ${i}`).toBeGreaterThan(1);
         expect(nodeDoubts(n).includes('rare')).toBe(n.odds < QUALITY.odds);
         for (const next of n.next) expect(next).toBeGreaterThanOrEqual(-2);
         for (const g of [0, 40, 168])
