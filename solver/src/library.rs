@@ -113,8 +113,8 @@ const MEASURED: f32 = 2e-5;
 const LENT: f32 = 1e-6;
 /// Une main dont l'action coûte plus que cette part du pot n'est pas mesurée.
 const MARGIN: f32 = 0.2;
-/// Flops d'une ligne mesurée, au moins.
-const LEAST: usize = 8;
+/// Flops d'une ligne à chaque mesure, en moyenne, au moins : pendant le calcul, puis au contrôle final.
+const LEAST: [f64; 2] = [0.3, 1.0];
 /// Une décision plus rare n'est pas écrite.
 const WRITTEN: f32 = 1e-7;
 /// Pas de fréquence d'un fichier.
@@ -171,7 +171,7 @@ fn lines(f: &mut Field, price: &mut Pricer) -> Vec<Spot> {
 /// Mesure ces lignes sur de vrais flops et corrige la table. Rend le nombre de flops.
 fn check(f: &mut Field, price: &mut Pricer, flops: usize, seed: u64, threads: usize) -> usize {
     let list = lines(f, price);
-    let counts = shares(&list, flops, LEAST);
+    let counts = shares(&list, flops, LEAST[0], seed);
     let found = measure(f, &list, &counts, threads, seed);
     price.correct(f, &list, found, KEEP);
     counts.iter().sum()
@@ -192,7 +192,7 @@ pub struct Last {
 /// `price` comprises.
 pub fn bounds(f: &mut Field, price: &mut Pricer, flops: usize, seed: u64, threads: usize) -> Last {
     let list = lines(f, price);
-    let counts = shares(&list, flops / 2, LEAST);
+    let counts = shares(&list, flops / 2, LEAST[1], seed);
     let found = [0, 1].map(|k| measure(f, &list, &counts, threads, seed ^ (k << 40)));
     let (mut errors, mut weight) = (0.0, 0.0);
     for (s, m) in list.iter().zip(&found[0]) {

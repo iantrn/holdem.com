@@ -437,6 +437,11 @@ impl Measure {
         self
     }
 
+    /// Vrai si un flop au moins a été résolu.
+    pub fn measured(&self) -> bool {
+        !self.flops.is_empty()
+    }
+
     /// Ajoute d'autres mesures à celles-ci, qui ne comptent plus que pour `keep`.
     pub fn add(&mut self, more: Measure, keep: f64) {
         self.flops.iter_mut().for_each(|x| x.worth *= keep);
@@ -524,11 +529,18 @@ fn estimate([mean, count, variance]: &Cell, which: usize) -> Option<[f64; 2]> {
 
 /// Partage `total` flops entre les lignes, au moins `least` chacune. L'erreur d'une ligne compte selon son
 /// importance, et baisse comme la racine du nombre de flops : la somme des erreurs est la plus petite à la
-/// puissance deux tiers.
-pub fn shares(list: &[Spot], total: usize, least: usize) -> Vec<usize> {
+/// puissance deux tiers. Une part de moins d'un flop n'en donne un que de temps en temps, selon `seed`.
+pub fn shares(list: &[Spot], total: usize, least: f64, seed: u64) -> Vec<usize> {
     let size = |s: &Spot| (s.stake as f64).powf(2.0 / 3.0);
     let sum: f64 = list.iter().map(size).sum();
-    list.iter().map(|s| ((total as f64 * size(s) / sum) as usize).clamp(least, 5000)).collect()
+    let mut upto = Rng::new(seed).unit() as f64;
+    list.iter()
+        .map(|s| {
+            let from = upto.floor();
+            upto += (total as f64 * size(s) / sum).max(least);
+            (upto.floor() - from) as usize
+        })
+        .collect()
 }
 
 /// Ressemblance de deux types de main : même genre (paire, assortie, dépareillée) et rangs voisins. `narrow` :

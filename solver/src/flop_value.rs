@@ -253,7 +253,7 @@ impl Pricer {
             };
             let more = seen.smooth();
             set(f, s, [0, 1].map(|p| sum(&guess[p], &more[p])));
-            f.ends[s.end].solved = true;
+            f.ends[s.end].solved = seen.measured();
             self.learned.insert(s.end, more);
         }
     }

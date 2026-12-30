@@ -22,7 +22,7 @@ fn main() {
     learn(&mut f, &mut price, 600);
     f.look();
     let list = spots(&f, 2e-5, 0.2);
-    let counts = shares(&list, flops.parse().unwrap(), 2);
+    let counts = shares(&list, flops.parse().unwrap(), 2.0, 1);
     let [first, second] = [0, 1].map(|k| measure(&f, &list, &counts, 4, (k + 9) << 50));
     // Par ligne : écart entre les deux mesures, en multiples de l'erreur annoncée ; puis erreur au carré de ce
     // qu'annoncent le réseau, la mesure et les deux ensemble, sans la variance de la seconde mesure.

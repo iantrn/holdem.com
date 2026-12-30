@@ -31,16 +31,13 @@ fn take(e: &Entry) -> bool {
     std::fs::write(path, std::process::id().to_string()).is_ok()
 }
 
-/// À court tapis, peu de coups voient un flop. À deux, chaque ligne pèse lourd dans les gains : elle se mesure sur
-/// plus de flops. Une table à neuf coûte cent fois plus par itération ; ses centaines de lignes demandent plus de flops
-/// que ce total (`LEAST`), et elle se fixe plus vite : trois mesures suffisent.
+/// Une itération ne coûte rien à deux ou trois joueurs. À neuf, elle prend un quart de seconde.
 fn plan(e: &Entry, effort: f64, seed: u64) -> Plan {
-    let flops = match e.bb {
-        ..=12 => 3000.0,
-        ..=25 => 6000.0,
-        _ => 10_000.0,
+    let (rounds, turns, flops) = match e.players {
+        2 => ([6000, 1600], 5, 1200.0),
+        3 => ([3000, 800], 5, 1500.0),
+        _ => ([450, 100], 5, 2000.0),
     };
-    let (rounds, turns) = if e.players <= 3 { ([1500, 400], 5) } else { ([450, 100], 3) };
     Plan { rounds, turns, flops: (effort * flops) as usize, seed }
 }
 
