@@ -288,7 +288,13 @@ pub type Found = [[[f64; 2]; CELLS]; 2];
 const PAIRED: usize = 10;
 
 /// Mesure chaque ligne de `list` sur `counts` flops : calcul rapide, puis ce qu'un calcul fin y change.
-pub fn measure(f: &Field, list: &[Spot], counts: &[usize], threads: usize, seed: u64) -> Vec<[Measure; 2]> {
+pub fn measure(
+    f: &Field,
+    list: &[Spot],
+    counts: &[usize],
+    threads: usize,
+    seed: u64,
+) -> Vec<[Measure; 2]> {
     let jobs: Vec<(usize, [Card; 3], f32, bool)> = list
         .iter()
         .zip(counts)
@@ -306,7 +312,9 @@ pub fn measure(f: &Field, list: &[Spot], counts: &[usize], threads: usize, seed:
             .map(|_| {
                 s.spawn(|| {
                     let mut out = vec![];
-                    while let Some((i, flop, shift, paired)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    while let Some((i, flop, shift, paired)) =
+                        jobs.get(next.fetch_add(1, Ordering::Relaxed))
+                    {
                         let one = |how| solve(f, &list[*i], flop, *shift, how);
                         let quick = one(QUICK);
                         let more = paired.then(|| {
@@ -382,23 +390,26 @@ impl Measure {
         static CLOSE: OnceLock<Vec<Vec<[f64; TYPES]>>> = OnceLock::new();
         let close = CLOSE.get_or_init(|| NARROW.map(closeness).to_vec());
         [0, 1].map(|p| {
-            let mut gaps: Vec<Option<[f64; 2]>> = self.0[p][..TYPES].iter().map(|x| estimate(x, spread[0])).collect();
+            let mut gaps: Vec<Option<[f64; 2]>> =
+                self.0[p][..TYPES].iter().map(|x| estimate(x, spread[0])).collect();
             let common = estimate(&self.0[p][TYPES], spread[1])
                 .map_or(0.0, |[x, e]| x * LEVEL * LEVEL / (LEVEL * LEVEL + e * e));
             let mut out = Row::of(common as f32);
             gaps.iter_mut().flatten().for_each(|x| x[0] -= common);
             for close in close {
                 let list = || gaps.iter().flatten();
-                let own = list().map(|[x, e]| x * x - e * e).sum::<f64>() / list().count().max(1) as f64;
+                let own =
+                    list().map(|[x, e]| x * x - e * e).sum::<f64>() / list().count().max(1) as f64;
                 let own = own.clamp(1e-6, USUAL * USUAL);
                 let more: Vec<f64> = close
                     .iter()
                     .map(|near| {
-                        let [sum, weight] = gaps.iter().zip(near).fold([0.0; 2], |[a, b], (x, near)| {
-                            let Some([x, e]) = x else { return [a, b] };
-                            let w = near / (e * e + 1e-4);
-                            [a + w * x, b + w]
-                        });
+                        let [sum, weight] =
+                            gaps.iter().zip(near).fold([0.0; 2], |[a, b], (x, near)| {
+                                let Some([x, e]) = x else { return [a, b] };
+                                let w = near / (e * e + 1e-4);
+                                [a + w * x, b + w]
+                            });
                         sum / (weight + 1.0 / own)
                     })
                     .collect();
@@ -435,7 +446,8 @@ pub fn shares(list: &[Spot], total: usize, least: usize) -> Vec<usize> {
 
 /// Erreur type moyenne des mesures d'une ligne, pour le joueur `p`, en part du pot.
 pub fn noise(m: &Measure, p: usize) -> f64 {
-    let list: Vec<f64> = m.0[p][..TYPES].iter().filter(|x| x[1] > 0.0).map(|x| x[2].sqrt() / x[1]).collect();
+    let list: Vec<f64> =
+        m.0[p][..TYPES].iter().filter(|x| x[1] > 0.0).map(|x| x[2].sqrt() / x[1]).collect();
     list.iter().sum::<f64>() / list.len().max(1) as f64
 }
 

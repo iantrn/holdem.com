@@ -55,7 +55,9 @@ fn main() {
         .collect();
     let head = |e: &Entry| format!("{OUT}/{}.json", e.id());
     let done = |e: &Entry| {
-        [head(e), format!("{PACKED}/{}-0.tab", e.id())].iter().any(|p| std::path::Path::new(p).exists())
+        [head(e), format!("{PACKED}/{}-0.tab", e.id())]
+            .iter()
+            .any(|p| std::path::Path::new(p).exists())
     };
     match args.first().map(String::as_str) {
         Some("liste") => {

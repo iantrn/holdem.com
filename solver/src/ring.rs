@@ -22,6 +22,8 @@ pub struct Config {
     pub limps: bool,
     /// Une seule mise permise : tapis. La table se joue « tapis ou fold ».
     pub jams: bool,
+    /// Joueurs qui peuvent suivre un tapis avant que les autres n'aient plus que le choix de se coucher.
+    pub crowd: usize,
 }
 
 /// Fin de coup avant le flop.
@@ -44,7 +46,7 @@ pub struct Ring {
 }
 
 /// Actions proposées. Montants en centièmes de grosse blinde.
-pub fn options(h: &Hand, limps: bool, jams: bool) -> Vec<Act> {
+pub fn options(h: &Hand, limps: bool, jams: bool, crowd: usize) -> Vec<Act> {
     let Some(l) = h.legal() else { return vec![] };
     let me = h.to_act;
     let big = h.setup.big;
@@ -66,7 +68,7 @@ pub fn options(h: &Hand, limps: bool, jams: bool) -> Vec<Act> {
     }
     let limit = match h.raises {
         // Face à un tapis, l'arbre ne doit pas forcer une grosse main à se coucher.
-        _ if jammed => 2 + invested as usize,
+        _ if jammed => crowd + invested as usize,
         0 => limps as usize + blinds.contains(&me) as usize,
         1 => 1 + (blinds[1] == me || invested) as usize,
         // Sans avoir encore misé, on se couche ou on relance.
@@ -133,7 +135,7 @@ impl Ring {
             self.ends.push(Finish::new(h));
             return self.tree.end();
         }
-        let moves = options(&h, self.config.limps, self.config.jams);
+        let moves = options(&h, self.config.limps, self.config.jams, self.config.crowd);
         let id = self.tree.act(h.to_act, moves.len(), TYPES);
         self.moves.push(moves.clone());
         for (a, m) in moves.into_iter().enumerate() {

@@ -43,7 +43,14 @@ pub fn configs() -> Vec<(Config, usize)> {
             _ => {}
         }
         out.push((
-            Config { id: format!("{format}-{bb}"), setup: s, prizes, limps: true, jams: false },
+            Config {
+                id: format!("{format}-{bb}"),
+                setup: s,
+                prizes,
+                limps: true,
+                jams: false,
+                crowd: 2,
+            },
             millions,
         ));
     };
@@ -101,7 +108,17 @@ fn restore(path: &str, t: &mut Trainer) -> Option<usize> {
 pub fn duels() -> Vec<(Config, usize)> {
     [8].map(|bb| {
         let setup = Setup::even(2, bb * 100, 50, 100);
-        (Config { id: format!("duel-{bb}"), setup, prizes: None, limps: true, jams: false }, 40)
+        (
+            Config {
+                id: format!("duel-{bb}"),
+                setup,
+                prizes: None,
+                limps: true,
+                jams: false,
+                crowd: 2,
+            },
+            40,
+        )
     })
     .to_vec()
 }

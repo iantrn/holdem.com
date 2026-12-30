@@ -62,9 +62,10 @@ impl Entry {
             }
             _ => None,
         };
+        // Tout le monde peut suivre un tapis : sans cela, des as arrivés derrière deux suiveurs se couchaient.
         // À plus de trois, limper avant les blindes mène à des pots dont la valeur est estimée, trop haute : à six,
         // le premier à parler y mettrait 11 % des mains.
-        Config { id: self.id(), setup: s, prizes, limps: players == 3, jams: false }
+        Config { id: self.id(), setup: s, prizes, limps: players == 3, jams: false, crowd: MAX }
     }
 }
 
@@ -222,12 +223,24 @@ pub fn bounds(f: &mut Field, price: &mut Pricer, flops: usize, seed: u64, thread
     let worst = sums.into_iter().max_by(|a, b| (a[0] + a[1]).total_cmp(&(b[0] + b[1]))).unwrap();
     // Répondre comme avant ne coûte rien : le gain ne descend pas sous zéro.
     let gap = worst.map(|x| x.max(0.0));
-    Last { lines: list.len(), flops: 2 * counts.iter().sum::<usize>(), noise: errors / f64::max(weight, 1e-30), gap }
+    Last {
+        lines: list.len(),
+        flops: 2 * counts.iter().sum::<usize>(),
+        noise: errors / f64::max(weight, 1e-30),
+        gap,
+    }
 }
 
 /// Mesure et reprend l'apprentissage, `turns` fois : la valeur d'un flop change avec les ranges, et une seule mesure
 /// vieillit dès qu'elles bougent. Rend le nombre de flops.
-fn settle(f: &mut Field, price: &mut Pricer, plan: &Plan, turns: usize, k: u64, threads: usize) -> usize {
+fn settle(
+    f: &mut Field,
+    price: &mut Pricer,
+    plan: &Plan,
+    turns: usize,
+    k: u64,
+    threads: usize,
+) -> usize {
     (0..turns as u64)
         .map(|turn| {
             let flops = plan.flops / (3 * plan.turns);
@@ -517,5 +530,16 @@ mod tests {
         names.sort();
         names.dedup();
         assert_eq!(names.len(), count);
+    }
+
+    /// Une place à qui l'arbre ne laisse que se coucher y perdrait ses as : ce n'est pas une décision.
+    #[test]
+    fn every_decision_leaves_a_choice() {
+        for e in entries().iter().filter(|e| [20, 25, 100].contains(&e.bb)) {
+            let ring = Ring::new(e.config());
+            for (node, moves) in ring.tree.nodes.iter().zip(&ring.moves) {
+                assert!(matches!(node, Node::End(_)) || moves.len() > 1, "{}", e.id());
+            }
+        }
     }
 }

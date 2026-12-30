@@ -4,12 +4,12 @@
 //! valeur. En natif seulement. Voir docs/nuit/RANGES.md.
 
 use crate::deal::TYPES;
+use crate::leaves::{Measure, SPREAD, Spot, spots};
 use crate::prize::Duel;
 use crate::ring::Ring;
 use crate::sampling::Rng;
 use crate::showdowns::Row;
 use crate::tree::Rake;
-use crate::leaves::{Measure, SPREAD, Spot, spots};
 use crate::vector::{Field, dot};
 use std::collections::{HashMap, hash_map::Entry};
 use std::sync::OnceLock;
@@ -37,13 +37,10 @@ pub fn facts(ring: &Ring, end: usize, seats: [usize; 2]) -> [f32; FACTS] {
     for (k, part) in [0.5, 1.0].into_iter().enumerate() {
         let both = (stack * part).floor();
         let pays = match &config.prizes {
-            Some(prizes) => Duel {
-                setup: config.setup,
-                prizes: prizes.clone(),
-                stacks: hand.stacks,
-                seats,
+            Some(prizes) => {
+                Duel { setup: config.setup, prizes: prizes.clone(), stacks: hand.stacks, seats }
+                    .stakes(pot, both, rake, true)
             }
-            .stakes(pot, both, rake, true),
             None => {
                 let total = pot + 2.0 * both;
                 [[-both, total - rake.on(total) - both, 0.0]; 2]
@@ -207,7 +204,12 @@ pub struct Pricer {
 impl Pricer {
     /// Un seul réseau, ou la moyenne de tous.
     pub fn new(one: Option<usize>) -> Pricer {
-        Pricer { nets: one.map_or(nets(), |k| &nets()[k..=k]), facts: HashMap::new(), seen: HashMap::new(), learned: HashMap::new() }
+        Pricer {
+            nets: one.map_or(nets(), |k| &nets()[k..=k]),
+            facts: HashMap::new(),
+            seen: HashMap::new(),
+            learned: HashMap::new(),
+        }
     }
 
     /// Les deux réseaux, et ce que deux calculs ont appris sur de vrais flops.

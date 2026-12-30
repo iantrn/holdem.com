@@ -346,7 +346,11 @@ impl<'a> Field<'a> {
             // À sa première visite, un nœud rare joue au hasard : cela n'entre pas dans la moyenne.
             let mut known = Row::of(0.0);
             for r in &self.regret[at..at + n] {
-                known.0.iter_mut().zip(&r.0).for_each(|(k, x)| *k = k.max((*x != 0.0) as u8 as f32));
+                known
+                    .0
+                    .iter_mut()
+                    .zip(&r.0)
+                    .for_each(|(k, x)| *k = k.max((*x != 0.0) as u8 as f32));
             }
             for a in 0..n {
                 let g = &gains[a].0;
@@ -388,7 +392,8 @@ impl<'a> Field<'a> {
         if !self.ends[e].extra.is_empty() && !self.ends[e].known {
             // Une valeur de flop change lentement : elle se recalcule à tour de rôle. Une ligne rare qui
             // manque son tour n'attend pas le suivant : sans valeur, des as y perdraient tout.
-            let period = if mode == Mode::Learn || self.hasty { (1 + self.rounds / 4).min(12) } else { 1 };
+            let period =
+                if mode == Mode::Learn || self.hasty { (1 + self.rounds / 4).min(12) } else { 1 };
             let last = self.ends[e].fresh[mine];
             let late = last == 0 || self.rounds - last >= period;
             if late || (self.rounds + e as u32).is_multiple_of(period) {

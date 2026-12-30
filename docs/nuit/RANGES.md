@@ -62,6 +62,7 @@ Fixés avant le calcul. Une table hors critère est signalée sur l'écran, une 
 - **Tapis à trois** : deux adversaires se prennent aussi des cartes l'un à l'autre. Sans en tenir compte, les trois parts ne faisaient que 93 à 97 % du pot. Corrigé avec le compte exact des paires de mains.
 - **Deux joueurs avec la même main** : la table des équités à trois ne tirait qu'une main par type, donc AK contre AK contre QQ n'était jamais mesuré et comptait pour zéro. Trouvé le 29 décembre au soir par le contrôle des as ; table d'équités refaite, toutes les ranges recalculées.
 - **Un seul suiveur**, plus la grosse blinde. Suivre une relance derrière un suiveur, ou suivre une sur-relance sans avoir misé, n'est pas proposé.
+- **Tout le monde peut suivre un tapis.** L'arbre ne laissait qu'à deux joueurs le droit de suivre ; le suivant n'avait plus que « se coucher », même avec deux as. Vu le 30 décembre par le contrôle des as sur le tournoi à 9 joueurs, 20 bb (as couchés à 100 % sur des lignes jouées une fois sur 3 600 à 100 000). Limite levée pour la bibliothèque, 18 % de calcul en plus ; les tables de puzzles gardent leur arbre. À quatre joueurs et plus à tapis, la part de chacun vient de ses équités contre chaque adversaire, pas d'un compte exact.
 - **De 4 à 8 joueurs en cash et en tournoi : table de neuf, premières places couchées.** Sans prix ni prime, c'est le même coup. En sit and go et avec primes, le nombre de joueurs change la valeur des jetons : tables à part.
 - **EV comptée par rapport à abandonner le coup** : se coucher vaut toujours 0.
 

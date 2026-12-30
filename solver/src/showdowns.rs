@@ -289,9 +289,8 @@ mod tests {
         assert_eq!(s.pair[0].0[0], 0.0);
         // À trois aussi, les parts font 1, même quand deux joueurs tiennent la même main : dames, puis AK
         // dépareillé deux fois.
-        let share = |t: usize, j: usize, k: usize| {
-            s.three[t * TYPES + j].0[k] / s.pair[t * TYPES + j].0[k]
-        };
+        let share =
+            |t: usize, j: usize, k: usize| s.three[t * TYPES + j].0[k] / s.pair[t * TYPES + j].0[k];
         let (queens, ace_king) = (28, 13);
         near(share(queens, ace_king, ace_king) + 2.0 * share(ace_king, queens, ace_king), 1.0);
         assert!(share(ace_king, queens, ace_king) > 0.1);

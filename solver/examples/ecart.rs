@@ -12,6 +12,14 @@ fn main() {
     for (k, n) in a[2..].iter().enumerate() {
         let t = std::time::Instant::now();
         let x = bounds(&mut f, &mut price, n.parse().unwrap(), 100 + k as u64, 4);
-        println!("{} lignes, {} flops, {:.0} s, bruit {:.4}, écart {:.4} à {:.4}", x.lines, x.flops, t.elapsed().as_secs_f64(), x.noise, x.gap[0], x.gap[1]);
+        println!(
+            "{} lignes, {} flops, {:.0} s, bruit {:.4}, écart {:.4} à {:.4}",
+            x.lines,
+            x.flops,
+            t.elapsed().as_secs_f64(),
+            x.noise,
+            x.gap[0],
+            x.gap[1]
+        );
     }
 }

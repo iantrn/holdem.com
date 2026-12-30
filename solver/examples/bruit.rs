@@ -43,9 +43,12 @@ fn main() {
                 }
             }
             let mut raw = Row::of(0.0);
-            (0..TYPES).for_each(|t| raw.0[t] = (a.cells()[p][t][0] / a.cells()[p][t][1].max(1e-9)) as f32);
+            (0..TYPES).for_each(|t| {
+                raw.0[t] = (a.cells()[p][t][0] / a.cells()[p][t][1].max(1e-9)) as f32
+            });
             let says = [Row::of(0.0), guess.quick[p], raw, sum(&guess.quick[p], &more[p])];
-            let whole: f64 = (0..TYPES).map(|t| (s.ranges[p].0[t] * cards.combos.0[t]) as f64).sum();
+            let whole: f64 =
+                (0..TYPES).map(|t| (s.ranges[p].0[t] * cards.combos.0[t]) as f64).sum();
             total[group] += s.stake as f64 * s.pot as f64;
             for (n, said) in says.iter().enumerate() {
                 let mut level = 0.0;
@@ -54,7 +57,8 @@ fn main() {
                     let w = (s.ranges[p].0[t] * cards.combos.0[t]) as f64 / whole;
                     level += w * said.0[t] as f64;
                     if weight > 0.0 {
-                        let far = (said.0[t] as f64 - sum / weight).powi(2) - CALM * square / weight.powi(2);
+                        let far = (said.0[t] as f64 - sum / weight).powi(2)
+                            - CALM * square / weight.powi(2);
                         lost[group][n][0] += w * s.stake as f64 * s.pot as f64 * far;
                     }
                 }
@@ -64,11 +68,15 @@ fn main() {
             }
         }
     }
-    println!("variance réelle, moins de 10, 40, 150 flops et plus : {:.2?}", true_.map(|x| x[0] / x[1]));
+    println!(
+        "variance réelle, moins de 10, 40, 150 flops et plus : {:.2?}",
+        true_.map(|x| x[0] / x[1])
+    );
     println!("{:24} {:>8} {:>8}", "erreur, part du pot", "main", "range");
     for (g, group) in ["30 lignes principales", "les autres"].iter().enumerate() {
         println!("{group}");
-        for (n, name) in ["équité seule", "réseau", "mesure", "réseau et mesure"].iter().enumerate() {
+        for (n, name) in ["équité seule", "réseau", "mesure", "réseau et mesure"].iter().enumerate()
+        {
             let root = |x: f64| x.signum() * (x.abs() / total[g].max(1e-30)).sqrt();
             println!("  {name:22} {:>8.4} {:>8.4}", root(lost[g][n][0]), root(lost[g][n][1]));
         }
