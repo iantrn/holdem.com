@@ -19,10 +19,10 @@ const HELP: &str = "\
   Puis : python3 apprentissage/valeurs.py";
 const OUT: &str = "target/exemples";
 /// Lignes par table et par moment de l'apprentissage ; flops rapides par ligne ; une ligne sur `RARELY` est aussi
-/// résolue finement sur un flop.
+/// résolue finement sur un flop. Dans une table, peu de lignes sont mesurées finement : les autres dépendent du réseau.
 const LINES: usize = 15;
-const FLOPS: usize = 6;
-const RARELY: usize = 3;
+const FLOPS: usize = 4;
+const RARELY: usize = 1;
 
 fn number(name: &str, usual: u64) -> u64 {
     let args: Vec<String> = std::env::args().collect();

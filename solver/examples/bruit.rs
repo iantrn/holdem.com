@@ -5,7 +5,7 @@
 
 use solver::deal::TYPES;
 use solver::flop_value::{Pricer, sum};
-use solver::leaves::{CALM, measure, shares, spots};
+use solver::leaves::{CALM, SPREAD, measure, shares, spots};
 use solver::library::{Plan, entries, solve};
 use solver::ring::Ring;
 use solver::showdowns::{Row, Showdowns};
@@ -29,8 +29,8 @@ fn main() {
     // Variance réelle face à celle que donnerait un tirage au hasard : les flops, tirés par genre, varient moins.
     let mut true_ = [[0.0f64; 2]; 4];
     for (k, s) in list.iter().enumerate() {
-        let (a, b, guess) = (&first[k], &second[k], price.guess(&f, s));
-        let more = a.clone().less(&guess.quick, &s.ranges, &cards.combos).smooth();
+        let (a, b, guess) = (&first[k][0], &second[k][0], price.guess(&f, s));
+        let more = a.clone().less(&guess.quick, &s.ranges, &cards.combos).smooth(SPREAD[0]);
         let group = (k >= 30) as usize;
         for p in 0..2 {
             let n = [10, 40, 150].iter().filter(|x| counts[k] >= **x).count();

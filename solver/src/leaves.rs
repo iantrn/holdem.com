@@ -275,15 +275,21 @@ pub fn solve(f: &Field, spot: &Spot, flop: &[Card; 3], shift: f32, how: Effort) 
 /// Les flops d'une ligne, tirés par genre, donnent une moyenne deux fois moins variable que des flops au hasard
 /// (`examples/bruit.rs`).
 pub const CALM: f64 = 0.5;
-/// Dispersion ordinaire de la valeur d'une main d'un flop à l'autre, en part du pot.
-const SPREAD: f64 = 0.2;
+/// Dispersion ordinaire d'un flop à l'autre, en part du pot, d'une main puis de la range entière : pour la valeur du
+/// calcul rapide, puis pour ce que le calcul fin y change.
+pub const SPREAD: [[f64; 2]; 2] = [[0.2, 0.1], [0.1, 0.025]];
 
 /// Par joueur et par type : gain au-delà de l'équité multiplié par le poids, poids.
 pub type Found = [[[f64; 2]; CELLS]; 2];
 
-/// Mesure chaque ligne de `list` sur `counts` flops, par le calcul rapide.
-pub fn measure(f: &Field, list: &[Spot], counts: &[usize], threads: usize, seed: u64) -> Vec<Measure> {
-    let jobs: Vec<(usize, [Card; 3], f32)> = list
+/// Un flop mesuré sur dix est aussi résolu finement. La différence des deux calculs, prise sur les mêmes cartes, varie
+/// dix fois moins que la valeur elle-même : quelques flops suffisent à ôter le biais du calcul rapide, 1 à 3 % du pot
+/// (`examples/biais.rs`).
+const PAIRED: usize = 10;
+
+/// Mesure chaque ligne de `list` sur `counts` flops : calcul rapide, puis ce qu'un calcul fin y change.
+pub fn measure(f: &Field, list: &[Spot], counts: &[usize], threads: usize, seed: u64) -> Vec<[Measure; 2]> {
+    let jobs: Vec<(usize, [Card; 3], f32, bool)> = list
         .iter()
         .zip(counts)
         .enumerate()
@@ -292,16 +298,25 @@ pub fn measure(f: &Field, list: &[Spot], counts: &[usize], threads: usize, seed:
             flops(*n, &mut rng).into_iter().map(move |f| (i, f)).collect::<Vec<_>>()
         })
         .enumerate()
-        .map(|(k, (i, flop))| (i, flop, (k as f32 * 0.618_034).fract()))
+        .map(|(k, (i, flop))| (i, flop, (k as f32 * 0.618_034).fract(), k % PAIRED == PAIRED / 2))
         .collect();
     let next = AtomicUsize::new(0);
-    let parts: Vec<Vec<(usize, Found)>> = thread::scope(|s| {
+    let parts: Vec<Vec<(usize, Found, Option<Found>)>> = thread::scope(|s| {
         let work: Vec<_> = (0..threads)
             .map(|_| {
                 s.spawn(|| {
                     let mut out = vec![];
-                    while let Some((i, flop, shift)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
-                        out.push((*i, solve(f, &list[*i], flop, *shift, QUICK)));
+                    while let Some((i, flop, shift, paired)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+                        let one = |how| solve(f, &list[*i], flop, *shift, how);
+                        let quick = one(QUICK);
+                        let more = paired.then(|| {
+                            let mut fine = one(FINE);
+                            for (a, b) in fine.iter_mut().flatten().zip(quick.iter().flatten()) {
+                                a[0] -= b[0];
+                            }
+                            fine
+                        });
+                        out.push((*i, quick, more));
                     }
                     out
                 })
@@ -309,9 +324,12 @@ pub fn measure(f: &Field, list: &[Spot], counts: &[usize], threads: usize, seed:
             .collect();
         work.into_iter().map(|w| w.join().unwrap()).collect()
     });
-    let mut by_spot: Vec<Vec<&Found>> = vec![vec![]; list.len()];
-    parts.iter().flatten().for_each(|(i, found)| by_spot[*i].push(found));
-    by_spot.iter().map(|x| Measure::of(x)).collect()
+    let mut by_spot: Vec<[Vec<&Found>; 2]> = vec![[vec![], vec![]]; list.len()];
+    for (i, quick, more) in parts.iter().flatten() {
+        by_spot[*i][0].push(quick);
+        by_spot[*i][1].extend(more);
+    }
+    by_spot.iter().map(|x| [Measure::of(&x[0]), Measure::of(&x[1])]).collect()
 }
 
 impl Measure {
@@ -359,13 +377,13 @@ impl Measure {
     /// le mieux mesuré et celui qui décide des fréquences totales ; puis ce que partagent des mains assez proches,
     /// puis très proches. Chaque étage part de ce que laisse le précédent, et se rapproche de zéro d'autant plus que
     /// son erreur type est grande face à l'écart ordinaire de la ligne (Bayes empirique). Contrôlé sur des flops qui
-    /// n'ont pas servi (`examples/bruit.rs`).
-    pub fn smooth(&self) -> [Row; 2] {
+    /// n'ont pas servi (`examples/bruit.rs`). `spread` : dispersion ordinaire, voir `SPREAD`.
+    pub fn smooth(&self, spread: [f64; 2]) -> [Row; 2] {
         static CLOSE: OnceLock<Vec<Vec<[f64; TYPES]>>> = OnceLock::new();
         let close = CLOSE.get_or_init(|| NARROW.map(closeness).to_vec());
         [0, 1].map(|p| {
-            let mut gaps: Vec<Option<[f64; 2]>> = self.0[p][..TYPES].iter().map(estimate).collect();
-            let common = estimate(&self.0[p][TYPES])
+            let mut gaps: Vec<Option<[f64; 2]>> = self.0[p][..TYPES].iter().map(|x| estimate(x, spread[0])).collect();
+            let common = estimate(&self.0[p][TYPES], spread[1])
                 .map_or(0.0, |[x, e]| x * LEVEL * LEVEL / (LEVEL * LEVEL + e * e));
             let mut out = Row::of(common as f32);
             gaps.iter_mut().flatten().for_each(|x| x[0] -= common);
@@ -401,8 +419,8 @@ const LEVEL: f64 = 0.02;
 
 /// Moyenne et erreur type d'une case. Peu de flops mesurent mal leur propre dispersion : elle part d'une valeur
 /// ordinaire.
-fn estimate([sum, weight, square]: &[f64; 3]) -> Option<[f64; 2]> {
-    let spread = CALM * (square + 4.0 * SPREAD * SPREAD) / (weight + 4.0);
+fn estimate([sum, weight, square]: &[f64; 3], spread: f64) -> Option<[f64; 2]> {
+    let spread = CALM * (square + 4.0 * spread * spread) / (weight + 4.0);
     (*weight > 0.0).then(|| [sum / weight, (spread / weight).sqrt()])
 }
 

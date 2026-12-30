@@ -9,7 +9,7 @@ use crate::ring::Ring;
 use crate::sampling::Rng;
 use crate::showdowns::Row;
 use crate::tree::Rake;
-use crate::leaves::{Measure, Spot, spots};
+use crate::leaves::{Measure, SPREAD, Spot, spots};
 use crate::vector::{Field, dot};
 use std::collections::{HashMap, hash_map::Entry};
 use std::sync::OnceLock;
@@ -200,7 +200,7 @@ pub struct Pricer {
     facts: HashMap<usize, [f32; FACTS]>,
     /// Écarts mesurés entre de vrais flops et le réseau, par ligne, et la correction qu'on en tire : la suite de
     /// l'apprentissage la garde.
-    seen: HashMap<usize, Measure>,
+    seen: HashMap<usize, [Measure; 2]>,
     learned: HashMap<usize, [Row; 2]>,
 }
 
@@ -215,11 +215,11 @@ impl Pricer {
         let mut out = Pricer { nets: nets(), ..a };
         for (end, more) in b.seen {
             match out.seen.entry(end) {
-                Entry::Occupied(mut x) => x.get_mut().add(&more, 1.0),
+                Entry::Occupied(mut x) => join(x.get_mut(), &more, 1.0),
                 Entry::Vacant(x) => drop(x.insert(more)),
             }
         }
-        out.learned = out.seen.iter().map(|(end, m)| (*end, m.smooth())).collect();
+        out.learned = out.seen.iter().map(|(end, m)| (*end, correction(m))).collect();
         out
     }
 
@@ -237,19 +237,20 @@ impl Pricer {
 
     /// Corrige la table et la suite de l'apprentissage par les mesures de `list`. Celles d'avant, prises avec
     /// d'autres ranges, ne comptent plus que pour `keep`.
-    pub fn correct(&mut self, f: &mut Field, list: &[Spot], found: Vec<Measure>, keep: f64) {
-        for (s, m) in list.iter().zip(found) {
+    pub fn correct(&mut self, f: &mut Field, list: &[Spot], found: Vec<[Measure; 2]>, keep: f64) {
+        for (s, [quick, more]) in list.iter().zip(found) {
             let guess = self.guess(f, s);
-            let m = m.less(&guess.quick, &s.ranges, &f.cards.combos);
+            let less = |m: Measure, said| m.less(said, &s.ranges, &f.cards.combos);
+            let m = [less(quick, &guess.quick), less(more, &guess.more)];
             let seen = match self.seen.entry(s.end) {
                 Entry::Occupied(x) => {
                     let x = x.into_mut();
-                    x.add(&m, keep);
+                    join(x, &m, keep);
                     x
                 }
                 Entry::Vacant(x) => x.insert(m),
             };
-            let more = seen.smooth();
+            let more = correction(seen);
             set(f, s, [0, 1].map(|p| sum(&guess.whole()[p], &more[p])));
             f.ends[s.end].solved = true;
             self.learned.insert(s.end, more);
@@ -270,6 +271,16 @@ impl Pricer {
         }
         out
     }
+}
+
+/// Ajoute à `a` d'autres mesures, voir `Measure::add`.
+fn join(a: &mut [Measure; 2], b: &[Measure; 2], keep: f64) {
+    a.iter_mut().zip(b).for_each(|(a, b)| a.add(b, keep));
+}
+/// Correction que donnent les mesures rapides et fines d'une ligne.
+fn correction(m: &[Measure; 2]) -> [Row; 2] {
+    let [quick, more] = [0, 1].map(|k| m[k].smooth(SPREAD[k]));
+    [0, 1].map(|p| sum(&quick[p], &more[p]))
 }
 
 pub fn sum(a: &Row, b: &Row) -> Row {

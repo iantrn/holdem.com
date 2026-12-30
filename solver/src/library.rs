@@ -164,7 +164,7 @@ fn check(f: &mut Field, price: &mut Pricer, flops: usize, seed: u64, threads: us
     let counts = shares(&list, flops, LEAST);
     let found = measure(f, &list, &counts, threads, seed);
     let (mut errors, mut weight) = (0.0, 0.0);
-    for (s, m) in list.iter().zip(&found) {
+    for (s, [m, _]) in list.iter().zip(&found) {
         errors += s.odds as f64 * (noise(m, 0) + noise(m, 1));
         weight += 2.0 * s.odds as f64;
     }
