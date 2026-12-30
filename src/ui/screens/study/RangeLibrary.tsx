@@ -690,8 +690,10 @@ function Origin({ source: { table }, step }: { source: RangeSource; step: RangeS
       <dl>
         {row(
           t('Marge d’amélioration'),
-          t('{x} par main pour la pire place, dans le jeu calculé (limite {y})', {
-            x: `${num(table.gap, 4)}\u00a0bb`,
+          t('{x} par main pour la pire place, dans le jeu calculé (entre {a} et {b}, limite {y})', {
+            x: `${num(table.gap, 3)}\u00a0bb`,
+            a: num(table.between[0], 3),
+            b: num(table.between[1], 3),
             y: `${num(QUALITY.gap, 2)}\u00a0bb`,
           }),
         )}

@@ -13,8 +13,10 @@ export interface RangeTable {
   /** Premier nœud de chaque morceau : celui d'avant toute relance, puis un par premier relanceur. */
   starts: number[];
   nodes: number;
-  /** Ce que gagnerait la pire place en répondant parfaitement aux autres, en grosses blindes par main. */
+  /** Ce que gagnerait la pire place en répondant parfaitement aux autres, en grosses blindes par main :
+   * milieu de `between`, son encadrement d'après deux lots de flops qui n'ont pas servi au calcul. */
   gap: number;
+  between: [number, number];
   /** Écart moyen de fréquence entre deux calculs sur des flops différents, en part de 1. */
   drift: number;
   /** Plus grande fréquence où des as arrivés à une décision se couchent. */

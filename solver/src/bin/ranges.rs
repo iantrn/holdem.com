@@ -30,15 +30,16 @@ fn take(e: &Entry) -> bool {
 }
 
 /// À court tapis, peu de coups voient un flop. À deux, chaque ligne pèse lourd dans les gains : elle se mesure sur
-/// plus de flops. Une table à neuf coûte cent fois plus par itération.
+/// plus de flops. Une table à neuf coûte cent fois plus par itération ; ses centaines de lignes demandent plus de flops
+/// que ce total (`LEAST`), et elle se fixe plus vite : trois mesures suffisent.
 fn plan(e: &Entry, effort: f64, seed: u64) -> Plan {
     let flops = match e.bb {
-        ..=12 => 1500.0,
-        ..=25 => 3000.0,
-        _ => 5000.0,
+        ..=12 => 3000.0,
+        ..=25 => 6000.0,
+        _ => 10_000.0,
     };
-    let rounds = if e.players <= 3 { [1500, 400] } else { [450, 100] };
-    Plan { rounds, turns: 5, flops: (effort * flops) as usize, seed }
+    let (rounds, turns) = if e.players <= 3 { ([1500, 400], 5) } else { ([450, 100], 3) };
+    Plan { rounds, turns, flops: (effort * flops) as usize, seed }
 }
 
 fn main() {
