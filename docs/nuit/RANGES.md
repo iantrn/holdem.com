@@ -79,9 +79,24 @@ Fixés avant le calcul. Une table hors critère est signalée sur l'écran, une 
 - Oublier plus vite la stratégie d'avant chaque mesure : les deux calculs se rejoignent, mais au mauvais endroit (tournoi 2 joueurs 20 bb : stabilité 0,022, écart 0,039 bb au lieu de 0,008). La mémoire longue amortit la réponse à chaque mesure.
 - Donner au réseau les ranges de l'itération en cours : le calcul ne se fixe pas.
 
+### Effacer les regrets du début (30 décembre, 22 h 30 UTC)
+
+Dans le sit and go à 4 joueurs 15 bb, les as se couchaient à 5,6 % sur une relance, un tapis et un suiveur. Suivi itération par itération : vers la 20e, face à des ranges encore au hasard, se coucher paraît bon et accumule un gros regret ; la ligne devient ensuite rare, et les nouveaux regrets, bien plus petits, mettent des centaines d'itérations à l'effacer. Ces regrets sont maintenant divisés par dix aux itérations 30, 60, 120… jusqu'à la moitié de la première phase (`Field::fade`, `START`).
+
+| Essai, 400 flops | Avant | Après |
+| --- | --- | --- |
+| Sit and go 4 joueurs 15 bb, as couchés | 0,063 (0,022 avec quatre fois plus d'itérations) | 0,001 |
+| Tournoi 9 joueurs 20 bb, écart | 0,007 à 0,009 | 0,009 |
+| Knockout 3 joueurs 20 bb, écart (200 flops) | 0,192 dans la table finie | 0,002 |
+| Primes 6 joueurs 20 bb, écart | 0,014 (0,041 dans la table finie) | 0,025 |
+
+Primes à 6 joueurs : la petite relance n'est presque jamais jouée, sa range tient en quelques mains et sa valeur saute d'une mesure à l'autre. Quinze passes au lieu de cinq, avec deux fois plus de flops : 0,009.
+
+Les tables finies avant 22 h 30 UTC ont l'ancien réglage ; seules `ko-3-20`, `sng-4-15` et `pko-6-20` sont refaites, les autres passent ces critères ou ne dépassent que la stabilité.
+
 ## Prochaine étape
 
-1. Calculer les 158 tables (environ deux jours, lancé le 30 décembre à 13 h 25 UTC avec la nouvelle mesure), depuis `solver/`, deux calculs à la fois qui se partagent la liste : `cargo build --release --bins`, puis deux fois `setsid nohup target/release/ranges calculer --fils 4 &`. Reprenable : une table finie, dans `target/bibliotheque` ou déjà publiée, est sautée. Sur la machine de la nuit : `sh target/file.sh`, journaux `target/bibliotheque-1.log` et `-2.log`.
+1. Calculer les 158 tables (environ deux jours, lancé le 30 décembre à 13 h 25 UTC avec la nouvelle mesure), depuis `solver/`, deux calculs à la fois qui se partagent la liste : `cargo build --release --bins`, puis deux fois `setsid nohup target/release/ranges calculer --fils 4 &`. Reprenable : une table finie, dans `target/bibliotheque` ou déjà publiée, est sautée. Sur la machine de la nuit : `sh target/file.sh` (tables à refaire d'abord en arguments), journaux `target/bibliotheque-1.log` et `-2.log`.
 2. Au fil de l'eau : `npm run ranges:pack`, relire les contrôles affichés, committer, pousser.
 3. Stabilité à 2 et 3 joueurs : **ne pas refaire ces tables avec plus de flops**, les laisser signalées à l'écran. Essai du 30 décembre sur le spin 2 joueurs 25 bb, trois fois plus de flops : l'écart au jeu parfait passe de 0,015 à 0,010 bb, mais la stabilité de 0,046 à 0,071 (limite 0,03). Cause : à la petite blinde, 78 % des mains mélangent plusieurs actions, et pour 45 % d'entre elles suivre et relancer à 2,1 bb valent la même chose à 0,02 bb près. Deux calculs justes choisissent alors des dosages différents : 11,5 % des coups changent entre les deux versions publiées de cette table. Le critère ne bouge pas. `--effort 3` reste utile pour une table dont l'écart dépasse 0,02 bb.
    Cash 9 joueurs 100 bb : dans la version retirée, les as se couchaient à 5,7 % sur une sur-relance. Refaite à 18 h 30 UTC avec la correction des lignes mesurées sur peu de flops, la table passe tous les critères (écart 0,010 bb, stabilité 0,011, as 0,0000). Le défaut n'a pas été reproduit isolément.
