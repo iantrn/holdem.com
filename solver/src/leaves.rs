@@ -367,10 +367,16 @@ pub type Cell = [f64; 3];
 const SLOPE: [f64; 2] = [1.3, -0.3];
 const FIRM: [f64; 2] = [4.0, 8.0];
 
-fn slope(points: impl Iterator<Item = [f64; 3]> + Clone, count: f64, which: usize) -> f64 {
-    let [xy, xx] = points.fold([0.0; 2], |[a, b], [w, x, y]| [a + w * x * y, b + w * x * x]);
-    let usual = FIRM[which] / count.max(1.0) * xx;
-    if xx > 0.0 { (xy + usual * SLOPE[which]) / (xx + usual) } else { SLOPE[which] }
+/// Écart type ordinaire de l'équité d'un flop à l'autre, pour une main puis pour la range : un flop ou deux ne le
+/// mesurent pas.
+const LUCK: [f64; 2] = [0.15, 0.025];
+
+/// `points` : poids, équité et gain, centrés. `count` : nombre de flops.
+fn slope(points: impl Iterator<Item = [f64; 3]>, count: f64, which: usize) -> f64 {
+    let [xy, xx, all] =
+        points.fold([0.0; 3], |[a, b, c], [w, x, y]| [a + w * x * y, b + w * x * x, c + w]);
+    let usual = FIRM[which] / count.max(1.0) * all * LUCK[which].powi(2);
+    if usual > 0.0 { (xy + usual * SLOPE[which]) / (xx + usual) } else { SLOPE[which] }
 }
 
 /// Moyenne pondérée de `list` : poids, valeur.
@@ -468,6 +474,7 @@ impl Measure {
         static CLOSE: OnceLock<Vec<Vec<[f64; TYPES]>>> = OnceLock::new();
         let close = CLOSE.get_or_init(|| NARROW.map(closeness).to_vec());
         let cells = self.cells();
+        let count = self.flops.iter().map(|x| x.worth).sum::<f64>().max(1.0);
         [0, 1].map(|p| {
             let (hands, whole) = &cells[p];
             let mut gaps: Vec<Option<[f64; 2]>> = hands.iter().map(|x| estimate(x, 0)).collect();
@@ -491,7 +498,8 @@ impl Measure {
                                 let w = near / (e * e + 1e-4);
                                 [a + w * x, b + w]
                             });
-                        sum / (weight + 1.0 / own)
+                        // Les mains voisines ont vu les mêmes flops : leurs erreurs se ressemblent.
+                        sum / (weight * (1.0 + SHARED * SHARED / count / own) + 1.0 / own)
                     })
                     .collect();
                 for (t, m) in more.into_iter().enumerate() {
@@ -517,6 +525,8 @@ impl Measure {
 /// Portée des trois étages : plus un nombre est grand, moins une mesure sert aux mains voisines.
 const NARROW: [f64; 3] = [0.1, 1.0, 100.0];
 /// Écart ordinaire entre le réseau et les mesures, au plus pour une main, puis pour la range entière.
+/// Part de l'écart type d'un flop que des mains voisines partagent, en part du pot.
+const SHARED: f64 = 0.1;
 const USUAL: f64 = 0.06;
 const LEVEL: f64 = 0.04;
 
@@ -555,4 +565,29 @@ fn closeness(narrow: f64) -> Vec<[f64; TYPES]> {
         if k != m { 0.0 } else { (-narrow * ((h - i).powi(2) + (l - j).powi(2))).exp() }
     };
     (0..TYPES).map(|t| std::array::from_fn(|u| near(t, u))).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Une ligne rare n'est mesurée que sur un flop ou deux : sa correction reste de l'ordre de ce qu'il montre.
+    #[test]
+    fn one_flop_does_not_run_away() {
+        let mut rng = Rng::new(3);
+        for count in [0, 1, 2, 5] {
+            let flops = (0..count).map(|_| {
+                let mut cells = Box::new([[[0.0; 3]; TYPES]; 2]);
+                for c in cells.iter_mut().flatten() {
+                    let w = 0.1 + 7.0 * rng.unit();
+                    *c = [w, w * 0.4 * (rng.unit() - 0.5), w * 0.6 * (rng.unit() - 0.5)];
+                }
+                Flop { worth: 0.7, cells }
+            });
+            let m = Measure { flops: flops.collect(), ranges: [Row::of(0.3); 2] };
+            for x in m.smooth().iter().flat_map(|r| r.0) {
+                assert!(x.abs() < 0.3, "{count} flops : {x}");
+            }
+        }
+    }
 }
