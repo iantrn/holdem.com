@@ -6,12 +6,13 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let flops: usize = args[0].parse().unwrap();
     let rounds = [1, 2].map(|k| args[k].parse().unwrap());
+    let turns = std::env::var("PASSES").map_or(5, |x| x.parse().unwrap());
     let cards = Showdowns::load("target/resolutions/equites.bin", 2);
     for id in &args[3..] {
         let e = entries().into_iter().find(|e| e.id() == *id).unwrap();
         let ring = Ring::new(e.config());
         let mut f = Field::new(&ring, &cards);
-        let plan = Plan { rounds, turns: 5, flops, seed: 7 };
+        let plan = Plan { rounds, turns, flops, seed: 7 };
         let done = solve(&mut f, &plan, 2);
         let c = checks(&f, &done);
         println!(
