@@ -220,6 +220,11 @@ fn betting(pot: f32, stack: f32, leader: Option<usize>, rake: Rake, bets: bool) 
 
 /// Résout `flop` pour une ligne. Rend, par joueur et par type : gain au-delà de l'équité, poids.
 pub fn solve(f: &Field, spot: &Spot, flop: &[Card; 3], shift: f32, how: Effort) -> Found {
+    split(f, spot, flop, shift, how)[0]
+}
+
+/// La même chose, puis l'équité de chaque main sur ce flop, au lieu de ce qu'elle gagne en plus.
+pub fn split(f: &Field, spot: &Spot, flop: &[Card; 3], shift: f32, how: Effort) -> [Found; 2] {
     let config = &f.ring.config;
     let hand = &f.ring.ends[spot.end].hand;
     let ranges = [0, 1].map(|p| {
@@ -227,7 +232,7 @@ pub fn solve(f: &Field, spot: &Spot, flop: &[Card; 3], shift: f32, how: Effort) 
             .map(|h| spot.ranges[p].0[hand_type(h[0], h[1])])
             .collect::<Vec<f32>>()
     });
-    let mut out = [[[0.0; 2]; CELLS]; 2];
+    let mut out = [[[[0.0; 2]; CELLS]; 2]; 2];
     let leader = spot.seats.iter().position(|s| Some(*s) == hand.leader);
     let stack = spot.seats.iter().map(|s| hand.stacks[*s]).min().unwrap() as f32;
     let r = config.setup.rake;
@@ -259,14 +264,18 @@ pub fn solve(f: &Field, spot: &Spot, flop: &[Card; 3], shift: f32, how: Effort) 
         // Poids ramenés à ceux d'une range entière : les lignes se comparent entre elles.
         let whole = g.weights[1 - p].iter().sum::<f32>() as f64;
         for (i, h) in g.hands[p].iter().enumerate() {
-            let cell = &mut out[p][hand_type(h[0], h[1])];
-            cell[0] += (value[i] - base[i]) as f64 / net / whole;
-            cell[1] += pairs[i] as f64 / whole;
+            let t = hand_type(h[0], h[1]);
+            for (o, gain) in out.iter_mut().zip([value[i] - base[i], base[i]]) {
+                o[p][t][0] += gain as f64 / net / whole;
+                o[p][t][1] += pairs[i] as f64 / whole;
+            }
         }
         let width = dot(&spot.ranges[p], &f.cards.combos) as f64;
-        for k in 0..2 {
-            let sum = |t: usize| spot.ranges[p].0[t] as f64 * out[p][t][k];
-            out[p][TYPES][k] = (0..TYPES).map(sum).sum::<f64>() / width;
+        for o in &mut out {
+            for k in 0..2 {
+                let sum = |t: usize| spot.ranges[p].0[t] as f64 * o[p][t][k];
+                o[p][TYPES][k] = (0..TYPES).map(sum).sum::<f64>() / width;
+            }
         }
     }
     out
