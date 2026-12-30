@@ -261,6 +261,11 @@ impl Finish {
         Finish { hand, alive, last, spr }
     }
 
+    /// Vrai si deux joueurs vont au flop avec des jetons à miser.
+    pub fn two(&self) -> bool {
+        self.alive.len() == 2 && self.spr.is_some()
+    }
+
     /// Les deux places d'un coup à deux, celle qui parle la première au flop d'abord : la première après le bouton.
     pub fn seats(&self, setup: &Setup) -> [usize; 2] {
         let mut seats = [self.alive[0] as usize, self.alive[1] as usize];

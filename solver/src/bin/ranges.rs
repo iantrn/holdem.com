@@ -1,6 +1,5 @@
 //! Calcule la bibliothèque de ranges. `ranges` sans argument donne les commandes.
 
-use solver::leaves::{Effort, Method};
 use solver::library::{Entry, Plan, checks, entries, solve, write};
 use solver::ring::Ring;
 use solver::showdowns::Showdowns;
@@ -30,32 +29,16 @@ fn take(e: &Entry) -> bool {
     std::fs::write(path, std::process::id().to_string()).is_ok()
 }
 
-/// Flops de toute la table. À court tapis, peu de coups voient un flop. À deux, chaque ligne pèse lourd dans les
-/// gains : il en faut plus. À quatre et plus, une erreur sur une ligne rare compte peu.
+/// À court tapis, peu de coups voient un flop. À deux, chaque ligne pèse lourd dans les gains : elle se mesure sur
+/// plus de flops. Une table à neuf coûte cent fois plus par itération.
 fn plan(e: &Entry, effort: f64, seed: u64) -> Plan {
-    let full = effort
-        * match e.bb {
-            ..=12 => 2500.0,
-            ..=25 => 6000.0,
-            _ => 9000.0,
-        }
-        * match e.players {
-            2 => 2.0,
-            3 => 1.0,
-            _ => 0.6,
-        };
-    Plan {
-        warm: 150,
-        rounds: 15,
-        passes: 40,
-        flops: [(0.6 * full) as usize, (0.4 * full) as usize],
-        method: Method {
-            quick: Effort { keep: [5, 2], rounds: 16 },
-            fine: Effort { keep: [12, 6], rounds: 24 },
-            every: 12,
-        },
-        seed,
-    }
+    let flops = match e.bb {
+        ..=12 => 1500.0,
+        ..=25 => 3000.0,
+        _ => 5000.0,
+    };
+    let rounds = if e.players <= 3 { [1500, 1000] } else { [450, 300] };
+    Plan { rounds, flops: (effort * flops) as usize, seed }
 }
 
 fn main() {

@@ -9,7 +9,9 @@ use crate::ring::Ring;
 use crate::sampling::Rng;
 use crate::showdowns::Row;
 use crate::tree::Rake;
-use crate::vector::dot;
+use crate::leaves::{Spot, spots};
+use crate::vector::{Field, dot};
+use std::collections::HashMap;
 use std::sync::OnceLock;
 
 /// Nombres qui décrivent une ligne, en plus des deux ranges.
@@ -139,42 +141,110 @@ impl Layers {
     }
 }
 
-/// Le réseau : une partie apprise sur les calculs rapides, une autre sur ce que les calculs fins y corrigent.
-pub struct Net {
+/// Un réseau : une partie apprise sur les calculs rapides, une autre sur ce que les calculs fins y corrigent.
+struct Net {
     mean: [f32; FACTS],
     spread: [f32; FACTS],
     parts: [Layers; 2],
 }
+/// Réseaux du fichier, chacun appris sur la moitié des tables d'exemples : l'écart entre les tables qu'ils
+/// donnent dit ce que valent ces exemples.
+pub const NETS: usize = 2;
+
+fn nets() -> &'static [Net] {
+    static ALL: OnceLock<Vec<Net>> = OnceLock::new();
+    ALL.get_or_init(|| {
+        let bytes = include_bytes!("../data/valeurs.bin").as_chunks::<4>().0;
+        let mut data = bytes.iter().map(|b| f32::from_le_bytes(*b));
+        let mut one = || {
+            let mean = std::array::from_fn(|_| data.next().unwrap());
+            let spread = std::array::from_fn(|_| data.next().unwrap());
+            Net { mean, spread, parts: [Layers::read(&mut data), Layers::read(&mut data)] }
+        };
+        (0..NETS).map(|_| one()).collect()
+    })
+}
+
+/// Par joueur, dans l'ordre de parole au flop, ce que chaque main gagne au-delà de son équité, en part du pot net
+/// de commission : selon un calcul rapide, puis ce qu'un calcul fin y ajoute.
+pub struct Guess {
+    pub quick: [Row; 2],
+    pub more: [Row; 2],
+}
 
 impl Net {
-    pub fn load() -> &'static Net {
-        static NET: OnceLock<Net> = OnceLock::new();
-        NET.get_or_init(|| Net::read(include_bytes!("../data/valeurs.bin")))
-    }
-
-    fn read(bytes: &[u8]) -> Net {
-        let mut data = bytes.as_chunks::<4>().0.iter().map(|b| f32::from_le_bytes(*b));
-        let mean = std::array::from_fn(|_| data.next().unwrap());
-        let spread = std::array::from_fn(|_| data.next().unwrap());
-        Net { mean, spread, parts: [Layers::read(&mut data), Layers::read(&mut data)] }
-    }
-
-    /// Par joueur, ce que chaque main gagne au-delà de son équité, en part du pot net de commission.
-    pub fn value(&self, facts: &[f32; FACTS], ranges: &[Row; 2], combos: &Row) -> [Row; 2] {
+    fn guess(&self, facts: &[f32; FACTS], ranges: &[Row; 2], combos: &Row) -> [Vec<f32>; 2] {
         let mut input = Vec::with_capacity(FACTS + 2 * TYPES);
         input.extend((0..FACTS).map(|i| {
-            let x = if (WIDTHS..WIDTHS + 2).contains(&i) { width(&ranges[i - WIDTHS], combos) } else { facts[i] };
+            let known = !(WIDTHS..WIDTHS + 2).contains(&i);
+            let x = if known { facts[i] } else { width(&ranges[i - WIDTHS], combos) };
             (x - self.mean[i]) / self.spread[i]
         }));
         for r in ranges {
-            input.extend(density(r, combos).0[..TYPES].iter().map(|x| x.sqrt()));
+            input.extend(density(r, combos).0[..TYPES].iter().map(|x| x.sqrt() / 2.0));
         }
-        let [a, b] = &self.parts;
-        let (a, b) = (a.run(&input), b.run(&input));
-        [0, 1].map(|p| {
-            let mut out = Row::of(0.0);
-            (0..TYPES).for_each(|t| out.0[t] = a[p * TYPES + t] + b[p * TYPES + t]);
-            out
-        })
+        [0, 1].map(|k| self.parts[k].run(&input))
     }
+}
+
+/// Donne aux flops à deux d'une table la valeur que prédisent des réseaux, d'après la stratégie de `play`. La
+/// stratégie moyenne y convient : elle bouge de moins en moins, et c'est elle qu'on publie.
+pub struct Pricer {
+    nets: &'static [Net],
+    facts: HashMap<usize, [f32; FACTS]>,
+}
+
+impl Pricer {
+    /// Un seul réseau, ou la moyenne de tous.
+    pub fn new(one: Option<usize>) -> Pricer {
+        Pricer { nets: one.map_or(nets(), |k| &nets()[k..=k]), facts: HashMap::new() }
+    }
+
+    /// `rare`, `margin` : lignes et mains retenues, voir `spots`. À appeler après `settle`.
+    pub fn run(&mut self, f: &mut Field, rare: f32, margin: f32) {
+        f.look();
+        for s in spots(f, rare, margin) {
+            let guess = self.guess(f, &s);
+            set(f, &s, [0, 1].map(|p| sum(&guess.quick[p], &guess.more[p])));
+        }
+    }
+
+    pub fn guess(&mut self, f: &Field, s: &Spot) -> Guess {
+        let facts = self.facts.entry(s.end).or_insert_with(|| facts(f.ring, s.end, s.seats));
+        let ranges = [0, 1].map(|p| scaled(&s.ranges[p]));
+        let part = 1.0 / self.nets.len() as f32;
+        let mut out = Guess { quick: [Row::of(0.0); 2], more: [Row::of(0.0); 2] };
+        for net in self.nets {
+            let [quick, more] = net.guess(facts, &ranges, &f.cards.combos);
+            for i in 0..2 * TYPES {
+                out.quick[i / TYPES].0[i % TYPES] += part * quick[i];
+                out.more[i / TYPES].0[i % TYPES] += part * more[i];
+            }
+        }
+        out
+    }
+}
+
+pub fn sum(a: &Row, b: &Row) -> Row {
+    let mut out = *a;
+    out.0.iter_mut().zip(&b.0).for_each(|(x, y)| *x += y);
+    out
+}
+
+/// Écrit la valeur d'une ligne dans la table.
+pub fn set(f: &mut Field, s: &Spot, mut found: [Row; 2]) {
+    let config = &f.ring.config;
+    // Au flop, ce que l'un gagne au-delà de son équité, l'autre le perd. Sauf en tournoi, où un jeton ne vaut pas
+    // autant pour les deux, et avec commission : les mises du flop l'augmentent, à la charge des deux.
+    if config.prizes.is_none() && config.setup.rake.rate == 0.0 {
+        let mean = |p: usize| dot(&found[p], &density(&scaled(&s.ranges[p]), &f.cards.combos));
+        let lost = (mean(0) + mean(1)) / (2 * TYPES) as f32;
+        found.iter_mut().for_each(|r| r.0.iter_mut().for_each(|x| *x -= lost));
+    }
+    let alive = &f.ring.ends[s.end].alive;
+    let end = &mut f.ends[s.end];
+    for (seat, row) in s.seats.into_iter().zip(found) {
+        end.extra[alive.iter().position(|i| *i as usize == seat).unwrap()] = row;
+    }
+    end.known = true;
 }

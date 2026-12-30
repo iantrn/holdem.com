@@ -2,7 +2,7 @@
 
 use solver::deal::TYPES;
 use solver::flop_value::{WIDTHS, density, disturb, facts, width};
-use solver::leaves::{Effort, Found, Spot, flops, solve, spots};
+use solver::leaves::{FINE, Found, QUICK, Spot, flops, solve, spots};
 use solver::library::Entry;
 use solver::ring::Ring;
 use solver::sampling::Rng;
@@ -18,11 +18,11 @@ const HELP: &str = "\
       --fils 4
   Puis : python3 apprentissage/valeurs.py";
 const OUT: &str = "target/exemples";
-/// Lignes par table et par moment de l'apprentissage ; flops rapides par ligne ; une ligne sur `FINE` est aussi
+/// Lignes par table et par moment de l'apprentissage ; flops rapides par ligne ; une ligne sur `RARELY` est aussi
 /// résolue finement sur un flop.
 const LINES: usize = 15;
 const FLOPS: usize = 6;
-const FINE: usize = 3;
+const RARELY: usize = 3;
 
 fn number(name: &str, usual: u64) -> u64 {
     let args: Vec<String> = std::env::args().collect();
@@ -91,11 +91,10 @@ fn examples(cards: &Showdowns, seed: u64) -> Vec<u8> {
             spot.ranges.iter_mut().for_each(|r| disturb(r, &mut rng));
             let mut quick: Found = [[[0.0; 2]; TYPES + 1]; 2];
             let mut fine = quick;
-            let far = rng.below(FINE * FLOPS);
+            let far = rng.below(RARELY * FLOPS);
             for (k, flop) in flops(FLOPS, &mut rng).iter().enumerate() {
                 let shift = rng.unit();
-                let how = Effort { keep: [5, 2], rounds: 16 };
-                let one = solve(&f, &spot, flop, shift, how);
+                let one = solve(&f, &spot, flop, shift, QUICK);
                 let add = |to: &mut Found, x: &Found, by: f64, weight: f64| {
                     for (a, b) in to.iter_mut().flatten().zip(x.iter().flatten()) {
                         *a = [a[0] + by * b[0], a[1] + weight * b[1]];
@@ -103,8 +102,7 @@ fn examples(cards: &Showdowns, seed: u64) -> Vec<u8> {
                 };
                 add(&mut quick, &one, 1.0, 1.0);
                 if k == far {
-                    let how = Effort { keep: [12, 6], rounds: 24 };
-                    add(&mut fine, &solve(&f, &spot, flop, shift, how), 1.0, 1.0);
+                    add(&mut fine, &solve(&f, &spot, flop, shift, FINE), 1.0, 1.0);
                     add(&mut fine, &one, -1.0, 0.0);
                 }
             }

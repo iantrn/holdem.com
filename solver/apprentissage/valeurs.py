@@ -101,27 +101,29 @@ if __name__ == "__main__":
     facts, ranges, y, table = load()
     test = table % 20 == 0
     print(f"{len(facts)} lignes, {len(set(table))} tables, {test.sum()} lignes de contrôle")
-    mean, spread = facts[~test].mean(0), facts[~test].std(0) + 1e-3
-    # Une range très étroite a quelques types énormes : la racine garde les autres visibles.
-    inputs = np.concatenate([(facts - mean) / spread, np.sqrt(ranges)], 1).astype(np.float32)
     combos = np.array([6 if t // 13 == t % 13 else 4 if t // 13 < t % 13 else 12 for t in range(TYPES)] * 2)
     # Importance d'une main : sa part de la range, avec un plancher pour celles qu'on n'y joue pas.
     importance = (0.3 * combos / 7.85 + 0.7 * ranges).astype(np.float32)
     quick, fine = y[:, 0], y[:, 1]
-    good = np.where(~test)[0]
-    net = learn(inputs, quick[:, 0], quick[:, 1], importance, good, HIDDEN, option("--passes", 60), option("--frein", 1e-2))
-    guess = apply(net, inputs)
-    report("apprises", quick, guess, importance, ~test)
-    report("contrôle", quick, guess, importance, test)
-    # Ce que le calcul fin ajoute au rapide : une correction plus simple, apprise sur moins de lignes.
     seen = fine[:, 1].sum(1) > 0
-    small = learn(inputs, fine[:, 0], fine[:, 1], importance, good[seen[good]], [48], option("--passes", 60), 3e-2)
-    more = apply(small, inputs)
-    report("correction, apprises", fine, more, importance, ~test & seen)
-    report("correction, contrôle", fine, more, importance, test & seen)
-    out = [mean, spread]
-    for layers in (net, small):
-        out.append([len(layers), layers[0][0].shape[0]] + [len(b) for _, b in layers])
-        for w, b in layers:
-            out += [np.array(w).ravel(), np.array(b)]
-    np.concatenate([np.asarray(x, "<f4") for x in out]).tofile(option("--sortie", "data/valeurs.bin"))
+    out, all_ = [], []
+    # Deux réseaux, chacun sur une moitié des tables : leur écart dit ce que valent les exemples.
+    for half in range(2):
+        good = np.where(~test & (table % 2 == half))[0]
+        mean, spread = facts[good].mean(0), facts[good].std(0) + 1e-3
+        # Une range très étroite a quelques types énormes : la racine garde les autres visibles.
+        inputs = np.concatenate([(facts - mean) / spread, np.sqrt(ranges) / 2], 1).astype(np.float32)
+        passes, slow = option("--passes", 60), option("--frein", 1.0)
+        net = learn(inputs, quick[:, 0], quick[:, 1], importance, good, HIDDEN, passes, slow, half)
+        # Ce que le calcul fin ajoute au rapide : une correction plus simple, apprise sur moins de lignes.
+        small = learn(inputs, fine[:, 0], fine[:, 1], importance, good[seen[good]], [48], passes, slow, half)
+        all_.append([apply(net, inputs), apply(small, inputs)])
+        out += [mean, spread]
+        for layers in (net, small):
+            out.append([len(layers), layers[0][0].shape[0]] + [len(b) for _, b in layers])
+            for w, b in layers:
+                out += [np.array(w).ravel(), np.array(b)]
+    for name, guess in [("réseau 1", all_[0]), ("réseau 2", all_[1]), ("moyenne", np.mean(all_, 0))]:
+        report(f"{name}, rapide", quick, guess[0], importance, test)
+        report(f"{name}, correction", fine, guess[1], importance, test & seen)
+    np.concatenate([np.asarray(x, "<f4").ravel() for x in out]).tofile(option("--sortie", "data/valeurs.bin"))

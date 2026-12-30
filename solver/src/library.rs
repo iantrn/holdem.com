@@ -3,10 +3,11 @@
 //! Lu par `src/strategy/range-library.ts`. Critères de qualité : docs/nuit/RANGES.md.
 
 use crate::deal::TYPES;
-use crate::leaves::{Known, Method, Spot, measure, noise, spots};
+use crate::flop_value::{Pricer, set, sum};
+use crate::leaves::{Spot, measure, noise, shares, spots};
 use crate::prize::{Bounty, Prizes};
 use crate::ring::Config;
-use crate::sampling::{Node, Rng};
+use crate::sampling::Node;
 use crate::showdowns::Row;
 use crate::table::{Act, MAX, Setup, TableRake};
 use crate::vector::{Field, dot};
@@ -94,31 +95,25 @@ pub fn entries() -> Vec<Entry> {
 
 /// Ce que coûte un calcul.
 pub struct Plan {
-    /// Itérations avant la première mesure, puis après chacune.
-    pub warm: usize,
-    pub rounds: usize,
-    /// Passes : à chacune, les ranges du moment donnent la valeur des flops, qui corrige les ranges.
-    pub passes: usize,
-    /// Flops de toutes les passes, puis de la mesure finale.
-    pub flops: [usize; 2],
-    pub method: Method,
+    /// Itérations de chacun des deux calculs, puis itérations communes.
+    pub rounds: [u32; 2],
+    /// Flops de la mesure finale.
+    pub flops: usize,
     pub seed: u64,
 }
 
-/// Une ligne qui compte moins, pot mis à part, n'est pas mesurée sur de vrais flops ; elle emprunte la valeur de ses
-/// semblables jusqu'au second seuil.
+/// Une ligne plus rare, pot mis à part, n'est pas mesurée sur de vrais flops ; le réseau seul lui donne une valeur,
+/// jusqu'au second seuil.
 const MEASURED: f32 = 2e-5;
 const LENT: f32 = 1e-6;
+/// Une main dont l'action coûte plus que cette part du pot n'est pas mesurée.
+const MARGIN: f32 = 0.2;
+/// Flops d'une ligne mesurée, au moins.
+const LEAST: usize = 8;
 /// Une décision plus rare n'est pas écrite.
 const WRITTEN: f32 = 1e-7;
 /// Pas de fréquence d'un fichier.
 const LEVELS: f32 = 200.0;
-/// Ce qu'une mesure garde des passes d'avant : de plus en plus, car les ranges bougent de moins en moins.
-fn past(pass: usize) -> f64 {
-    pass as f64 / (pass + 2) as f64
-}
-/// Flops d'une ligne mesurée pour la première fois.
-const FIRST: usize = 3;
 
 /// Écart entre deux calculs indépendants, par nœud : la plus grande différence de fréquence d'une action,
 /// toutes mains d'arrivée confondues, en part de 1.
@@ -130,7 +125,7 @@ pub struct Solved {
     pub drift: Drift,
     /// Probabilité d'arriver à chaque nœud, 0 sous `WRITTEN`.
     pub odds: Vec<f32>,
-    /// Part des coups qui, d'ici, finissent sur un flop dont la valeur est estimée.
+    /// Part des coups qui, d'ici, finissent sur un flop dont la valeur n'est qu'estimée.
     pub guessed: Vec<f32>,
     pub lines: usize,
     pub flops: usize,
@@ -138,96 +133,61 @@ pub struct Solved {
     pub seconds: f64,
 }
 
-/// Un calcul complet, avec ses propres flops. La valeur des flops dépend des ranges, et les ranges de cette
-/// valeur : passer de l'une à l'autre d'un coup oscille. Ici le regret s'accumule d'une passe à l'autre, donc
-/// chaque passe déplace un peu moins les ranges.
-fn learn(f: &mut Field, plan: &Plan, threads: usize, seed: u64) -> usize {
-    let mut rng = Rng::new(seed);
-    let mut known = Known::default();
-    let mut used = 0;
-    (0..plan.warm).for_each(|_| f.iterate());
-    for k in 0..plan.passes {
-        f.settle();
-        f.gaps();
-        let total = plan.flops[0] / plan.passes / 2;
-        let seed = seed ^ ((k as u64 + 1) << 40);
-        let how = Survey { total, first: FIRST, margin: 0.05, past: past(k), threads, seed };
-        used += how.run(f, &mut known, plan.method, &mut rng);
-        // Les premières ranges viennent d'une valeur générale des flops : elles s'effacent vite.
-        if k == 0 || k == plan.passes / 4 {
-            f.restart();
-        } else {
+/// Itère, et recalcule la valeur des flops d'après la stratégie moyenne : souvent au début, puis de moins en moins,
+/// comme elle bouge.
+fn learn(f: &mut Field, price: &mut Pricer, rounds: u32) {
+    let mut next = f.rounds;
+    for _ in 0..rounds {
+        if f.rounds >= next {
+            f.settle();
+            price.run(f, LENT, MARGIN);
             f.resume();
+            next += (f.rounds / 30).max(3);
         }
-        (0..plan.rounds).for_each(|_| f.iterate());
+        f.iterate();
     }
     f.settle();
-    used
 }
 
-/// Une tournée de mesures : nombre de flops, le moins qu'en reçoit une ligne neuve, marge de `spots`, part gardée
-/// des mesures d'avant.
-struct Survey {
-    total: usize,
-    first: usize,
-    margin: f32,
-    past: f64,
-    threads: usize,
-    seed: u64,
-}
-impl Survey {
-    /// Mesure les lignes qui comptent, met la table à jour, rend le nombre de flops.
-    fn run(&self, f: &mut Field, known: &mut Known, method: Method, rng: &mut Rng) -> usize {
-        let all = spots(f, LENT, self.margin);
-        let main: Vec<Spot> =
-            all.iter().filter(|s| s.stake >= MEASURED * s.pot as f32).cloned().collect();
-        let (list, counts) = known.shares(&main, self.total, self.first, rng);
-        measure(f, known, &list, &counts, self.past, method, self.threads, self.seed);
-        known.apply(f, &all);
-        counts.iter().sum()
-    }
-}
-
-/// Deux calculs indépendants donnent la stabilité ; leur moyenne est publiée telle quelle. L'ajuster à la dernière
-/// valeur connue des flops, ou résoudre jusqu'au bout avec elle, casse les mélanges et l'écart grandit
-/// (docs/nuit/RANGES.md).
+/// Deux calculs indépendants, chacun avec son réseau, donnent la stabilité. Leur moyenne sert de départ à un
+/// troisième, avec les deux réseaux, qui est publié. L'EV et l'écart viennent ensuite de vrais flops, mesurés avec
+/// les ranges publiées.
 pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
     let started = Instant::now();
     let mut twin = Field::new(f.ring, f.cards);
-    let half = threads.div_ceil(2);
-    let (used, more) = thread::scope(|s| {
-        let other = s.spawn(|| learn(&mut twin, plan, half, plan.seed ^ (2 << 56)));
-        (learn(f, plan, half, plan.seed ^ (1 << 56)), other.join().unwrap())
+    thread::scope(|s| {
+        s.spawn(|| learn(&mut twin, &mut Pricer::new(Some(1)), plan.rounds[0]));
+        learn(f, &mut Pricer::new(Some(0)), plan.rounds[0]);
     });
     let (x, y) = (f.play.clone(), twin.play.clone());
     f.blend(&twin);
-    // Mesure neuve, avec les ranges publiées : l'EV et l'écart ne doivent rien aux flops qui ont servi à
-    // apprendre.
-    f.gaps();
-    let mut known = Known::default();
-    let last = Survey {
-        total: plan.flops[1],
-        first: 2 * FIRST,
-        margin: 0.2,
-        past: 0.0,
-        threads,
-        seed: plan.seed ^ (3 << 56),
-    };
-    let count = last.run(f, &mut known, plan.method, &mut Rng::new(plan.seed));
+    let mut price = Pricer::new(None);
+    learn(f, &mut price, plan.rounds[1]);
+    price.run(f, LENT, MARGIN);
+    f.look();
+    let list: Vec<Spot> =
+        spots(f, MEASURED, MARGIN).into_iter().filter(|s| s.stake >= MEASURED * s.pot as f32).collect();
+    let counts = shares(&list, plan.flops, LEAST);
+    let found = measure(f, &list, &counts, threads, plan.seed);
+    let (mut errors, mut weight) = (0.0, 0.0);
+    for (s, m) in list.iter().zip(&found) {
+        let guess = price.guess(f, s);
+        let beyond = m.beyond(&guess.quick);
+        set(f, s, [0, 1].map(|p| sum(&sum(&guess.quick[p], &guess.more[p]), &beyond[p])));
+        f.ends[s.end].solved = true;
+        errors += s.odds as f64 * (noise(m, 0) + noise(m, 1));
+        weight += 2.0 * s.odds as f64;
+    }
     let gaps = f.gaps();
     let (odds, drift) = compare(f, &x, &y);
-    let list = spots(f, MEASURED, 0.2);
-    let one = |s: &Spot| known.lines.get(&s.end).map(|m| noise(m, 0) + noise(m, 1));
-    let errors: f64 = list.iter().filter_map(|s| Some(s.odds as f64 * one(s)?)).sum();
-    let weight: f64 = list.iter().map(|s| 2.0 * s.odds as f64).sum();
     Solved {
         gaps,
         drift,
         guessed: guessed(f),
         odds,
-        lines: known.lines.len(),
-        flops: used + more + count,
-        noise: errors / weight.max(1e-30),
+        lines: list.len(),
+        flops: counts.iter().sum(),
+        noise: errors / f64::max(weight, 1e-30),
         seconds: started.elapsed().as_secs_f64(),
     }
 }
@@ -432,7 +392,6 @@ fn chunk(f: &Field, s: &Solved, list: &[usize], place: &[i32]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::leaves::Effort;
     use crate::ring::Ring;
     use crate::showdowns::Showdowns;
 
@@ -442,13 +401,7 @@ mod tests {
         let entry = Entry { format: "spin", players: 3, bb: 6 };
         let (cards, ring) = (Showdowns::rough(), Ring::new(entry.config()));
         let mut f = Field::new(&ring, &cards);
-        let quick = Effort { keep: [2, 1], rounds: 4 };
-        let method = Method { quick, fine: Effort { keep: [3, 2], rounds: 4 }, every: 8 };
-        let s = solve(
-            &mut f,
-            &Plan { warm: 60, rounds: 15, passes: 6, flops: [200, 100], method, seed: 1 },
-            2,
-        );
+        let s = solve(&mut f, &Plan { rounds: [300, 200], flops: 100, seed: 1 }, 2);
         // Ce qu'une place gagne, les autres le perdent, à un centième de blinde chacune : les cartes des
         // joueurs couchés ne sont pas retirées (0,018 bb à trois avec les équités complètes). Et aucune ne
         // gagne beaucoup à dévier.
