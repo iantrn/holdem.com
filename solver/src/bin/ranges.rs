@@ -14,6 +14,8 @@ const HELP: &str = "\
       --graine 1
   Un calcul interrompu reprend à la première situation sans fichier. Deux lancements se partagent la liste.";
 const OUT: &str = "target/bibliotheque";
+/// Tables déjà publiées par `npm run ranges:pack` : une autre machine ne les refait pas.
+const PACKED: &str = "../public/tables/ranges";
 
 fn text(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
@@ -52,7 +54,9 @@ fn main() {
         })
         .collect();
     let head = |e: &Entry| format!("{OUT}/{}.json", e.id());
-    let done = |e: &Entry| std::path::Path::new(&head(e)).exists();
+    let done = |e: &Entry| {
+        [head(e), format!("{PACKED}/{}-0.tab", e.id())].iter().any(|p| std::path::Path::new(p).exists())
+    };
     match args.first().map(String::as_str) {
         Some("liste") => {
             for e in &list {

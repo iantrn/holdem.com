@@ -75,7 +75,9 @@ Fixés avant le calcul. Une table hors critère est signalée sur l'écran, une 
 
 ## Prochaine étape
 
-1. Exemples pour le réseau, depuis `solver/` : `target/release/valeurs exemples --graine 1000 --tables 100000`, à laisser tourner plusieurs heures ; fichiers dans `target/exemples`, une table déjà écrite est sautée. Viser 1 000 tables ou plus.
-2. `python3 apprentissage/valeurs.py` (demande `pip install jax optax`), puis `cargo build --release --bins`.
-3. Contrôler `spin-3-15`, `cash-2-100` et `cash-9-100` avec `ranges calculer --id …`.
-4. Calculer toutes les tables : `cargo run --release --manifest-path solver/Cargo.toml --bin ranges -- calculer`, reprenable. Fichiers dans `solver/target/bibliotheque`. Puis `npm run ranges:pack`.
+1. Calculer les 158 tables, depuis `solver/`, deux calculs à la fois qui se partagent la liste : `cargo build --release --bins`, puis deux fois `setsid nohup target/release/ranges calculer --fils 4 &`. Reprenable : une table finie, dans `target/bibliotheque` ou déjà publiée, est sautée. Sur la machine de la nuit : `sh target/file.sh`, journaux `target/bibliotheque-1.log` et `-2.log`.
+2. Au fil de l'eau : `npm run ranges:pack`, relire les contrôles affichés, committer, pousser.
+3. Refaire les tables hors critère avec plus de flops : `ranges calculer --id … --effort 3`.
+4. Réseau : 689 tables d'exemples suffisent, les mesures de chaque table corrigent le reste. Pour le refaire : `valeurs exemples --graine 1000 --tables 1000`, puis `python3 apprentissage/valeurs.py` (demande `pip install jax optax`).
+5. Flops : `npx tsx scripts/couverture-flops.ts 30`, puis `tables flop --liste target/flops.txt`, puis `npm run tables:pack`.
+6. Tests, captures, rapport final.
