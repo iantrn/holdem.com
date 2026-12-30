@@ -4,7 +4,7 @@
 
 use crate::deal::TYPES;
 use crate::flop_value::Pricer;
-use crate::leaves::{measure, noise, shares, spots};
+use crate::leaves::{Spot, measure, noise, shares, spots};
 use crate::prize::{Bounty, Prizes};
 use crate::ring::Config;
 use crate::sampling::Node;
@@ -122,8 +122,10 @@ const LEVELS: f32 = 200.0;
 type Drift = Vec<f32>;
 
 pub struct Solved {
-    /// Gain moyen de chaque place et ce qu'elle gagnerait en plus en répondant parfaitement.
-    pub gaps: Vec<[f64; 2]>,
+    /// Gain moyen de chaque place.
+    pub values: Vec<f64>,
+    /// Ce que la pire place gagnerait en plus en répondant parfaitement : au moins, au plus (`bounds`).
+    pub gap: [f64; 2],
     pub drift: Drift,
     /// Probabilité d'arriver à chaque nœud, 0 sous `WRITTEN`.
     pub odds: Vec<f32>,
@@ -154,22 +156,73 @@ pub fn learn(f: &mut Field, price: &mut Pricer, rounds: u32) {
 /// Part gardée des mesures d'avant quand une nouvelle arrive, avec des ranges plus proches des bonnes.
 const KEEP: f64 = 0.7;
 
-/// Mesure sur de vrais flops les lignes qui comptent, avec les ranges de `play`, et corrige la table. Rend le nombre
-/// de flops et l'erreur type moyenne, en part du pot.
-pub fn check(f: &mut Field, price: &mut Pricer, flops: usize, seed: u64, threads: usize) -> (usize, usize, f64) {
+/// Lignes qui comptent, avec les ranges de `play`.
+fn lines(f: &mut Field, price: &mut Pricer) -> Vec<Spot> {
     price.run(f, LENT, MARGIN);
     f.look();
     let mut list = spots(f, MEASURED, MARGIN);
     list.retain(|s| s.stake >= MEASURED * s.pot as f32);
+    list
+}
+
+/// Mesure ces lignes sur de vrais flops et corrige la table. Rend le nombre de flops.
+fn check(f: &mut Field, price: &mut Pricer, flops: usize, seed: u64, threads: usize) -> usize {
+    let list = lines(f, price);
     let counts = shares(&list, flops, LEAST);
     let found = measure(f, &list, &counts, threads, seed);
+    price.correct(f, &list, found, KEEP);
+    counts.iter().sum()
+}
+
+/// Dernière mesure : deux lots de flops qui n'ont servi à rien avant.
+pub struct Last {
+    pub lines: usize,
+    pub flops: usize,
+    /// Erreur type moyenne de la valeur d'une main, en part du pot, pour un lot.
+    pub noise: f64,
+    pub gap: [f64; 2],
+}
+
+/// Encadre ce que la pire place gagnerait en répondant parfaitement. Chercher la meilleure réponse et la noter sur
+/// les mêmes flops compte le hasard pour un gain : c'est trop. La noter sur l'autre lot compte ce que le hasard a
+/// fait mal choisir : c'est trop peu. Laisse ensuite dans la table l'EV tirée de toutes les mesures, celles de
+/// `price` comprises.
+pub fn bounds(f: &mut Field, price: &mut Pricer, flops: usize, seed: u64, threads: usize) -> Last {
+    let list = lines(f, price);
+    let counts = shares(&list, flops / 2, LEAST);
+    let found = [0, 1].map(|k| measure(f, &list, &counts, threads, seed ^ (k << 40)));
     let (mut errors, mut weight) = (0.0, 0.0);
-    for (s, [m, _]) in list.iter().zip(&found) {
+    for (s, [m, _]) in list.iter().zip(&found[0]) {
         errors += s.odds as f64 * (noise(m, 0) + noise(m, 1));
         weight += 2.0 * s.odds as f64;
     }
-    price.correct(f, &list, found, KEEP);
-    (list.len(), counts.iter().sum(), errors / f64::max(weight, 1e-30))
+    let load = |f: &mut Field, k: usize| {
+        let mut fresh = Pricer::new(None);
+        fresh.run(f, LENT, MARGIN);
+        fresh.correct(f, &list, found[k].clone(), 1.0);
+    };
+    let mut sums = vec![[0.0; 2]; f.players()];
+    let mut replies: Vec<Vec<Row>> = vec![];
+    for k in [0, 1, 0] {
+        load(f, k);
+        if let Some(reply) = replies.last() {
+            let gain: Vec<f64> = f.against(reply);
+            sums.iter_mut().zip(gain).for_each(|(s, g)| s[0] += g / 2.0);
+        }
+        if replies.len() < 2 {
+            let gain = f.gaps();
+            sums.iter_mut().zip(gain).for_each(|(s, g)| s[1] += g[1] / 2.0);
+        }
+        replies.push(f.reply.clone());
+    }
+    price.run(f, LENT, MARGIN);
+    for k in found {
+        price.correct(f, &list, k, 1.0);
+    }
+    let worst = sums.into_iter().max_by(|a, b| (a[0] + a[1]).total_cmp(&(b[0] + b[1]))).unwrap();
+    // Répondre comme avant ne coûte rien : le gain ne descend pas sous zéro.
+    let gap = worst.map(|x| x.max(0.0));
+    Last { lines: list.len(), flops: 2 * counts.iter().sum::<usize>(), noise: errors / f64::max(weight, 1e-30), gap }
 }
 
 /// Mesure et reprend l'apprentissage, `turns` fois : la valeur d'un flop change avec les ranges, et une seule mesure
@@ -178,7 +231,7 @@ fn settle(f: &mut Field, price: &mut Pricer, plan: &Plan, turns: usize, k: u64, 
     (0..turns as u64)
         .map(|turn| {
             let flops = plan.flops / (3 * plan.turns);
-            let used = check(f, price, flops, plan.seed ^ (k << 56) ^ (turn << 48), threads).1;
+            let used = check(f, price, flops, plan.seed ^ (k << 56) ^ (turn << 48), threads);
             learn(f, price, plan.rounds[1]);
             used
         })
@@ -186,8 +239,7 @@ fn settle(f: &mut Field, price: &mut Pricer, plan: &Plan, turns: usize, k: u64, 
 }
 
 /// Deux calculs indépendants, chacun avec son réseau et ses flops, donnent la stabilité. Leur moyenne sert de départ à
-/// un troisième, avec les deux réseaux et toutes les mesures : c'est lui qu'on publie. L'EV et l'écart viennent
-/// d'autres flops, tirés à la fin, seuls.
+/// un troisième, avec les deux réseaux et toutes les mesures : c'est lui qu'on publie, et `bounds` le contrôle.
 pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
     let started = Instant::now();
     let mut twin = Field::new(f.ring, f.cards);
@@ -207,17 +259,18 @@ pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
     let mut price = Pricer::both(a.0, b.0);
     learn(f, &mut price, plan.rounds[1]);
     let more = settle(f, &mut price, plan, plan.turns.div_ceil(2), 3, threads);
-    let (lines, last, noise) = check(f, &mut Pricer::new(None), plan.flops / 3, plan.seed ^ (4 << 56), threads);
-    let gaps = f.gaps();
+    let last = bounds(f, &mut price, plan.flops / 3, plan.seed ^ (4 << 56), threads);
+    let values = f.gaps().iter().map(|g| g[0]).collect();
     let (odds, drift) = compare(f, &x, &y);
     Solved {
-        gaps,
+        values,
+        gap: last.gap,
         drift,
         guessed: guessed(f),
         odds,
-        lines,
-        flops: a.1 + b.1 + more + last,
-        noise,
+        lines: last.lines,
+        flops: a.1 + b.1 + more + last.flops,
+        noise: last.noise,
         seconds: started.elapsed().as_secs_f64(),
     }
 }
@@ -266,7 +319,7 @@ fn guessed(f: &Field) -> Vec<f32> {
 
 /// Contrôles d'une table, écrits dans l'index et lus par l'écran.
 pub struct Checks {
-    /// Plus grand gain d'une place qui répondrait parfaitement, en grosses blindes.
+    /// Plus grand gain d'une place qui répondrait parfaitement, en grosses blindes : milieu de l'encadrement.
     pub gap: f64,
     /// Écart moyen entre deux calculs, pondéré par la probabilité d'arriver, sur les décisions courantes.
     pub drift: f64,
@@ -279,7 +332,7 @@ pub struct Checks {
 }
 
 pub fn checks(f: &Field, s: &Solved) -> Checks {
-    let gap = s.gaps.iter().map(|g| g[1]).fold(0.0, f64::max);
+    let gap = (s.gap[0] + s.gap[1]) / 2.0;
     let (mut sum, mut weight) = (0.0, 0.0);
     let mut aces = 0f32;
     for (id, node) in f.ring.tree.nodes.iter().enumerate() {
@@ -344,17 +397,18 @@ pub fn write(f: &Field, s: &Solved, c: &Checks, entry: &Entry) -> (String, Vec<V
     write!(
         head,
         "{{\"id\":\"{}\",\"format\":\"{}\",\"players\":{players},\"stack\":{},\"starts\":{starts:?},\"nodes\":{count},\
-         \"gap\":{:.5},\"drift\":{:.4},\"aces\":{:.4},\"widens\":{},\"opens\":[{}],\"values\":[{}],\
+         \"gap\":{:.5},\"between\":[{}],\"drift\":{:.4},\"aces\":{:.4},\"widens\":{},\"opens\":[{}],\"values\":[{}],\
          \"lines\":{},\"flops\":{},\"noise\":{:.4},\"seconds\":{:.0}}}",
         entry.id(),
         entry.format,
         entry.bb * 100,
         c.gap,
+        list(&s.gap),
         c.drift,
         c.aces,
         c.widens,
         list(&c.opens.iter().map(|x| *x as f64).collect::<Vec<_>>()),
-        list(&s.gaps.iter().map(|g| g[0]).collect::<Vec<_>>()),
+        list(&s.values),
         s.lines,
         s.flops,
         s.noise,
@@ -435,8 +489,8 @@ mod tests {
         // Ce qu'une place gagne, les autres le perdent, à un centième de blinde chacune : les cartes des
         // joueurs couchés ne sont pas retirées (0,018 bb à trois avec les équités complètes). Et aucune ne
         // gagne beaucoup à dévier.
-        assert!(s.gaps.iter().map(|g| g[0]).sum::<f64>().abs() < 0.03, "{:?}", s.gaps);
-        assert!(s.gaps.iter().all(|g| g[1] > -1e-4 && g[1] < 0.02), "{:?}", s.gaps);
+        assert!(s.values.iter().sum::<f64>().abs() < 0.03, "{:?}", s.values);
+        assert!(s.gap[0] <= s.gap[1] && s.gap[0] + s.gap[1] < 0.04, "{:?}", s.gap);
         let c = checks(&f, &s);
         assert!(c.aces < 0.01, "as couchés : {}", c.aces);
         assert_eq!(c.opens.len(), 2);
