@@ -270,7 +270,7 @@ pub fn split(f: &Field, spot: &Spot, flop: &[Card; 3], shift: f32, how: Effort) 
 
 /// Dispersion ordinaire d'un flop à l'autre, en part du pot, une fois retirée la part qu'explique l'équité : pour une
 /// main, puis pour la range entière. Et ce que le tirage par genre laisse de cette variance (`examples/temoin.rs`).
-const SPREAD: [f64; 2] = [0.2, 0.025];
+const SPREAD: [f64; 2] = [0.2, 0.05];
 const CALM: [f64; 2] = [0.55, 0.5];
 
 /// Par joueur et par type : gain multiplié par le poids, poids.
@@ -526,7 +526,7 @@ impl Measure {
 const NARROW: [f64; 3] = [0.1, 1.0, 100.0];
 /// Écart ordinaire entre le réseau et les mesures, au plus pour une main, puis pour la range entière.
 /// Part de l'écart type d'un flop que des mains voisines partagent, en part du pot.
-const SHARED: f64 = 0.1;
+const SHARED: f64 = 0.2;
 const USUAL: f64 = 0.06;
 const LEVEL: f64 = 0.04;
 
