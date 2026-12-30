@@ -334,29 +334,39 @@ impl Measure {
         &self.0
     }
 
-    /// Ce que ces mesures ajoutent à la valeur prédite `said`, par joueur. `ranges` : poids de chaque main. D'abord le
-    /// décalage commun à toute la range, le mieux mesuré et celui qui décide des fréquences totales ; puis ce que
-    /// partagent des mains assez proches, puis très proches. Chaque étage part de ce que laisse le précédent, et se
-    /// rapproche de zéro d'autant plus que son erreur type est grande face à l'écart ordinaire de la ligne (Bayes
-    /// empirique). Contrôlé sur des flops qui n'ont pas servi (`examples/bruit.rs`).
-    pub fn beyond(&self, said: &[Row; 2], ranges: &[Row; 2], combos: &Row) -> [Row; 2] {
+    /// Ce qui reste de ces mesures une fois retiré ce qu'annonçait `said`. `ranges` : poids de chaque main.
+    pub fn less(mut self, said: &[Row; 2], ranges: &[Row; 2], combos: &Row) -> Measure {
+        for ((cells, said), range) in self.0.iter_mut().zip(said).zip(ranges) {
+            let mut mean = [0.0; 2];
+            for t in 0..TYPES {
+                let (w, x) = ((range.0[t] * combos.0[t]) as f64, said.0[t] as f64);
+                cells[t][0] -= cells[t][1] * x;
+                mean = [mean[0] + w * x, mean[1] + w];
+            }
+            cells[TYPES][0] -= cells[TYPES][1] * mean[0] / mean[1].max(1e-30);
+        }
+        self
+    }
+
+    /// Ajoute d'autres mesures à celles-ci, qui ne comptent plus que pour `keep`.
+    pub fn add(&mut self, more: &Measure, keep: f64) {
+        for (a, b) in self.0.iter_mut().flatten().flatten().zip(more.0.iter().flatten().flatten()) {
+            *a = *a * keep + b;
+        }
+    }
+
+    /// Correction à tirer de ces écarts au réseau (`less`), par joueur. D'abord le décalage commun à toute la range,
+    /// le mieux mesuré et celui qui décide des fréquences totales ; puis ce que partagent des mains assez proches,
+    /// puis très proches. Chaque étage part de ce que laisse le précédent, et se rapproche de zéro d'autant plus que
+    /// son erreur type est grande face à l'écart ordinaire de la ligne (Bayes empirique). Contrôlé sur des flops qui
+    /// n'ont pas servi (`examples/bruit.rs`).
+    pub fn smooth(&self) -> [Row; 2] {
         static CLOSE: OnceLock<Vec<Vec<[f64; TYPES]>>> = OnceLock::new();
         let close = CLOSE.get_or_init(|| NARROW.map(closeness).to_vec());
         [0, 1].map(|p| {
-            let mut gaps: Vec<Option<[f64; 2]>> = (0..TYPES)
-                .map(|t| estimate(&self.0[p][t]).map(|[x, e]| [x - said[p].0[t] as f64, e]))
-                .collect();
-            let (mut level, mut total) = (0.0, 0.0);
-            for t in 0..TYPES {
-                let w = (ranges[p].0[t] * combos.0[t]) as f64;
-                level += w * said[p].0[t] as f64;
-                total += w;
-            }
-            let mut common = 0.0;
-            if let Some([x, e]) = estimate(&self.0[p][TYPES]) {
-                let gap = x - level / total.max(1e-30);
-                common = gap * LEVEL * LEVEL / (LEVEL * LEVEL + e * e);
-            }
+            let mut gaps: Vec<Option<[f64; 2]>> = self.0[p][..TYPES].iter().map(estimate).collect();
+            let common = estimate(&self.0[p][TYPES])
+                .map_or(0.0, |[x, e]| x * LEVEL * LEVEL / (LEVEL * LEVEL + e * e));
             let mut out = Row::of(common as f32);
             gaps.iter_mut().flatten().for_each(|x| x[0] -= common);
             for close in close {

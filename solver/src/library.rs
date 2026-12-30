@@ -4,7 +4,7 @@
 
 use crate::deal::TYPES;
 use crate::flop_value::Pricer;
-use crate::leaves::{Measure, Spot, measure, noise, shares, spots};
+use crate::leaves::{measure, noise, shares, spots};
 use crate::prize::{Bounty, Prizes};
 use crate::ring::Config;
 use crate::sampling::Node;
@@ -95,9 +95,11 @@ pub fn entries() -> Vec<Entry> {
 
 /// Ce que coûte un calcul.
 pub struct Plan {
-    /// Itérations avant une mesure, puis après.
+    /// Itérations avant la première mesure, puis après chacune.
     pub rounds: [u32; 2],
-    /// Flops des trois mesures.
+    /// Mesures de chaque calcul.
+    pub turns: usize,
+    /// Flops de tout le calcul.
     pub flops: usize,
     pub seed: u64,
 }
@@ -149,60 +151,73 @@ pub fn learn(f: &mut Field, price: &mut Pricer, rounds: u32) {
     f.settle();
 }
 
-/// Mesure sur de vrais flops les lignes qui comptent, avec les ranges de `play`, et corrige la table. Rend les
-/// lignes, les mesures et le nombre de flops.
-fn check(f: &mut Field, price: &mut Pricer, plan: &Plan, turn: u64, threads: usize) -> (Vec<Spot>, Vec<Measure>, usize) {
+/// Part gardée des mesures d'avant quand une nouvelle arrive, avec des ranges plus proches des bonnes.
+const KEEP: f64 = 0.7;
+
+/// Mesure sur de vrais flops les lignes qui comptent, avec les ranges de `play`, et corrige la table. Rend le nombre
+/// de flops et l'erreur type moyenne, en part du pot.
+fn check(f: &mut Field, price: &mut Pricer, flops: usize, seed: u64, threads: usize) -> (usize, usize, f64) {
     price.run(f, LENT, MARGIN);
     f.look();
     let mut list = spots(f, MEASURED, MARGIN);
     list.retain(|s| s.stake >= MEASURED * s.pot as f32);
-    let counts = shares(&list, plan.flops / 3, LEAST);
-    let found = measure(f, &list, &counts, threads, plan.seed ^ (turn << 56));
-    price.correct(f, &list, &found);
-    (list, found, counts.iter().sum())
-}
-
-/// Un calcul complet, avec son réseau et ses flops : apprend, mesure, corrige, reprend.
-fn draft(f: &mut Field, plan: &Plan, k: usize, threads: usize) -> (Pricer, usize) {
-    let mut price = Pricer::new(Some(k));
-    learn(f, &mut price, plan.rounds[0]);
-    let used = check(f, &mut price, plan, k as u64 + 1, threads).2;
-    learn(f, &mut price, plan.rounds[1]);
-    (price, used)
-}
-
-/// Deux calculs indépendants donnent la stabilité. Leur moyenne sert de départ à un troisième, avec les deux
-/// réseaux et les deux séries de mesures : c'est lui qu'on publie. L'EV et l'écart viennent d'autres flops, tirés à
-/// la fin.
-pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
-    let started = Instant::now();
-    let mut twin = Field::new(f.ring, f.cards);
-    let half = threads.div_ceil(2);
-    let (a, b) = thread::scope(|s| {
-        let other = s.spawn(|| draft(&mut twin, plan, 1, half));
-        (draft(f, plan, 0, half), other.join().unwrap())
-    });
-    let (x, y) = (f.play.clone(), twin.play.clone());
-    f.blend(&twin);
-    let first = a.1 + b.1;
-    let mut price = Pricer::both(a.0, b.0);
-    learn(f, &mut price, plan.rounds[1]);
-    let (list, found, count) = check(f, &mut price, plan, 3, threads);
-    let gaps = f.gaps();
+    let counts = shares(&list, flops, LEAST);
+    let found = measure(f, &list, &counts, threads, seed);
     let (mut errors, mut weight) = (0.0, 0.0);
     for (s, m) in list.iter().zip(&found) {
         errors += s.odds as f64 * (noise(m, 0) + noise(m, 1));
         weight += 2.0 * s.odds as f64;
     }
+    price.correct(f, &list, found, KEEP);
+    (list.len(), counts.iter().sum(), errors / f64::max(weight, 1e-30))
+}
+
+/// Mesure et reprend l'apprentissage, `turns` fois : la valeur d'un flop change avec les ranges, et une seule mesure
+/// vieillit dès qu'elles bougent. Rend le nombre de flops.
+fn settle(f: &mut Field, price: &mut Pricer, plan: &Plan, turns: usize, k: u64, threads: usize) -> usize {
+    (0..turns as u64)
+        .map(|turn| {
+            let flops = plan.flops / (3 * plan.turns);
+            let used = check(f, price, flops, plan.seed ^ (k << 56) ^ (turn << 48), threads).1;
+            learn(f, price, plan.rounds[1]);
+            used
+        })
+        .sum()
+}
+
+/// Deux calculs indépendants, chacun avec son réseau et ses flops, donnent la stabilité. Leur moyenne sert de départ à
+/// un troisième, avec les deux réseaux et toutes les mesures : c'est lui qu'on publie. L'EV et l'écart viennent
+/// d'autres flops, tirés à la fin, seuls.
+pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
+    let started = Instant::now();
+    let mut twin = Field::new(f.ring, f.cards);
+    let half = threads.div_ceil(2);
+    let draft = |f: &mut Field, k: usize| {
+        let mut price = Pricer::new(Some(k));
+        learn(f, &mut price, plan.rounds[0]);
+        let used = settle(f, &mut price, plan, plan.turns, k as u64 + 1, half);
+        (price, used)
+    };
+    let (a, b) = thread::scope(|s| {
+        let other = s.spawn(|| draft(&mut twin, 1));
+        (draft(f, 0), other.join().unwrap())
+    });
+    let (x, y) = (f.play.clone(), twin.play.clone());
+    f.blend(&twin);
+    let mut price = Pricer::both(a.0, b.0);
+    learn(f, &mut price, plan.rounds[1]);
+    let more = settle(f, &mut price, plan, plan.turns.div_ceil(2), 3, threads);
+    let (lines, last, noise) = check(f, &mut Pricer::new(None), plan.flops / 3, plan.seed ^ (4 << 56), threads);
+    let gaps = f.gaps();
     let (odds, drift) = compare(f, &x, &y);
     Solved {
         gaps,
         drift,
         guessed: guessed(f),
         odds,
-        lines: list.len(),
-        flops: first + count,
-        noise: errors / f64::max(weight, 1e-30),
+        lines,
+        flops: a.1 + b.1 + more + last,
+        noise,
         seconds: started.elapsed().as_secs_f64(),
     }
 }
@@ -416,7 +431,7 @@ mod tests {
         let entry = Entry { format: "spin", players: 3, bb: 6 };
         let (cards, ring) = (Showdowns::rough(), Ring::new(entry.config()));
         let mut f = Field::new(&ring, &cards);
-        let s = solve(&mut f, &Plan { rounds: [300, 200], flops: 100, seed: 1 }, 2);
+        let s = solve(&mut f, &Plan { rounds: [300, 100], turns: 2, flops: 100, seed: 1 }, 2);
         // Ce qu'une place gagne, les autres le perdent, à un centième de blinde chacune : les cartes des
         // joueurs couchés ne sont pas retirées (0,018 bb à trois avec les équités complètes). Et aucune ne
         // gagne beaucoup à dévier.

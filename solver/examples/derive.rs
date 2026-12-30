@@ -1,14 +1,14 @@
-//! Stabilité et écart d'une table selon le nombre de flops : `derive <flops> <table>…`.
+//! Stabilité et écart d'une table selon le nombre de flops : `derive <flops> <mesures> <table>…`.
 use solver::{library::*, ring::Ring, showdowns::Showdowns, vector::Field};
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let cards = Showdowns::load("target/resolutions/equites.bin", 1);
-    for id in &a[2..] {
+    for id in &a[3..] {
         let e = entries().into_iter().find(|e| e.id() == *id).unwrap();
         let ring = Ring::new(e.config());
         let mut f = Field::new(&ring, &cards);
-        let rounds = if e.players <= 3 { [1500, 1000] } else { [450, 300] };
-        let s = solve(&mut f, &Plan { rounds, flops: a[1].parse().unwrap(), seed: 5 }, 4);
+        let rounds = if e.players <= 3 { [1500, 400] } else { [450, 100] };
+        let s = solve(&mut f, &Plan { rounds, turns: a[2].parse().unwrap(), flops: a[1].parse().unwrap(), seed: 5 }, 4);
         let c = checks(&f, &s);
         println!("{id} {} flops, {} lignes, {:.0} s : écart {:.4}, dérive {:.4}, bruit {:.4}", s.flops, s.lines, s.seconds, c.gap, c.drift, s.noise);
         let mut worst: Vec<_> = (0..s.odds.len()).filter(|i| s.odds[*i] >= 1e-3).map(|i| (s.odds[i] * s.drift[i], s.odds[i], s.drift[i], i)).collect();

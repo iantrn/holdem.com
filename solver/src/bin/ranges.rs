@@ -37,8 +37,8 @@ fn plan(e: &Entry, effort: f64, seed: u64) -> Plan {
         ..=25 => 3000.0,
         _ => 5000.0,
     };
-    let rounds = if e.players <= 3 { [1500, 1000] } else { [450, 300] };
-    Plan { rounds, flops: (effort * flops) as usize, seed }
+    let rounds = if e.players <= 3 { [1500, 400] } else { [450, 100] };
+    Plan { rounds, turns: 5, flops: (effort * flops) as usize, seed }
 }
 
 fn main() {

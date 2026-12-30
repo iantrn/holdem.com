@@ -18,7 +18,7 @@ fn main() {
     let entry = entries().into_iter().find(|e| e.id() == *id).expect("table inconnue");
     let ring = Ring::new(entry.config());
     let mut f = Field::new(&ring, &cards);
-    solve(&mut f, &Plan { rounds: [300, 200], flops: 10, seed: 5 }, 4);
+    solve(&mut f, &Plan { rounds: [300, 100], turns: 1, flops: 10, seed: 5 }, 4);
     let list = spots(&f, 2e-5, 0.2);
     let counts = shares(&list, flops.parse().unwrap(), 4);
     let [first, second] = [0, 1].map(|k| measure(&f, &list, &counts, 4, (k + 9) << 50));
@@ -30,7 +30,7 @@ fn main() {
     let mut true_ = [[0.0f64; 2]; 4];
     for (k, s) in list.iter().enumerate() {
         let (a, b, guess) = (&first[k], &second[k], price.guess(&f, s));
-        let more = a.beyond(&guess.quick, &s.ranges, &cards.combos);
+        let more = a.clone().less(&guess.quick, &s.ranges, &cards.combos).smooth();
         let group = (k >= 30) as usize;
         for p in 0..2 {
             let n = [10, 40, 150].iter().filter(|x| counts[k] >= **x).count();

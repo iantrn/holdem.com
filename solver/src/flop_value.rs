@@ -11,7 +11,7 @@ use crate::showdowns::Row;
 use crate::tree::Rake;
 use crate::leaves::{Measure, Spot, spots};
 use crate::vector::{Field, dot};
-use std::collections::HashMap;
+use std::collections::{HashMap, hash_map::Entry};
 use std::sync::OnceLock;
 
 /// Nombres qui décrivent une ligne, en plus des deux ranges.
@@ -198,30 +198,28 @@ impl Net {
 pub struct Pricer {
     nets: &'static [Net],
     facts: HashMap<usize, [f32; FACTS]>,
-    /// Ce que de vrais flops ont montré que le réseau manque, par ligne : la suite de l'apprentissage le garde.
+    /// Écarts mesurés entre de vrais flops et le réseau, par ligne, et la correction qu'on en tire : la suite de
+    /// l'apprentissage la garde.
+    seen: HashMap<usize, Measure>,
     learned: HashMap<usize, [Row; 2]>,
 }
 
 impl Pricer {
     /// Un seul réseau, ou la moyenne de tous.
     pub fn new(one: Option<usize>) -> Pricer {
-        Pricer { nets: one.map_or(nets(), |k| &nets()[k..=k]), facts: HashMap::new(), learned: HashMap::new() }
+        Pricer { nets: one.map_or(nets(), |k| &nets()[k..=k]), facts: HashMap::new(), seen: HashMap::new(), learned: HashMap::new() }
     }
 
-    /// Les deux réseaux, et la moyenne de ce que deux calculs ont appris sur de vrais flops.
+    /// Les deux réseaux, et ce que deux calculs ont appris sur de vrais flops.
     pub fn both(a: Pricer, b: Pricer) -> Pricer {
-        let mut out = Pricer { nets: nets(), facts: a.facts, learned: a.learned };
-        for (end, more) in b.learned {
-            let mean = |x: &[Row; 2]| {
-                [0, 1].map(|p| {
-                    let mut row = sum(&x[p], &more[p]);
-                    row.0.iter_mut().for_each(|v| *v /= 2.0);
-                    row
-                })
-            };
-            let both = out.learned.get(&end).map_or(more, mean);
-            out.learned.insert(end, both);
+        let mut out = Pricer { nets: nets(), ..a };
+        for (end, more) in b.seen {
+            match out.seen.entry(end) {
+                Entry::Occupied(mut x) => x.get_mut().add(&more, 1.0),
+                Entry::Vacant(x) => drop(x.insert(more)),
+            }
         }
+        out.learned = out.seen.iter().map(|(end, m)| (*end, m.smooth())).collect();
         out
     }
 
@@ -237,11 +235,21 @@ impl Pricer {
         }
     }
 
-    /// Corrige la table et la suite de l'apprentissage par les mesures de `list`.
-    pub fn correct(&mut self, f: &mut Field, list: &[Spot], found: &[Measure]) {
+    /// Corrige la table et la suite de l'apprentissage par les mesures de `list`. Celles d'avant, prises avec
+    /// d'autres ranges, ne comptent plus que pour `keep`.
+    pub fn correct(&mut self, f: &mut Field, list: &[Spot], found: Vec<Measure>, keep: f64) {
         for (s, m) in list.iter().zip(found) {
             let guess = self.guess(f, s);
-            let more = m.beyond(&guess.quick, &s.ranges, &f.cards.combos);
+            let m = m.less(&guess.quick, &s.ranges, &f.cards.combos);
+            let seen = match self.seen.entry(s.end) {
+                Entry::Occupied(x) => {
+                    let x = x.into_mut();
+                    x.add(&m, keep);
+                    x
+                }
+                Entry::Vacant(x) => x.insert(m),
+            };
+            let more = seen.smooth();
             set(f, s, [0, 1].map(|p| sum(&guess.whole()[p], &more[p])));
             f.ends[s.end].solved = true;
             self.learned.insert(s.end, more);
