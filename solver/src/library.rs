@@ -4,7 +4,7 @@
 
 use crate::deal::TYPES;
 use crate::flop_value::Pricer;
-use crate::leaves::{Spot, measure, noise, shares, spots};
+use crate::leaves::{Spot, measure, shares, spots};
 use crate::prize::{Bounty, Prizes};
 use crate::ring::Config;
 use crate::sampling::Node;
@@ -96,7 +96,9 @@ pub fn entries() -> Vec<Entry> {
 
 /// Ce que coûte un calcul.
 pub struct Plan {
-    /// Itérations avant la première mesure, puis après chacune.
+    /// Itérations avant la première mesure, puis après chacune. La seconde part reste petite face à la première : la
+    /// moyenne garde ainsi les deux tiers de son passé, et une mesure ne la fait pas sauter (oublier plus vite portait
+    /// l'écart d'un tournoi à deux de 0,008 à 0,039 bb).
     pub rounds: [u32; 2],
     /// Mesures de chaque calcul.
     pub turns: usize,
@@ -193,9 +195,9 @@ pub fn bounds(f: &mut Field, price: &mut Pricer, flops: usize, seed: u64, thread
     let counts = shares(&list, flops / 2, LEAST);
     let found = [0, 1].map(|k| measure(f, &list, &counts, threads, seed ^ (k << 40)));
     let (mut errors, mut weight) = (0.0, 0.0);
-    for (s, [m, _]) in list.iter().zip(&found[0]) {
-        errors += s.odds as f64 * (noise(m, 0) + noise(m, 1));
-        weight += 2.0 * s.odds as f64;
+    for (s, m) in list.iter().zip(&found[0]) {
+        errors += s.odds as f64 * m.noise();
+        weight += s.odds as f64;
     }
     let load = |f: &mut Field, k: usize| {
         let mut fresh = Pricer::new(None);

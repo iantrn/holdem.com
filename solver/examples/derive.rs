@@ -7,7 +7,11 @@ fn main() {
         let e = entries().into_iter().find(|e| e.id() == *id).unwrap();
         let ring = Ring::new(e.config());
         let mut f = Field::new(&ring, &cards);
-        let rounds = if e.players <= 3 { [1500, 400] } else { [450, 100] };
+        let rounds = match e.players {
+            2 => [6000, 1600],
+            3 => [3000, 800],
+            _ => [450, 100],
+        };
         let s = solve(
             &mut f,
             &Plan { rounds, turns: a[2].parse().unwrap(), flops: a[1].parse().unwrap(), seed: 5 },

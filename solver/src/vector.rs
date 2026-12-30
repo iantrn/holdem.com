@@ -73,7 +73,7 @@ pub struct Field<'a> {
     pub rounds: u32,
     /// Pendant `look`, les valeurs de flop à trois et plus restent celles de l'apprentissage.
     hasty: bool,
-    /// Passages depuis le dernier changement de la valeur des flops : règle l'oubli du passé.
+    /// Passages dont la stratégie moyenne garde la mémoire : règle l'oubli du passé.
     age: f32,
 }
 
@@ -84,7 +84,7 @@ fn times(a: &mut Row, b: &Row) {
 }
 
 /// Somme des lignes de `table`, pondérées par `reach`.
-fn blend(table: &[Row], reach: &Row) -> Row {
+pub(crate) fn blend(table: &[Row], reach: &Row) -> Row {
     let mut out = Row([0.0; WIDE]);
     let mut list = [0usize; TYPES];
     let mut n = 0;
@@ -199,14 +199,6 @@ impl<'a> Field<'a> {
         }
     }
     pub fn resume(&mut self) {
-        self.match_regrets();
-    }
-
-    /// Change la valeur des flops : le passé compte peu, la moyenne repart de zéro.
-    pub fn restart(&mut self) {
-        self.age = 10.0;
-        self.regret.iter_mut().for_each(|r| r.0.iter_mut().for_each(|x| *x *= 0.1));
-        self.average.iter_mut().for_each(|r| *r = Row([0.0; WIDE]));
         self.match_regrets();
     }
 

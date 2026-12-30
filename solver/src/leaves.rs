@@ -11,7 +11,7 @@ use crate::showdowns::Row;
 use crate::solve::{Mode, fold};
 use crate::table::MAX;
 use crate::tree::{Betting, Rake, Sizes};
-use crate::vector::{Field, dot};
+use crate::vector::{Field, blend, dot};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -48,9 +48,10 @@ pub struct Effort {
     pub keep: [usize; 2],
     pub rounds: usize,
 }
-/// Vite, mais avec un biais : moins de cartes à venir avantagent moins la position.
+/// Vite, mais avec un biais : moins de cartes à venir avantagent moins la position. Pour les exemples du réseau.
 pub const QUICK: Effort = Effort { keep: [5, 2], rounds: 16 };
-/// Dix fois plus long. Le réseau apprend sur quelques flops ce que ce calcul change au premier.
+/// Dix fois plus long. Les tables n'emploient que lui : corriger le premier par quelques calculs fins laissait plus
+/// de hasard, à temps égal (`examples/temoin.rs`).
 pub const FINE: Effort = Effort { keep: [12, 6], rounds: 24 };
 
 /// Lignes à deux au flop, par ordre d'importance. À appeler après `Field::gaps`, qui donne les EV : une main
@@ -142,13 +143,6 @@ fn descend(f: &Field, id: usize, trail: &Trail, rare: f32, margin: f32, out: &mu
     }
 }
 
-/// Mesures d'une ligne, par place vivante et par type de main : gain au-delà de l'équité, poids, carré des
-/// écarts d'un flop à l'autre. La dernière case est celle de la range entière.
-#[derive(Clone)]
-pub struct Measure(Vec<[[f64; 3]; CELLS]>);
-/// Types de main, puis range entière.
-pub const CELLS: usize = TYPES + 1;
-
 /// Flops différents aux couleurs près, rangés par genre, et nombre de flops réels de chacun.
 fn kinds_of_flops() -> &'static [([Card; 3], f64)] {
     static ALL: OnceLock<Vec<([Card; 3], f64)>> = OnceLock::new();
@@ -232,7 +226,7 @@ pub fn split(f: &Field, spot: &Spot, flop: &[Card; 3], shift: f32, how: Effort) 
             .map(|h| spot.ranges[p].0[hand_type(h[0], h[1])])
             .collect::<Vec<f32>>()
     });
-    let mut out = [[[[0.0; 2]; CELLS]; 2]; 2];
+    let mut out = [[[[0.0; 2]; TYPES]; 2]; 2];
     let leader = spot.seats.iter().position(|s| Some(*s) == hand.leader);
     let stack = spot.seats.iter().map(|s| hand.stacks[*s]).min().unwrap() as f32;
     let r = config.setup.rake;
@@ -270,41 +264,27 @@ pub fn split(f: &Field, spot: &Spot, flop: &[Card; 3], shift: f32, how: Effort) 
                 o[p][t][1] += pairs[i] as f64 / whole;
             }
         }
-        let width = dot(&spot.ranges[p], &f.cards.combos) as f64;
-        for o in &mut out {
-            for k in 0..2 {
-                let sum = |t: usize| spot.ranges[p].0[t] as f64 * o[p][t][k];
-                o[p][TYPES][k] = (0..TYPES).map(sum).sum::<f64>() / width;
-            }
-        }
     }
     out
 }
 
-/// Les flops d'une ligne, tirés par genre, donnent une moyenne deux fois moins variable que des flops au hasard
-/// (`examples/bruit.rs`).
-pub const CALM: f64 = 0.5;
-/// Dispersion ordinaire d'un flop à l'autre, en part du pot, d'une main puis de la range entière : pour la valeur du
-/// calcul rapide, puis pour ce que le calcul fin y change.
-pub const SPREAD: [[f64; 2]; 2] = [[0.2, 0.1], [0.1, 0.025]];
+/// Dispersion ordinaire d'un flop à l'autre, en part du pot, une fois retirée la part qu'explique l'équité : pour une
+/// main, puis pour la range entière. Et ce que le tirage par genre laisse de cette variance (`examples/temoin.rs`).
+const SPREAD: [f64; 2] = [0.2, 0.025];
+const CALM: [f64; 2] = [0.55, 0.5];
 
-/// Par joueur et par type : gain au-delà de l'équité multiplié par le poids, poids.
-pub type Found = [[[f64; 2]; CELLS]; 2];
+/// Par joueur et par type : gain multiplié par le poids, poids.
+pub type Found = [[[f64; 2]; TYPES]; 2];
 
-/// Un flop mesuré sur dix est aussi résolu finement. La différence des deux calculs, prise sur les mêmes cartes, varie
-/// dix fois moins que la valeur elle-même : quelques flops suffisent à ôter le biais du calcul rapide, 1 à 3 % du pot
-/// (`examples/biais.rs`).
-const PAIRED: usize = 10;
-
-/// Mesure chaque ligne de `list` sur `counts` flops : calcul rapide, puis ce qu'un calcul fin y change.
+/// Mesure chaque ligne de `list` sur `counts` flops.
 pub fn measure(
     f: &Field,
     list: &[Spot],
     counts: &[usize],
     threads: usize,
     seed: u64,
-) -> Vec<[Measure; 2]> {
-    let jobs: Vec<(usize, [Card; 3], f32, bool)> = list
+) -> Vec<Measure> {
+    let jobs: Vec<(usize, [Card; 3])> = list
         .iter()
         .zip(counts)
         .enumerate()
@@ -312,103 +292,190 @@ pub fn measure(
             let mut rng = Rng::new(seed ^ ((i as u64 + 1) << 20));
             flops(*n, &mut rng).into_iter().map(move |f| (i, f)).collect::<Vec<_>>()
         })
-        .enumerate()
-        .map(|(k, (i, flop))| (i, flop, (k as f32 * 0.618_034).fract(), k % PAIRED == PAIRED / 2))
         .collect();
+    let means: Vec<[Row; 2]> = list.iter().map(|s| equity(f, s)).collect();
     let next = AtomicUsize::new(0);
-    let parts: Vec<Vec<(usize, Found, Option<Found>)>> = thread::scope(|s| {
+    let parts: Vec<Vec<(usize, Flop)>> = thread::scope(|s| {
         let work: Vec<_> = (0..threads)
             .map(|_| {
                 s.spawn(|| {
                     let mut out = vec![];
-                    while let Some((i, flop, shift, paired)) =
-                        jobs.get(next.fetch_add(1, Ordering::Relaxed))
-                    {
-                        let one = |how| solve(f, &list[*i], flop, *shift, how);
-                        let quick = one(QUICK);
-                        let more = paired.then(|| {
-                            let mut fine = one(FINE);
-                            for (a, b) in fine.iter_mut().flatten().zip(quick.iter().flatten()) {
-                                a[0] -= b[0];
-                            }
-                            fine
-                        });
-                        out.push((*i, quick, more));
+                    loop {
+                        let k = next.fetch_add(1, Ordering::Relaxed);
+                        let Some((i, flop)) = jobs.get(k) else { return out };
+                        let shift = (k as f32 * 0.618_034).fract();
+                        out.push((
+                            *i,
+                            Flop::of(&split(f, &list[*i], flop, shift, FINE), &means[*i]),
+                        ));
                     }
-                    out
                 })
             })
             .collect();
         work.into_iter().map(|w| w.join().unwrap()).collect()
     });
-    let mut by_spot: Vec<[Vec<&Found>; 2]> = vec![[vec![], vec![]]; list.len()];
-    for (i, quick, more) in parts.iter().flatten() {
-        by_spot[*i][0].push(quick);
-        by_spot[*i][1].extend(more);
+    let mut out: Vec<Measure> =
+        list.iter().map(|s| Measure { flops: vec![], ranges: s.ranges }).collect();
+    parts.into_iter().flatten().for_each(|(i, x)| out[i].flops.push(x));
+    out
+}
+
+/// Équité de chaque main avant le flop contre la range adverse : la moyenne, sur tous les flops, de celle que mesure
+/// `split` sur chacun.
+fn equity(f: &Field, spot: &Spot) -> [Row; 2] {
+    [0, 1].map(|p| {
+        let [won, met] = [&f.cards.win, &f.cards.meet].map(|t| blend(t, &spot.ranges[1 - p]));
+        let mut out = Row::of(0.0);
+        (0..TYPES).for_each(|t| out.0[t] = won.0[t] / met.0[t].max(1e-30));
+        out
+    })
+}
+
+/// Un flop résolu. Par joueur et par main : poids, puis, multipliés par ce poids, le gain au-delà de l'équité, et ce
+/// que ce flop donne d'équité de plus que la moyenne de tous.
+#[derive(Clone)]
+struct Flop {
+    /// Part gardée : les ranges ont bougé depuis.
+    worth: f64,
+    cells: Box<[[[f32; 3]; TYPES]; 2]>,
+}
+impl Flop {
+    fn of([more, equity]: &[Found; 2], mean: &[Row; 2]) -> Flop {
+        let mut cells = Box::new([[[0.0; 3]; TYPES]; 2]);
+        for p in 0..2 {
+            for t in 0..TYPES {
+                let [gain, weight] = more[p][t];
+                let lucky = equity[p][t][0] - weight * mean[p].0[t] as f64;
+                cells[p][t] = [weight, gain, lucky].map(|x| x as f32);
+            }
+        }
+        Flop { worth: 1.0, cells }
     }
-    by_spot.iter().map(|x| [Measure::of(&x[0]), Measure::of(&x[1])]).collect()
+}
+
+/// Ce que des flops disent d'une ligne.
+#[derive(Clone)]
+pub struct Measure {
+    flops: Vec<Flop>,
+    ranges: [Row; 2],
+}
+/// Moyenne, nombre de flops qu'elle vaut, variance d'un flop à l'autre.
+pub type Cell = [f64; 3];
+
+/// Une main gagne d'autant plus au-delà de son équité que le flop lui en donne : pente ordinaire, et ce que la range
+/// entière y change. Les flops d'une ligne corrigent ces valeurs, qui comptent elles-mêmes pour quelques flops.
+const SLOPE: [f64; 2] = [1.3, -0.3];
+const FIRM: [f64; 2] = [4.0, 8.0];
+
+fn slope(points: impl Iterator<Item = [f64; 3]> + Clone, count: f64, which: usize) -> f64 {
+    let [xy, xx] = points.fold([0.0; 2], |[a, b], [w, x, y]| [a + w * x * y, b + w * x * x]);
+    let usual = FIRM[which] / count.max(1.0) * xx;
+    if xx > 0.0 { (xy + usual * SLOPE[which]) / (xx + usual) } else { SLOPE[which] }
+}
+
+/// Moyenne pondérée de `list` : poids, valeur.
+fn cell(list: impl Iterator<Item = [f64; 2]> + Clone) -> Cell {
+    let [w, ww, wx] =
+        list.clone().fold([0.0; 3], |[a, b, c], [w, x]| [a + w, b + w * w, c + w * x]);
+    if w <= 0.0 {
+        return [0.0; 3];
+    }
+    let mean = wx / w;
+    [mean, w * w / ww, list.map(|[w, x]| w * (x - mean).powi(2)).sum::<f64>() / w]
 }
 
 impl Measure {
-    fn of(found: &[&Found]) -> Measure {
-        let mut out = vec![[[0.0; 3]; CELLS]; 2];
-        for (p, row) in out.iter_mut().enumerate() {
-            for (t, cell) in row.iter_mut().enumerate() {
-                let each = || found.iter().map(|x| x[p][t]);
-                let (sum, weight) = each().fold((0.0, 0.0), |(s, w), x| (s + x[0], w + x[1]));
-                if weight > 0.0 {
-                    let mean = sum / weight;
-                    *cell = [sum, weight, each().map(|x| (x[0] - mean * x[1]).powi(2)).sum()];
-                }
-            }
-        }
-        Measure(out)
+    /// Par joueur : chaque main, puis la range entière. Le hasard des flops tirés est ôté en partie : on sait combien
+    /// d'équité ils donnent de trop ou de moins, et ce que cela change en moyenne.
+    pub fn cells(&self) -> [(Vec<Cell>, Cell); 2] {
+        let count = self.flops.iter().map(|x| x.worth).sum::<f64>();
+        [0, 1].map(|p| {
+            // Poids, équité de plus, gain de chaque flop pour une main.
+            let hand = |t: usize| {
+                self.flops.iter().filter(move |x| x.cells[p][t][0] > 0.0).map(move |x| {
+                    let [w, gain, lucky] = x.cells[p][t].map(|x| x as f64);
+                    [x.worth * w, lucky / w, gain / w]
+                })
+            };
+            let centred = (0..TYPES).flat_map(|t| {
+                let middle = |k: usize| cell(hand(t).map(move |x| [x[0], x[k]]))[0];
+                let (x, y) = (middle(1), middle(2));
+                let part = self.ranges[p].0[t] as f64;
+                hand(t).map(move |v| [part * v[0], v[1] - x, v[2] - y])
+            });
+            let steep = slope(centred, count, 0);
+            let hands =
+                (0..TYPES).map(|t| cell(hand(t).map(|[w, x, y]| [w, y - steep * x]))).collect();
+            let whole: Vec<[f64; 3]> = self
+                .flops
+                .iter()
+                .map(|x| {
+                    let sum =
+                        x.cells[p].iter().zip(&self.ranges[p].0).fold([0.0; 3], |s, (c, r)| {
+                            let r = *r as f64;
+                            [0, 1, 2].map(|k| s[k] + r * c[k] as f64)
+                        });
+                    let [w, gain, lucky] = sum;
+                    [x.worth * w, lucky / w, (gain - steep * lucky) / w]
+                })
+                .filter(|x| x[0] > 0.0)
+                .collect();
+            let middle = |k: usize| cell(whole.iter().map(|x| [x[0], x[k]]))[0];
+            let (x, y) = (middle(1), middle(2));
+            let more = slope(whole.iter().map(|v| [v[0], v[1] - x, v[2] - y]), count, 1);
+            (hands, cell(whole.iter().map(|v| [v[0], v[2] - more * v[1]])))
+        })
     }
 
-    pub fn cells(&self) -> &[[[f64; 3]; CELLS]] {
-        &self.0
-    }
-
-    /// Ce qui reste de ces mesures une fois retiré ce qu'annonçait `said`. `ranges` : poids de chaque main.
-    pub fn less(mut self, said: &[Row; 2], ranges: &[Row; 2], combos: &Row) -> Measure {
-        for ((cells, said), range) in self.0.iter_mut().zip(said).zip(ranges) {
-            let mut mean = [0.0; 2];
-            for t in 0..TYPES {
-                let (w, x) = ((range.0[t] * combos.0[t]) as f64, said.0[t] as f64);
-                cells[t][0] -= cells[t][1] * x;
-                mean = [mean[0] + w * x, mean[1] + w];
+    /// Ce qui reste de ces mesures une fois retiré ce qu'annonçait `said`.
+    pub fn less(mut self, said: &[Row; 2]) -> Measure {
+        for x in &mut self.flops {
+            for (cells, said) in x.cells.iter_mut().zip(said) {
+                cells.iter_mut().zip(&said.0).for_each(|(c, s)| c[1] -= c[0] * s);
             }
-            cells[TYPES][0] -= cells[TYPES][1] * mean[0] / mean[1].max(1e-30);
         }
         self
     }
 
     /// Ajoute d'autres mesures à celles-ci, qui ne comptent plus que pour `keep`.
-    pub fn add(&mut self, more: &Measure, keep: f64) {
-        for (a, b) in self.0.iter_mut().flatten().flatten().zip(more.0.iter().flatten().flatten()) {
-            *a = *a * keep + b;
-        }
+    pub fn add(&mut self, more: Measure, keep: f64) {
+        self.flops.iter_mut().for_each(|x| x.worth *= keep);
+        self.flops.extend(more.flops);
+        self.ranges = more.ranges;
+    }
+
+    /// Erreur type moyenne de la valeur d'une main, en part du pot, d'après les flops de l'un et l'autre joueur.
+    pub fn noise(&self) -> f64 {
+        let list: Vec<f64> = self
+            .cells()
+            .iter()
+            .flat_map(|(hands, _)| hands.iter().filter_map(|x| estimate(x, 0)).map(|x| x[1]))
+            .collect();
+        list.iter().sum::<f64>() / list.len().max(1) as f64
     }
 
     /// Correction à tirer de ces écarts au réseau (`less`), par joueur. D'abord le décalage commun à toute la range,
     /// le mieux mesuré et celui qui décide des fréquences totales ; puis ce que partagent des mains assez proches,
-    /// puis très proches. Chaque étage part de ce que laisse le précédent, et se rapproche de zéro d'autant plus que
+    /// très proches, puis ce qui reste à chacune. Chaque étage part de ce que laisse le précédent, et se rapproche de zéro d'autant plus que
     /// son erreur type est grande face à l'écart ordinaire de la ligne (Bayes empirique). Contrôlé sur des flops qui
-    /// n'ont pas servi (`examples/bruit.rs`). `spread` : dispersion ordinaire, voir `SPREAD`.
-    pub fn smooth(&self, spread: [f64; 2]) -> [Row; 2] {
+    /// n'ont pas servi (`examples/bruit.rs`).
+    pub fn smooth(&self) -> [Row; 2] {
         static CLOSE: OnceLock<Vec<Vec<[f64; TYPES]>>> = OnceLock::new();
         let close = CLOSE.get_or_init(|| NARROW.map(closeness).to_vec());
+        let cells = self.cells();
         [0, 1].map(|p| {
-            let mut gaps: Vec<Option<[f64; 2]>> =
-                self.0[p][..TYPES].iter().map(|x| estimate(x, spread[0])).collect();
-            let common = estimate(&self.0[p][TYPES], spread[1])
+            let (hands, whole) = &cells[p];
+            let mut gaps: Vec<Option<[f64; 2]>> = hands.iter().map(|x| estimate(x, 0)).collect();
+            let common = estimate(whole, 1)
                 .map_or(0.0, |[x, e]| x * LEVEL * LEVEL / (LEVEL * LEVEL + e * e));
             let mut out = Row::of(common as f32);
             gaps.iter_mut().flatten().for_each(|x| x[0] -= common);
             for close in close {
                 let list = || gaps.iter().flatten();
-                let own =
-                    list().map(|[x, e]| x * x - e * e).sum::<f64>() / list().count().max(1) as f64;
+                // Une main mal mesurée ne dit presque rien de l'écart ordinaire.
+                let trust = |e: f64| (e * e + 1e-4).powi(-2);
+                let own = list().map(|[x, e]| trust(*e) * (x * x - e * e)).sum::<f64>()
+                    / list().map(|x| trust(x[1])).sum::<f64>().max(1e-30);
                 let own = own.clamp(1e-6, USUAL * USUAL);
                 let more: Vec<f64> = close
                     .iter()
@@ -427,21 +494,32 @@ impl Measure {
                     gaps[t].iter_mut().for_each(|x| x[0] -= m);
                 }
             }
+            // Les mains rares n'entraînent pas la range : sa moyenne reste celle qu'on a mesurée.
+            let mass = |t: usize| {
+                let met: f64 = self.flops.iter().map(|x| x.worth * x.cells[p][t][0] as f64).sum();
+                met * self.ranges[p].0[t] as f64
+            };
+            let [sum, all] = (0..TYPES).fold([0.0; 2], |[a, b], t| {
+                let m = mass(t);
+                [a + m * (out.0[t] as f64 - common), b + m]
+            });
+            let shift = (sum / all.max(1e-30)) as f32;
+            out.0[..TYPES].iter_mut().for_each(|x| *x -= shift);
             out
         })
     }
 }
-/// Portée des deux étages : plus un nombre est grand, moins une mesure sert aux mains voisines.
-const NARROW: [f64; 2] = [0.1, 1.0];
+/// Portée des trois étages : plus un nombre est grand, moins une mesure sert aux mains voisines.
+const NARROW: [f64; 3] = [0.1, 1.0, 100.0];
 /// Écart ordinaire entre le réseau et les mesures, au plus pour une main, puis pour la range entière.
-const USUAL: f64 = 0.05;
-const LEVEL: f64 = 0.02;
+const USUAL: f64 = 0.06;
+const LEVEL: f64 = 0.04;
 
-/// Moyenne et erreur type d'une case. Peu de flops mesurent mal leur propre dispersion : elle part d'une valeur
-/// ordinaire.
-fn estimate([sum, weight, square]: &[f64; 3], spread: f64) -> Option<[f64; 2]> {
-    let spread = CALM * (square + 4.0 * spread * spread) / (weight + 4.0);
-    (*weight > 0.0).then(|| [sum / weight, (spread / weight).sqrt()])
+/// Moyenne et erreur type d'une case, d'une main (0) ou de la range (1). Peu de flops mesurent mal leur propre
+/// dispersion : elle part d'une valeur ordinaire.
+fn estimate([mean, count, variance]: &Cell, which: usize) -> Option<[f64; 2]> {
+    let variance = CALM[which] * (count * variance + 4.0 * SPREAD[which].powi(2)) / (count + 4.0);
+    (*count > 0.0).then(|| [*mean, (variance / count).sqrt()])
 }
 
 /// Partage `total` flops entre les lignes, au moins `least` chacune. L'erreur d'une ligne compte selon son
@@ -451,13 +529,6 @@ pub fn shares(list: &[Spot], total: usize, least: usize) -> Vec<usize> {
     let size = |s: &Spot| (s.stake as f64).powf(2.0 / 3.0);
     let sum: f64 = list.iter().map(size).sum();
     list.iter().map(|s| ((total as f64 * size(s) / sum) as usize).clamp(least, 5000)).collect()
-}
-
-/// Erreur type moyenne des mesures d'une ligne, pour le joueur `p`, en part du pot.
-pub fn noise(m: &Measure, p: usize) -> f64 {
-    let list: Vec<f64> =
-        m.0[p][..TYPES].iter().filter(|x| x[1] > 0.0).map(|x| x[2].sqrt() / x[1]).collect();
-    list.iter().sum::<f64>() / list.len().max(1) as f64
 }
 
 /// Ressemblance de deux types de main : même genre (paire, assortie, dépareillée) et rangs voisins. `narrow` :

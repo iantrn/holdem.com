@@ -59,7 +59,7 @@ fn write(out: &mut Vec<u8>, f: &Field, spot: &Spot, quick: &Found, fine: &Found)
     }
     for found in [quick, fine] {
         for k in 0..2 {
-            found.iter().for_each(|p| p[..TYPES].iter().for_each(|x| put(x[k] as f32)));
+            found.iter().for_each(|p| p.iter().for_each(|x| put(x[k] as f32)));
         }
     }
 }
@@ -98,7 +98,7 @@ fn examples(cards: &Showdowns, seed: u64) -> Vec<u8> {
             let mut spot = list.swap_remove(i.unwrap_or(0));
             total -= size(&spot);
             spot.ranges.iter_mut().for_each(|r| disturb(r, &mut rng));
-            let mut quick: Found = [[[0.0; 2]; TYPES + 1]; 2];
+            let mut quick: Found = [[[0.0; 2]; TYPES]; 2];
             let mut fine = quick;
             let far = rng.below(RARELY * FLOPS);
             for (k, flop) in flops(FLOPS, &mut rng).iter().enumerate() {
