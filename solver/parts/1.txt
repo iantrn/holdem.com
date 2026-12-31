@@ -31,3 +31,9 @@ spin-2-6
 mtt-9-8
 mtt-9-60
 mtt-2-60
+mtt-2-80
+mtt-9-35
+mtt-2-12
+mtt-9-25
+cash-2-30
+pko-3-60
