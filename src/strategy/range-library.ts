@@ -10,6 +10,8 @@ export interface RangeTable {
   players: number;
   /** Tapis de chacun, en centièmes de grosse blinde. */
   stack: number;
+  /** Prime sur chaque tête, en centièmes de grosse blinde. Absente : format sans prime. */
+  prize?: number;
   /** Premier nœud de chaque morceau : celui d'avant toute relance, puis un par premier relanceur. */
   starts: number[];
   nodes: number;

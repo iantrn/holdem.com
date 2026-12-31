@@ -107,6 +107,28 @@ As couchés en sit and go, 10 bb (31 décembre, 4 h 30 UTC). Deux causes distinc
 
 Refaites (31 décembre, 6 h 15 UTC) : `sng-4-10` passe de 5,4 % à 0,01 % et tous les critères sont bons. `sng-5-10` passe de 2,3 % à 1,07 %, juste au-dessus de 1 % : elle reste signalée, le seuil ne bouge pas. Le reste vient d'un tapis, couché, suivi, suivi : une ligne jouée une fois sur 62 000, où payer rapporte 0,8 bb. L'écart au jeu parfait baisse aussi : 0,0008 bb à cinq joueurs, 0,0011 à quatre (0,0016 avant). Les phases longues sont gardées ; pas de nouvelle relance pour cette table.
 
+## Erreur du solveur de flop avec prix ou primes (31 décembre, 9 h 20 UTC)
+
+Vu par le critère d'ouverture sur `ko-9-30`, puis en comparant les profondeurs : à 30 bb le bouton n'ouvrait que 8 % des mains, contre 37 % à 20 bb. Trois causes.
+
+- **Un vrai bug, dans `River::evaluate` (`solve.rs`).** Le tableau des mains à égalité n'était pas remis à zéro d'une rivière à l'autre. Il ne sert qu'avec des prix ou des primes. Une prime de 1 bb suffisait à donner au premier à parler tout le pot (1,00 au lieu de 0,44) et un écart à l'équilibre de 0,80 pot ; corrigé, 0,44 et 0,0009. Test : `a_small_bounty_barely_changes_a_flop`, qui échoue sans la correction.
+- **Pas de tapis d'entrée au-delà de 25 bb.** Il est proposé jusqu'à 40 bb dans les formats à primes (`Config::shove`). Ailleurs, rien ne change.
+- **Une prime trop forte** : autant que le tapis, soit le tout début d'un tournoi. Elle correspond maintenant à un joueur sur quatre encore en jeu : un quart du tapis en knockout, un demi en prime progressive (`Entry::prize`). L'écran l'indique.
+
+Ce que cela touche :
+
+| Quoi | Touché ? |
+| --- | --- |
+| Tables sit and go, primes, knockout de la bibliothèque (28) | Oui. Retirées, à refaire ; anciennes versions dans `target/anciennes/egalites` |
+| Exemples du réseau pour ces formats (231 sur 691) | Oui. Refaits, puis réseau réappris |
+| Tables cash, tournoi, spin | Non : ni prix ni prime. Leur valeur vient de flops sans ce défaut |
+| Tables de flops publiées, puzzles | Non : ils ne passent pas par ce calcul |
+| Solveur en direct de l'application, après le flop, avec prix ou primes | Oui. Corrigé sur `nuit` (`solver.wasm`) ; **le site publié garde le bug jusqu'à la prochaine publication** |
+
+Leçon : l'écart au jeu parfait ne voyait rien, car il était mesuré avec les mêmes flops faux. Contrôle ajouté à faire sur chaque lot : comparer les ouvertures d'une profondeur à l'autre dans un même format.
+
+`tests/unit/range-library.test.ts` échoue tant que les trois formats n'ont aucune table : c'est voulu, le test ne change pas.
+
 ## Relecture de l'écran, 31 décembre
 
 Captures à 360 × 740 et 1440 × 900, thèmes sombre et clair, avec 28 tables. Corrigé : le nom d'une main posé sur deux couleurs (le halo prévu était rejeté par le navigateur), l'avertissement écrit deux fois quand la table et la décision le portent, l'introduction qui repoussait la grille sur téléphone, un tutoiement, et les noms lus par un lecteur d'écran. Tests de navigateur sur site reconstruit : `ranges`, `etudier`, `accessibilite`, `styles`, `largeurs`, 165 réussis. Penser à `npm run build` avant `npx playwright test` : il sert `dist`.
@@ -115,6 +137,7 @@ Captures à 360 × 740 et 1440 × 900, thèmes sombre et clair, avec 28 tables. 
 
 ## Prochaine étape
 
+0. Exemples du réseau : `sh target/exemples.sh` (journal `target/journaux/exemples.log`, reprenable), puis `python3 apprentissage/valeurs.py`, recompiler `ranges`, relancer la file (`sh target/file.sh`).
 1. Calculer les 158 tables (environ deux jours, lancé le 30 décembre à 13 h 25 UTC avec la nouvelle mesure), depuis `solver/`, deux calculs à la fois qui se partagent la liste : `cargo build --release --bins`, puis deux fois `setsid nohup target/release/ranges calculer --fils 4 &`. Reprenable : une table finie, dans `target/bibliotheque` ou déjà publiée, est sautée. Sur la machine de la nuit : `sh target/file.sh` (tables à refaire d'abord en arguments), journaux `target/bibliotheque-1.log` et `-2.log`.
 2. Au fil de l'eau : `npm run ranges:pack`, relire les contrôles affichés, committer, pousser.
 3. Stabilité à 2 et 3 joueurs : **ne pas refaire ces tables avec plus de flops**, les laisser signalées à l'écran. Essai du 30 décembre sur le spin 2 joueurs 25 bb, trois fois plus de flops : l'écart au jeu parfait passe de 0,015 à 0,010 bb, mais la stabilité de 0,046 à 0,071 (limite 0,03). Cause : à la petite blinde, 78 % des mains mélangent plusieurs actions, et pour 45 % d'entre elles suivre et relancer à 2,1 bb valent la même chose à 0,02 bb près. Deux calculs justes choisissent alors des dosages différents : 11,5 % des coups changent entre les deux versions publiées de cette table. Le critère ne bouge pas. `--effort 3` reste utile pour une table dont l'écart dépasse 0,02 bb.

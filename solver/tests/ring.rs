@@ -16,6 +16,7 @@ fn ring(players: usize, bb: i64) -> Ring {
         limps: true,
         jams: false,
         crowd: 2,
+        shove: 25,
     })
 }
 /// Nœud atteint par une suite d'actions.
@@ -112,8 +113,15 @@ fn a_bad_strategy_is_exposed() {
 fn a_jam_or_fold_table_has_no_other_move() {
     let mut setup = Setup::even(4, 800, 50, 100);
     setup.button = 1;
-    let config =
-        Config { id: "essai".into(), setup, prizes: None, limps: false, jams: true, crowd: 2 };
+    let config = Config {
+        id: "essai".into(),
+        setup,
+        prizes: None,
+        limps: false,
+        jams: true,
+        crowd: 2,
+        shove: 25,
+    };
     let r = Ring::new(config);
     let mut deep = 0;
     for moves in r.moves.iter().filter(|m| !m.is_empty()) {

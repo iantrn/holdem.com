@@ -25,19 +25,30 @@ impl Entry {
         format!("{}-{}-{}", self.format, self.players, self.bb)
     }
 
+    /// Prime sur chaque tête, en grosses blindes : la moitié de l'inscription va aux primes, un joueur sur quatre
+    /// reste, chacun a le tapis moyen. Une prime fixe ne grandit pas, alors que ce tapis vaut quatre tapis de
+    /// départ. Une prime progressive double en chemin : à chaque sortie, la moitié de la prime reste sur une tête.
+    pub fn prize(&self) -> Option<f64> {
+        match self.format {
+            "ko" => Some(self.bb as f64 / 4.0),
+            "pko" => Some(self.bb as f64 / 2.0),
+            _ => None,
+        }
+    }
+
     pub fn config(&self) -> Config {
         let (players, bb) = (self.players, self.bb);
         let mut s = Setup::even(players, bb * 100, 50, 100);
         s.button = players.saturating_sub(3);
-        // Valeur d'un tapis, puis prime sur chaque tête : autant que le tapis, comme un tournoi qui met la
-        // moitié de l'inscription dans les primes. Gains comptés en grosses blindes.
+        // Un tapis vaut ses jetons. Gains comptés en grosses blindes.
         let value = bb as f64;
         let total = value * players as f64;
+        let head = self.prize().unwrap_or(0.0);
         let bounty = |kind| {
             Some(Prizes {
                 places: vec![total],
                 kind,
-                heads: std::array::from_fn(|i| if i < players { value } else { 0.0 }),
+                heads: std::array::from_fn(|i| if i < players { head } else { 0.0 }),
             })
         };
         let prizes = match self.format {
@@ -62,10 +73,21 @@ impl Entry {
             }
             _ => None,
         };
+        // Une prime paie l'entrée à tapis bien au-delà de 25 bb. Sans elle dans l'arbre, à 30 bb, le bouton ne jouait
+        // plus que 8 % des mains, contre 37 % à 20 bb.
+        let shove = if self.prize().is_some() { 40 } else { 25 };
         // Tout le monde peut suivre un tapis : sans cela, des as arrivés derrière deux suiveurs se couchaient.
         // À plus de trois, limper avant les blindes mène à des pots dont la valeur est estimée, trop haute : à six,
         // le premier à parler y mettrait 11 % des mains.
-        Config { id: self.id(), setup: s, prizes, limps: players == 3, jams: false, crowd: MAX }
+        Config {
+            id: self.id(),
+            setup: s,
+            prizes,
+            limps: players == 3,
+            jams: false,
+            crowd: MAX,
+            shove,
+        }
     }
 }
 
@@ -446,12 +468,13 @@ pub fn write(f: &Field, s: &Solved, c: &Checks, entry: &Entry) -> (String, Vec<V
     let list = |x: &[f64]| x.iter().map(|v| format!("{v:.4}")).collect::<Vec<_>>().join(",");
     write!(
         head,
-        "{{\"id\":\"{}\",\"format\":\"{}\",\"players\":{players},\"stack\":{},\"starts\":{starts:?},\"nodes\":{count},\
+        "{{\"id\":\"{}\",\"format\":\"{}\",\"players\":{players},\"stack\":{},{}\"starts\":{starts:?},\"nodes\":{count},\
          \"gap\":{:.5},\"between\":[{}],\"drift\":{:.4},\"aces\":{:.4},\"widens\":{},\"opens\":[{}],\"values\":[{}],\
          \"lines\":{},\"flops\":{},\"noise\":{:.4},\"seconds\":{:.0}}}",
         entry.id(),
         entry.format,
         entry.bb * 100,
+        entry.prize().map_or(String::new(), |x| format!("\"prize\":{:.0},", x * 100.0)),
         c.gap,
         list(&s.gap),
         c.drift,

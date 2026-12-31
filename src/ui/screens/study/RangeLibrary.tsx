@@ -176,18 +176,19 @@ interface LineProps {
 function Line({ source, place, go }: LineProps) {
   const { players, format, stack, acts, board } = place;
   const names = Array.from({ length: players }, (_, i) => seatName(i, buttonOf(players), players));
+  const { prize } = source.table;
   const situation = useMemo(() => {
     const ready = readForm({
       ...PRESETS[format],
       players,
       stacks: String(stack / 100),
-      heads: format === 'ko' || format === 'pko' ? String(stack / 100) : '',
+      heads: prize ? String(prize / 100) : '',
       // À deux, un sit and go se joue jeton pour jeton.
       ...(format === 'sng' && players === 2 ? { places: '' } : {}),
     });
     if (typeof ready === 'string') throw new Error(ready);
     return ready;
-  }, [format, players, stack]);
+  }, [format, players, stack, prize]);
   const key = JSON.stringify([source.table.id, players, acts]);
   const { data, error } = useAsync(key, () => walkRanges(source, acts, rangeNode));
   // La ligne d'avant reste à l'écran pendant le chargement : rien ne saute.
@@ -387,6 +388,8 @@ function Decision(props: DecisionProps) {
               y: bb(state.left[seat]),
               n: num(combosOf(range), 0),
             })}
+            {source.table.prize !== undefined &&
+              ` ${t('Prime de {x} par tête.', { x: bb(source.table.prize) })}`}
           </p>
         </div>
         <div className="onglets" role="group" aria-label={t('Affichage')}>
@@ -714,6 +717,13 @@ function Origin({ source: { table }, step }: { source: RangeSource; step: RangeS
           t('{n} flops résolus, {l} lignes', { n: num(table.flops), l: num(table.lines) }),
         )}
         {row(t('Fréquence de la décision'), frequency(step.node.odds))}
+        {table.prize !== undefined &&
+          row(
+            t('Prime'),
+            t(
+              'celle d’un tournoi où la moitié de l’inscription va aux primes, quand il reste un joueur sur quatre ; les EV comprennent les primes gagnées et à gagner',
+            ),
+          )}
         {row(
           t('Simplifications'),
           t(

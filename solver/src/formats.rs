@@ -50,6 +50,7 @@ pub fn configs() -> Vec<(Config, usize)> {
                 limps: true,
                 jams: false,
                 crowd: 2,
+                shove: 25,
             },
             millions,
         ));
@@ -116,6 +117,7 @@ pub fn duels() -> Vec<(Config, usize)> {
                 limps: true,
                 jams: false,
                 crowd: 2,
+                shove: 25,
             },
             40,
         )

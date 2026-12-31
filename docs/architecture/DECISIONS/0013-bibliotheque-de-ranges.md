@@ -13,6 +13,7 @@
 - L'exploitabilité est encadrée : la meilleure réponse, cherchée sur un lot de flops, est notée sur ce lot (trop haut) puis sur un autre (trop bas). Le critère s'applique au milieu, l'écran donne les deux bornes.
 - Si ce contrôle dépasse 0,02 bb, le calcul reprend et se fait contrôler sur des flops neufs, trois fois au plus. Au-delà, la table est publiée avec un avertissement.
 - Les regrets accumulés au tout début, face à des ranges encore au hasard, sont effacés peu à peu ; sinon une ligne rare garde longtemps une mauvaise réponse.
+- Primes : la moitié de l'inscription va aux primes et un joueur sur quatre reste. Une prime fixe vaut alors un quart du tapis moyen, une prime progressive un demi. Le tapis d'entrée est proposé jusqu'à 40 bb, contre 25 ailleurs.
 - Une fin à trois joueurs et plus garde une valeur estimée, tirée de `realization.rs`. L'écran donne la part des coups concernés.
 
 Les seuils ne bougent pas quand une table les dépasse : elle reste signalée. Un seul critère a une exception, les as couchés, là où se coucher est juste : plusieurs places payées, trois adversaires à tapis, aucune action meilleure. À 2 et 3 joueurs, beaucoup de mains ont deux actions de même valeur ; plus de flops ne rapproche pas les deux calculs, et ces tables gardent leur avertissement de stabilité.

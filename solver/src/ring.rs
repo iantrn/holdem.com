@@ -24,6 +24,8 @@ pub struct Config {
     pub jams: bool,
     /// Joueurs qui peuvent suivre un tapis avant que les autres n'aient plus que le choix de se coucher.
     pub crowd: usize,
+    /// Tapis d'entrée proposé jusqu'à cette profondeur, en grosses blindes.
+    pub shove: i64,
 }
 
 /// Fin de coup avant le flop.
@@ -46,7 +48,8 @@ pub struct Ring {
 }
 
 /// Actions proposées. Montants en centièmes de grosse blinde.
-pub fn options(h: &Hand, limps: bool, jams: bool, crowd: usize) -> Vec<Act> {
+pub fn options(h: &Hand, config: &Config) -> Vec<Act> {
+    let Config { limps, jams, crowd, shove, .. } = *config;
     let Some(l) = h.legal() else { return vec![] };
     let me = h.to_act;
     let big = h.setup.big;
@@ -107,7 +110,7 @@ pub fn options(h: &Hand, limps: bool, jams: bool, crowd: usize) -> Vec<Act> {
     };
     let to = to.map(|t| t.max(low)).filter(|t| (*t as f64) < 0.4 * deep as f64);
     let short = match h.raises {
-        0 => deep <= 25 * big,
+        0 => deep <= shove * big,
         1 => deep <= 40 * big,
         _ => false,
     };
@@ -135,7 +138,7 @@ impl Ring {
             self.ends.push(Finish::new(h));
             return self.tree.end();
         }
-        let moves = options(&h, self.config.limps, self.config.jams, self.config.crowd);
+        let moves = options(&h, &self.config);
         let id = self.tree.act(h.to_act, moves.len(), TYPES);
         self.moves.push(moves.clone());
         for (a, m) in moves.into_iter().enumerate() {
