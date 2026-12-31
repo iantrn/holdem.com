@@ -147,6 +147,19 @@ impl Ring {
         id
     }
 
+    /// Joueurs à tapis si tout le monde se couche à partir d'ici.
+    pub(crate) fn jams(&self, mut id: usize) -> usize {
+        loop {
+            match &self.tree.nodes[id] {
+                Node::Act { kids, .. } => id = kids[0] as usize,
+                Node::End(e) => {
+                    let f = &self.ends[*e];
+                    return f.alive.iter().filter(|i| f.hand.stacks[**i as usize] == 0).count();
+                }
+            }
+        }
+    }
+
     pub fn trainer(&self, seed: u64) -> Trainer {
         let mut t = Trainer::new(&self.tree, self.config.setup.players, seed);
         t.tremble = TREMBLE;

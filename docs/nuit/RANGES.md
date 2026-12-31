@@ -100,6 +100,11 @@ Tables refaites (31 décembre, 1 h 35 UTC) : primes 6 joueurs 20 bb, de 0,026 à
 
 Les tables finies avant 22 h 30 UTC ont l'ancien réglage ; seules `ko-3-20`, `sng-4-15` et `pko-6-20` sont refaites, les autres passent ces critères ou ne dépassent que la stabilité.
 
+As couchés en sit and go, 10 bb (31 décembre, 4 h 30 UTC). Deux causes distinctes :
+
+- **Le critère se trompait.** À quatre joueurs, tapis, suivi, suivi : le dernier suiveur ne garde que deux as (0,46 % des mains). Avec les deux autres as, payer donne au mieux un pot partagé, à une place de l'argent : -1,3 bb, contre 0 en se couchant. Le critère ignore désormais les as couchés si les trois conditions sont réunies : plusieurs places payées, trois adversaires à tapis, aucune action meilleure que se coucher (`checks`, `library.rs`). Le seuil de 1 % ne bouge pas, et tout le reste compte comme avant.
+- **Un reste de calcul.** À cinq joueurs, des as se couchent à 2,3 % là où payer rapporte 0,8 bb. Phases portées de 450 et 100 à 3000 et 800 itérations à quatre et cinq joueurs, comme à trois, jusqu'à 30 bb et hors primes : l'arbre y est petit. À confirmer sur `sng-5-10` et `sng-4-10`, refaites en tête de file (anciennes versions dans `target/anciennes/iterations`).
+
 ## Relecture de l'écran, 31 décembre
 
 Captures à 360 × 740 et 1440 × 900, thèmes sombre et clair, avec 28 tables. Corrigé : le nom d'une main posé sur deux couleurs (le halo prévu était rejeté par le navigateur), l'avertissement écrit deux fois quand la table et la décision le portent, l'introduction qui repoussait la grille sur téléphone, un tutoiement, et les noms lus par un lecteur d'écran. Tests de navigateur sur site reconstruit : `ranges`, `etudier`, `accessibilite`, `styles`, `largeurs`, 165 réussis. Penser à `npm run build` avant `npx playwright test` : il sert `dist`.

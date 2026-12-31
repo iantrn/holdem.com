@@ -28,7 +28,7 @@ impl Entry {
     pub fn config(&self) -> Config {
         let (players, bb) = (self.players, self.bb);
         let mut s = Setup::even(players, bb * 100, 50, 100);
-        s.button = if players <= 3 { 0 } else { players - 3 };
+        s.button = players.saturating_sub(3);
         // Valeur d'un tapis, puis prime sur chaque tête : autant que le tapis, comme un tournoi qui met la
         // moitié de l'inscription dans les primes. Gains comptés en grosses blindes.
         let value = bb as f64;
@@ -367,7 +367,8 @@ pub struct Checks {
     pub gap: f64,
     /// Écart moyen entre deux calculs, pondéré par la probabilité d'arriver, sur les décisions courantes.
     pub drift: f64,
-    /// Plus grande fréquence où des as arrivés à une décision se couchent.
+    /// Plus grande fréquence où des as arrivés à une décision se couchent, sauf là où c'est juste : juste avant les
+    /// places payées, face à trois tapis dont le dernier ne peut être que deux as.
     pub aces: f32,
     /// Part de mains jouées par chaque place quand tout le monde s'est couché avant elle.
     pub opens: Vec<f32>,
@@ -387,9 +388,14 @@ pub fn checks(f: &Field, s: &Solved) -> Checks {
         }
     }
     f.visit(1e-5, &mut |id, _, reach| {
-        let Node::Act { player, .. } = &f.ring.tree.nodes[id] else { return };
+        let Node::Act { player, kids, .. } = &f.ring.tree.nodes[id] else { return };
+        // L'exception demande les trois à la fois : plusieurs places payées, trois adversaires à tapis, et aucune
+        // action qui rapporte plus que se coucher.
+        let paid = f.ring.config.prizes.as_ref().is_some_and(|p| p.places.len() > 1);
+        let shut = (1..kids.len()).all(|a| f.gains[f.at[id] + a].0[0] < f.gains[f.at[id]].0[0]);
+        let right = paid && shut && f.ring.jams(id) >= 3;
         // Là où les as n'arrivent pas, leur réponse ne veut rien dire.
-        if f.ring.moves[id][0] == Act::Fold && reach[*player].0[0] > 0.01 {
+        if f.ring.moves[id][0] == Act::Fold && reach[*player].0[0] > 0.01 && !right {
             aces = aces.max(f.play[f.at[id]].0[0]);
         }
     });
@@ -431,7 +437,7 @@ pub fn write(f: &Field, s: &Solved, c: &Checks, entry: &Entry) -> (String, Vec<V
     for list in &groups {
         starts.push(count);
         for id in list {
-            place[*id] = count as i32;
+            place[*id] = count;
             count += 1;
         }
     }
@@ -572,5 +578,19 @@ mod tests {
                 assert!(matches!(node, Node::End(_)) || moves.len() > 1, "{}", e.id());
             }
         }
+    }
+
+    #[test]
+    fn jams_are_counted_when_everyone_else_folds() {
+        let e = entries().into_iter().find(|e| e.id() == "sng-4-10").unwrap();
+        let ring = Ring::new(e.config());
+        let cards = Showdowns::rough();
+        let f = Field::new(&ring, &cards);
+        let count = |line: &[Act]| ring.jams(f.follow(line).unwrap());
+        assert_eq!(count(&[]), 0);
+        assert_eq!(count(&[Act::To(210)]), 0);
+        assert_eq!(count(&[Act::To(1000), Act::Call]), 2);
+        assert_eq!(count(&[Act::To(1000), Act::Call, Act::Call]), 3);
+        assert_eq!(count(&[Act::To(210), Act::To(1000), Act::Fold, Act::Call]), 2);
     }
 }

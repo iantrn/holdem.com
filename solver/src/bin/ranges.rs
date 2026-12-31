@@ -43,6 +43,8 @@ fn plan(e: &Entry, effort: f64, seed: u64) -> Plan {
         }
         2 => ([6000, 1600], 5, 1200.0),
         3 => ([3000, 800], 5, 1500.0),
+        // Petit arbre : des itérations de plus ne coûtent rien et effacent les couchés du début.
+        4 | 5 if e.bb <= 30 => ([3000, 800], 5, 2500.0),
         // À fort tapis, plusieurs centaines de lignes vont au flop.
         _ => ([450, 100], 5, if e.bb > 30 { 6000.0 } else { 2500.0 }),
     };
