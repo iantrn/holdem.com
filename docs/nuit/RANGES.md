@@ -125,6 +125,13 @@ Ce que cela touche :
 | Tables de flops publiées, puzzles | Non : ils ne passent pas par ce calcul |
 | Solveur en direct de l'application, après le flop, avec prix ou primes | Oui. Corrigé sur `nuit` (`solver.wasm`), et en ligne depuis 11 h 05 UTC à la demande de l'utilisateur : `main` plus cette seule correction (`1819319`, rattaché à `nuit`). `main` ne l'a pas encore |
 
+Après correction (11 h 20 UTC), réseau réappris sur 570 tables d'exemples, dont 110 refaites :
+
+| Table | Bouton avant | Bouton après | Écart | Stabilité |
+| --- | --- | --- | --- | --- |
+| `pko-6-30` | 7,2 % des mains | 49 % : relance 47 %, tapis 2 % | 0,007 bb | 0,010 |
+| `sng-9-15` | 30,3 % : relance 27,8 %, tapis 2,5 % | 29,7 % : relance 21,6 %, tapis 8,1 % | 0,003 bb | 0,005 |
+
 Leçon : l'écart au jeu parfait ne voyait rien, car il était mesuré avec les mêmes flops faux. Contrôle ajouté à faire sur chaque lot : comparer les ouvertures d'une profondeur à l'autre dans un même format.
 
 `tests/unit/range-library.test.ts` échoue tant que les trois formats n'ont aucune table : c'est voulu, le test ne change pas.
@@ -137,8 +144,7 @@ Captures à 360 × 740 et 1440 × 900, thèmes sombre et clair, avec 28 tables. 
 
 ## Prochaine étape
 
-0. Exemples du réseau, une centaine de tables refaites suffit : `sh target/exemples.sh` (journal `target/journaux/exemples.log`, reprenable), puis `python3 apprentissage/valeurs.py`, recompiler `ranges`, relancer la file (`sh target/file.sh`).
-1. Calculer les 158 tables (environ deux jours, lancé le 30 décembre à 13 h 25 UTC avec la nouvelle mesure), depuis `solver/`, deux calculs à la fois qui se partagent la liste : `cargo build --release --bins`, puis deux fois `setsid nohup target/release/ranges calculer --fils 4 &`. Reprenable : une table finie, dans `target/bibliotheque` ou déjà publiée, est sautée. Sur la machine de la nuit : `sh target/file.sh` (tables à refaire d'abord en arguments), journaux `target/bibliotheque-1.log` et `-2.log`.
+1. Calculer les 158 tables (environ deux jours et demi, relancé le 31 décembre à 10 h 30 UTC après la correction des flops), depuis `solver/`, deux calculs à la fois qui se partagent la liste : `cargo build --release --bins`, puis deux fois `setsid nohup target/release/ranges calculer --fils 4 &`. Reprenable : une table finie, dans `target/bibliotheque` ou déjà publiée, est sautée. Sur la machine de la nuit : `sh target/file.sh` (tables à refaire d'abord en arguments), journaux `target/bibliotheque-1.log` et `-2.log`.
 2. Au fil de l'eau : `npm run ranges:pack`, relire les contrôles affichés, committer, pousser.
 3. Stabilité à 2 et 3 joueurs : **ne pas refaire ces tables avec plus de flops**, les laisser signalées à l'écran. Essai du 30 décembre sur le spin 2 joueurs 25 bb, trois fois plus de flops : l'écart au jeu parfait passe de 0,015 à 0,010 bb, mais la stabilité de 0,046 à 0,071 (limite 0,03). Cause : à la petite blinde, 78 % des mains mélangent plusieurs actions, et pour 45 % d'entre elles suivre et relancer à 2,1 bb valent la même chose à 0,02 bb près. Deux calculs justes choisissent alors des dosages différents : 11,5 % des coups changent entre les deux versions publiées de cette table. Le critère ne bouge pas. `--effort 3` reste utile pour une table dont l'écart dépasse 0,02 bb.
    Cash 9 joueurs 100 bb : dans la version retirée, les as se couchaient à 5,7 % sur une sur-relance. Refaite à 18 h 30 UTC avec la correction des lignes mesurées sur peu de flops, la table passe tous les critères (écart 0,010 bb, stabilité 0,011, as 0,0000). Le défaut n'a pas été reproduit isolément.

@@ -285,7 +285,13 @@ test('sur un téléphone, la mise du joueur ne couvre pas la ligne du pot', asyn
   await page.getByText('Régler la table').click();
   await page.getByLabel('Votre place').selectOption('BB');
   await page.getByRole('button', { name: 'Distribuer une main' }).click();
-  await expect(page.locator('.action-bar, .bouton-action').first()).toBeVisible();
+  // Si tout le monde se couche avant la grosse blinde, la main finit sans décision : on passe à la suivante.
+  const action = page.locator('.action-bar, .bouton-action').first();
+  const next = page.getByRole('button', { name: 'Main suivante' });
+  await expect(async () => {
+    if (await next.isVisible()) await next.click();
+    await expect(action).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
   const pot = (await page.locator('.table-pot').boundingBox())!;
   const bet = (await page.locator('.place-heros .place-mise').boundingBox())!;
   expect(pot.y + pot.height).toBeLessThanOrEqual(bet.y + 1);
