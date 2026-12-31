@@ -107,6 +107,13 @@ As couchés en sit and go, 10 bb (31 décembre, 4 h 30 UTC). Deux causes distinc
 
 Refaites (31 décembre, 6 h 15 UTC) : `sng-4-10` passe de 5,4 % à 0,01 % et tous les critères sont bons. `sng-5-10` passe de 2,3 % à 1,07 %, juste au-dessus de 1 % : elle reste signalée, le seuil ne bouge pas. Le reste vient d'un tapis, couché, suivi, suivi : une ligne jouée une fois sur 62 000, où payer rapporte 0,8 bb. L'écart au jeu parfait baisse aussi : 0,0008 bb à cinq joueurs, 0,0011 à quatre (0,0016 avant). Les phases longues sont gardées ; pas de nouvelle relance pour cette table.
 
+Recalculées avec le solveur de flop corrigé (31 décembre, 17 h UTC), les deux sont signalées pour les as, chaque fois sur une seule ligne très rare, sans relance :
+
+- `sng-4-10`, 0,86 : relance, tapis, suivi (une fois sur 70 000). Payer avec les as y rapporte 0,01 bb, se coucher 0 : les deux se valent. Sur la même ligne, le premier relanceur couche les as à 28 % alors que payer rapporte 0,48 bb ; là, c'est un reste de calcul.
+- `sng-5-10`, 0,017 : tapis, suivi, suivi (une fois sur 85 000). Payer rapporte 0,01 bb.
+
+`pko-2-30` dépasse la stabilité (0,0375 pour 0,03), comme d'autres tables à deux joueurs (ADR 0013). Elle reste signalée.
+
 ## Erreur du solveur de flop avec prix ou primes (31 décembre, 9 h 20 UTC)
 
 Vu par le critère d'ouverture sur `ko-9-30`, puis en comparant les profondeurs : à 30 bb le bouton n'ouvrait que 8 % des mains, contre 37 % à 20 bb. Trois causes.
