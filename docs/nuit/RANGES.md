@@ -96,6 +96,8 @@ Knockout 3 joueurs, suite (23 h 40 UTC) : la table finie avec l'effacement resta
 
 Primes 6 joueurs, suite (31 décembre, 0 h 40 UTC) : 0,026 bb avec quinze passes dans la table, 0,005 dans un essai au même réglage et à d'autres flops. Pour beaucoup de mains, relancer à 2,1 bb et mettre tapis se valent presque ; l'écart final dépend du moment où le calcul s'arrête. Règle : si le contrôle final dépasse 0,02 bb, le calcul reprend une demi-série de passes et se fait contrôler sur des flops neufs, trois fois au plus (`WANTED`, `AGAIN` dans `library.rs`). Au-delà, la table reste signalée. S'arrêter au premier contrôle réussi le favorise un peu ; l'encadrement par deux lots, qui s'accordent à 0,0005 près ici, borne ce biais.
 
+Vérifié sur les deux tables visées (31 décembre, 1 h 35 UTC), une reprise chacune : primes 6 joueurs 20 bb, de 0,026 à 0,003 bb ; knockout 3 joueurs 20 bb, de 0,070 à 0,008 bb (phases courtes comprises).
+
 Les tables finies avant 22 h 30 UTC ont l'ancien réglage ; seules `ko-3-20`, `sng-4-15` et `pko-6-20` sont refaites, les autres passent ces critères ou ne dépassent que la stabilité.
 
 ## Prochaine étape
