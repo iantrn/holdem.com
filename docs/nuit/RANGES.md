@@ -123,7 +123,7 @@ Ce que cela touche :
 | Exemples du réseau pour ces formats (231 sur 691) | Oui. Refaits, puis réseau réappris |
 | Tables cash, tournoi, spin | Non : ni prix ni prime. Leur valeur vient de flops sans ce défaut |
 | Tables de flops publiées, puzzles | Non : ils ne passent pas par ce calcul |
-| Solveur en direct de l'application, après le flop, avec prix ou primes | Oui. Corrigé sur `nuit` (`solver.wasm`) ; **le site publié garde le bug jusqu'à la prochaine publication** |
+| Solveur en direct de l'application, après le flop, avec prix ou primes | Oui. Corrigé sur `nuit` (`solver.wasm`), et en ligne depuis 11 h 05 UTC à la demande de l'utilisateur : `main` plus cette seule correction (`1819319`, rattaché à `nuit`). `main` ne l'a pas encore |
 
 Leçon : l'écart au jeu parfait ne voyait rien, car il était mesuré avec les mêmes flops faux. Contrôle ajouté à faire sur chaque lot : comparer les ouvertures d'une profondeur à l'autre dans un même format.
 
