@@ -253,11 +253,17 @@ fn settle(
         .sum()
 }
 
+/// Un écart au-dessus de `WANTED`, en grosses blindes, fait reprendre le calcul, `AGAIN` fois au plus ; chaque contrôle
+/// a ses propres flops. Même valeur que `QUALITY.gap`, dans `src/strategy/range-library.ts`.
+const WANTED: f64 = 0.02;
+const AGAIN: u64 = 3;
+
 /// Itérations avant le premier oubli (`Field::fade`) ; les suivants, chaque fois que leur nombre double.
 const START: u32 = 30;
 
 /// Deux calculs indépendants, chacun avec son réseau et ses flops, donnent la stabilité. Leur moyenne sert de départ à
-/// un troisième, avec les deux réseaux et toutes les mesures : c'est lui qu'on publie, et `bounds` le contrôle.
+/// un troisième, avec les deux réseaux et toutes les mesures : c'est lui qu'on publie, et `bounds` le contrôle, quitte à
+/// reprendre.
 pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
     let started = Instant::now();
     let mut twin = Field::new(f.ring, f.cards);
@@ -282,8 +288,22 @@ pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
     f.blend(&twin);
     let mut price = Pricer::both(a.0, b.0);
     learn(f, &mut price, plan.rounds[1]);
-    let more = settle(f, &mut price, plan, plan.turns.div_ceil(2), 3, threads);
-    let last = bounds(f, &mut price, plan.flops / 3, plan.seed ^ (4 << 56), threads);
+    let half = plan.turns.div_ceil(2);
+    let mut flops = a.1 + b.1 + settle(f, &mut price, plan, half, 3, threads);
+    let mut control = |f: &mut Field, price: &mut Pricer, k: u64| {
+        let last = bounds(f, price, plan.flops / 3, plan.seed ^ (k << 56), threads);
+        flops += last.flops;
+        last
+    };
+    let mut last = control(f, &mut price, 4);
+    let mut more = 0;
+    for again in 0..AGAIN {
+        if last.gap[0] + last.gap[1] <= 2.0 * WANTED {
+            break;
+        }
+        more += settle(f, &mut price, plan, half, 5 + 2 * again, threads);
+        last = control(f, &mut price, 6 + 2 * again);
+    }
     let values = f.gaps().iter().map(|g| g[0]).collect();
     let (odds, drift) = compare(f, &x, &y);
     Solved {
@@ -293,7 +313,7 @@ pub fn solve<'a>(f: &mut Field<'a>, plan: &Plan, threads: usize) -> Solved {
         guessed: guessed(f),
         odds,
         lines: last.lines,
-        flops: a.1 + b.1 + more + last.flops,
+        flops: flops + more,
         noise: last.noise,
         seconds: started.elapsed().as_secs_f64(),
     }

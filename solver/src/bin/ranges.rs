@@ -12,6 +12,7 @@ const HELP: &str = "\
       --fils 4
       --effort 1             multiplie le nombre de flops
       --graine 1
+      --une                  s'arrête après une table ; code 3 s'il n'en restait pas
   Un calcul interrompu reprend à la première situation sans fichier. Deux lancements se partagent la liste.";
 const OUT: &str = "target/bibliotheque";
 /// Tables déjà publiées par `npm run ranges:pack` : une autre machine ne les refait pas.
@@ -92,6 +93,12 @@ fn main() {
                 std::fs::write(head(e), &text).unwrap();
                 let _ = std::fs::remove_file(format!("{OUT}/{}.encours", e.id()));
                 println!("{text}");
+                if args.iter().any(|a| a == "--une") {
+                    return;
+                }
+            }
+            if args.iter().any(|a| a == "--une") {
+                std::process::exit(3);
             }
         }
         _ => println!("{HELP}"),

@@ -94,6 +94,8 @@ Primes à 6 joueurs : la petite relance n'est presque jamais jouée, sa range ti
 
 Knockout 3 joueurs, suite (23 h 40 UTC) : la table finie avec l'effacement restait à 0,070 bb. L'essai gardait des phases courtes (450 puis 100 itérations), la table des longues (3000 puis 800) : entre deux mesures, les ranges de la petite relance s'éloignaient de celles qu'on avait mesurées. À 900 flops, phases courtes : 0,0024 avec cinq passes, 0,0018 avec quinze. Primes et knockout à trois joueurs et plus : phases courtes et quinze passes (`plan`). Les trois tables à refaire le sont avec ce réglage ; `ko-6-20`, `ko-9-20`, `pko-3-20` et `pko-9-20` passaient déjà les critères.
 
+Primes 6 joueurs, suite (31 décembre, 0 h 40 UTC) : 0,026 bb avec quinze passes dans la table, 0,005 dans un essai au même réglage et à d'autres flops. Pour beaucoup de mains, relancer à 2,1 bb et mettre tapis se valent presque ; l'écart final dépend du moment où le calcul s'arrête. Règle : si le contrôle final dépasse 0,02 bb, le calcul reprend une demi-série de passes et se fait contrôler sur des flops neufs, trois fois au plus (`WANTED`, `AGAIN` dans `library.rs`). Au-delà, la table reste signalée. S'arrêter au premier contrôle réussi le favorise un peu ; l'encadrement par deux lots, qui s'accordent à 0,0005 près ici, borne ce biais.
+
 Les tables finies avant 22 h 30 UTC ont l'ancien réglage ; seules `ko-3-20`, `sng-4-15` et `pko-6-20` sont refaites, les autres passent ces critères ou ne dépassent que la stabilité.
 
 ## Prochaine étape
