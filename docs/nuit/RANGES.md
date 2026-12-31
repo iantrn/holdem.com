@@ -144,7 +144,16 @@ Captures à 360 × 740 et 1440 × 900, thèmes sombre et clair, avec 28 tables. 
 
 ## Prochaine étape
 
-1. Calculer les 158 tables (environ deux jours et demi, relancé le 31 décembre à 10 h 30 UTC après la correction des flops), depuis `solver/`, deux calculs à la fois qui se partagent la liste : `cargo build --release --bins`, puis deux fois `setsid nohup target/release/ranges calculer --fils 4 &`. Reprenable : une table finie, dans `target/bibliotheque` ou déjà publiée, est sautée. Sur la machine de la nuit : `sh target/file.sh` (tables à refaire d'abord en arguments), journaux `target/bibliotheque-1.log` et `-2.log`.
+1. Calculer les 158 tables. Depuis le 31 décembre à 16 h UTC, à la demande de l'utilisateur, quatre machines se partagent
+   les 126 restantes (une douzaine d'heures) : la session principale (`solver/parts/1.txt`) et trois sessions cloud
+   (`2.txt` à `4.txt`).
+   - Relancer une part, sur sa machine : `sh solver/parts/calcule.sh 1` pour la session principale ;
+     `ENVOI=1 SIGNATURE='…' sh solver/parts/calcule.sh 2` ailleurs. Une table finie n'est jamais refaite.
+   - Les autres sessions poussent chaque table sur `nuit` avec son résumé `solver/parts/<table>.json`, sans toucher à
+     `index.json`. Session principale : `sh solver/parts/rassemble.sh` les reprend, refait `index.json` et pousse ;
+     contrôler ensuite critères et ouvertures d'une profondeur à l'autre.
+   - Si une part prend du retard, déplacer ses dernières lignes vers une autre. À la fin, supprimer `solver/parts/` et
+     archiver les trois sessions.
 2. Au fil de l'eau : `npm run ranges:pack`, relire les contrôles affichés, committer, pousser.
 3. Stabilité à 2 et 3 joueurs : **ne pas refaire ces tables avec plus de flops**, les laisser signalées à l'écran. Essai du 30 décembre sur le spin 2 joueurs 25 bb, trois fois plus de flops : l'écart au jeu parfait passe de 0,015 à 0,010 bb, mais la stabilité de 0,046 à 0,071 (limite 0,03). Cause : à la petite blinde, 78 % des mains mélangent plusieurs actions, et pour 45 % d'entre elles suivre et relancer à 2,1 bb valent la même chose à 0,02 bb près. Deux calculs justes choisissent alors des dosages différents : 11,5 % des coups changent entre les deux versions publiées de cette table. Le critère ne bouge pas. `--effort 3` reste utile pour une table dont l'écart dépasse 0,02 bb.
    Cash 9 joueurs 100 bb : dans la version retirée, les as se couchaient à 5,7 % sur une sur-relance. Refaite à 18 h 30 UTC avec la correction des lignes mesurées sur peu de flops, la table passe tous les critères (écart 0,010 bb, stabilité 0,011, as 0,0000). Le défaut n'a pas été reproduit isolément.
