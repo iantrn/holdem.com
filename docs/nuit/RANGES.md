@@ -104,6 +104,8 @@ Les tables finies avant 22 h 30 UTC ont l'ancien réglage ; seules `ko-3-20`, `s
 
 Captures à 360 × 740 et 1440 × 900, thèmes sombre et clair, avec 28 tables. Corrigé : le nom d'une main posé sur deux couleurs (le halo prévu était rejeté par le navigateur), l'avertissement écrit deux fois quand la table et la décision le portent, l'introduction qui repoussait la grille sur téléphone, un tutoiement, et les noms lus par un lecteur d'écran. Tests de navigateur sur site reconstruit : `ranges`, `etudier`, `accessibilite`, `styles`, `largeurs`, 165 réussis. Penser à `npm run build` avant `npx playwright test` : il sert `dist`.
 
+`npm run verify` : à lancer quand la file de calculs est finie. Machine chargée (31 décembre, 3 h 30 UTC), 680 tests unitaires sur 682 passent ; `duel` (relecture à la rivière) et `study` (coups au hasard, 60 s dépassées) échouent, puis passent lancés à part. `solver:compare` passe.
+
 ## Prochaine étape
 
 1. Calculer les 158 tables (environ deux jours, lancé le 30 décembre à 13 h 25 UTC avec la nouvelle mesure), depuis `solver/`, deux calculs à la fois qui se partagent la liste : `cargo build --release --bins`, puis deux fois `setsid nohup target/release/ranges calculer --fils 4 &`. Reprenable : une table finie, dans `target/bibliotheque` ou déjà publiée, est sautée. Sur la machine de la nuit : `sh target/file.sh` (tables à refaire d'abord en arguments), journaux `target/bibliotheque-1.log` et `-2.log`.
