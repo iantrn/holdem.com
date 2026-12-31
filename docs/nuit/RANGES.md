@@ -119,7 +119,7 @@ Ce que cela touche :
 
 | Quoi | Touché ? |
 | --- | --- |
-| Tables sit and go, primes, knockout de la bibliothèque (28) | Oui. Retirées, à refaire ; anciennes versions dans `target/anciennes/egalites` |
+| Tables sit and go, primes, knockout de la bibliothèque (30) | Oui. Retirées, à refaire ; anciennes versions dans `target/anciennes/egalites` |
 | Exemples du réseau pour ces formats (231 sur 691) | Oui. Refaits, puis réseau réappris |
 | Tables cash, tournoi, spin | Non : ni prix ni prime. Leur valeur vient de flops sans ce défaut |
 | Tables de flops publiées, puzzles | Non : ils ne passent pas par ce calcul |
@@ -137,7 +137,7 @@ Captures à 360 × 740 et 1440 × 900, thèmes sombre et clair, avec 28 tables. 
 
 ## Prochaine étape
 
-0. Exemples du réseau : `sh target/exemples.sh` (journal `target/journaux/exemples.log`, reprenable), puis `python3 apprentissage/valeurs.py`, recompiler `ranges`, relancer la file (`sh target/file.sh`).
+0. Exemples du réseau, une centaine de tables refaites suffit : `sh target/exemples.sh` (journal `target/journaux/exemples.log`, reprenable), puis `python3 apprentissage/valeurs.py`, recompiler `ranges`, relancer la file (`sh target/file.sh`).
 1. Calculer les 158 tables (environ deux jours, lancé le 30 décembre à 13 h 25 UTC avec la nouvelle mesure), depuis `solver/`, deux calculs à la fois qui se partagent la liste : `cargo build --release --bins`, puis deux fois `setsid nohup target/release/ranges calculer --fils 4 &`. Reprenable : une table finie, dans `target/bibliotheque` ou déjà publiée, est sautée. Sur la machine de la nuit : `sh target/file.sh` (tables à refaire d'abord en arguments), journaux `target/bibliotheque-1.log` et `-2.log`.
 2. Au fil de l'eau : `npm run ranges:pack`, relire les contrôles affichés, committer, pousser.
 3. Stabilité à 2 et 3 joueurs : **ne pas refaire ces tables avec plus de flops**, les laisser signalées à l'écran. Essai du 30 décembre sur le spin 2 joueurs 25 bb, trois fois plus de flops : l'écart au jeu parfait passe de 0,015 à 0,010 bb, mais la stabilité de 0,046 à 0,071 (limite 0,03). Cause : à la petite blinde, 78 % des mains mélangent plusieurs actions, et pour 45 % d'entre elles suivre et relancer à 2,1 bb valent la même chose à 0,02 bb près. Deux calculs justes choisissent alors des dosages différents : 11,5 % des coups changent entre les deux versions publiées de cette table. Le critère ne bouge pas. `--effort 3` reste utile pour une table dont l'écart dépasse 0,02 bb.
