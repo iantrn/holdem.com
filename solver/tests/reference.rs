@@ -484,6 +484,37 @@ fn tournament_prizes_change_the_river() {
     assert!((bubble - expected).abs() < 0.03, "{bubble} contre {expected}");
 }
 
+/// Une prime minuscule change à peine un flop entier : celui qui peut la gagner n'y perd rien. Les mains à égalité
+/// se comptent rivière après rivière, dans les mêmes tableaux : rien ne doit passer de l'une à l'autre.
+#[test]
+fn a_small_bounty_barely_changes_a_flop() {
+    use solver::prize::{Bounty, Duel, Prizes};
+    use solver::table::{MAX, Setup};
+    let ranges = [parse_range("22+, A2s+, K9s+, AJo+").unwrap(), parse_range("22+, A2o+").unwrap()];
+    let board = parse_cards("Ts 7h 2d").unwrap();
+    let values = |head: Option<f64>| {
+        let mut g = Game::new(&board, &ranges, &betting(500.0, 1000.0, &[1.0], &[])).unwrap();
+        (g.keep, g.shift) = (Some([6, 4]), Some(0.3));
+        if let Some(head) = head {
+            // Le second a plus de jetons : lui seul peut éliminer l'autre.
+            let setup = Setup::even(4, 1500, 5, 10);
+            let mut stacks = [0; MAX];
+            stacks[..4].copy_from_slice(&[1000, 1100, 1500, 1500]);
+            let prizes = Prizes { places: vec![60.0], kind: Bounty::Knockout, heads: [head; MAX] };
+            Duel { setup, prizes, stacks, seats: [0, 1] }.apply(&mut g);
+        }
+        let mut s = Solver::new(g, 1);
+        let (gap, _) = s.run(0.005, 400, |_, _| {});
+        assert!(gap <= 0.005, "prime {head:?} : écart {gap}");
+        s.values().map(|v| v / 500.0)
+    };
+    let (chips, small, large) = (values(None), values(Some(0.1)), values(Some(15.0)));
+    for p in 0..2 {
+        assert!((chips[p] - small[p]).abs() < 0.02, "{chips:?} contre {small:?}");
+    }
+    assert!(large[1] > chips[1] - 0.01, "la prime rapporte : {chips:?} contre {large:?}");
+}
+
 /// En tournoi, partager un pot ne vaut pas la moyenne entre le perdre et le gagner.
 #[test]
 fn tournament_ties_have_their_own_value() {

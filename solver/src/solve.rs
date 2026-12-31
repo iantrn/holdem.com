@@ -655,6 +655,8 @@ impl River {
             let used = LANES.min(self.count - start);
             gather(&self.reach[start * m..], m, used, &mut input);
             result.fill([0.0; LANES]);
+            // Une main qui tient une carte du tableau n'est pas balayée : sa case ne doit rien garder d'avant.
+            tied.fill([0.0; LANES]);
             let mut total: Lanes = [0.0; LANES];
             let mut by_card: [Lanes; 52] = [[0.0; LANES]; 52];
             let mut j = 0;
