@@ -1,0 +1,1 @@
+{"id":"spin-3-10","format":"spin","players":3,"stack":1000,"starts":[0, 6, 19, 25],"nodes":30,"gap":0.00184,"between":[0.0015,0.0022],"drift":0.0041,"aces":0.0000,"widens":true,"opens":[0.3394,0.6720],"values":[0.2453,-0.0697,-0.1594],"lines":5,"flops":1800,"noise":0.0186,"seconds":1383}
