@@ -55,6 +55,17 @@ test('une main donne la fréquence et l’EV de chaque action', async ({ page })
   await expect(page.getByRole('list', { name: 'Joueurs encore dans le coup' })).toContainText('BB');
 });
 
+test('case partagée lisible, avertissement dit une seule fois', async ({ page }) => {
+  await page.goto(place('format=spin&joueurs=2&tapis=25'));
+  const aa = page.getByRole('button', { name: /^AA\s: .+%, / });
+  await expect(aa).toBeVisible();
+  // Le nom traverse deux couleurs : un halo le garde lisible.
+  await expect(aa).not.toHaveCSS('text-shadow', 'none');
+  const doubt = page.getByRole('note');
+  await expect(doubt).toContainText('Deux calculs indépendants');
+  expect((await doubt.innerText()).split('Deux calculs indépendants')).toHaveLength(2);
+});
+
 test('copier une range, la modifier et la comparer à l’originale', async ({ page }) => {
   await page.goto(place(`${SPIN}&ligne=f`));
   await page.getByRole('button', { name: 'Copier', exact: true }).click();

@@ -130,6 +130,10 @@ details[open] > .ranges-corps {
   }
 }
 @media (max-width: 40rem) {
+  /* La grille remonte de trois rangs. */
+  .page:has(.ranges-choix) .page-intro {
+    display: none;
+  }
   .ranges {
     gap: var(--e3);
     margin-top: var(--e3);

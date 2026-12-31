@@ -301,8 +301,7 @@ function Seats({
               onClick={() => onActs(acts.slice(0, k))}
               aria-label={t('{x} : {y}. Revenir à sa décision', { x: names[seat], y: text })}
             >
-              <strong>{names[seat]}</strong>
-              <span>{text}</span>
+              <strong>{names[seat]}</strong> <span>{text}</span>
             </button>
           </li>
         );
@@ -316,7 +315,7 @@ function Seats({
         </li>
       )}
       {waiting.map((i) => {
-        const text = state.bets[i] ? bb(state.bets[i]) : '\u00a0';
+        const posted = state.bets[i] ? bb(state.bets[i]) : '';
         // La grosse blinde ne parle pas quand tout le monde s'est couché.
         const last =
           i === names.length - 1 && acts.every((m) => m.type === 'fold') && end !== 'fini';
@@ -326,10 +325,11 @@ function Seats({
               type="button"
               disabled={!reachable || (last && state.current === 100)}
               onClick={() => onActs([...acts, ...folds(waiting.indexOf(i) + 1)])}
-              aria-label={t('{x} : coucher les places d’avant et lire sa range', { x: names[i] })}
+              aria-label={t('{x} : coucher les places d’avant et lire sa range', {
+                x: posted ? `${names[i]}, ${posted}` : names[i],
+              })}
             >
-              <strong>{names[i]}</strong>
-              <span>{text}</span>
+              <strong>{names[i]}</strong> <span>{posted || '\u00a0'}</span>
             </button>
           </li>
         );
@@ -341,7 +341,7 @@ function Seats({
 const DOUBTS: Record<Doubt, string> = {
   rare: t('Décision très rare : le calcul y a passé peu de temps.'),
   instable: t(
-    'Deux calculs indépendants donnent des fréquences différentes. Compare l’EV des actions avant de t’y fier.',
+    'Deux calculs indépendants donnent des fréquences différentes. Comparez l’EV des actions avant de vous y fier.',
   ),
   estimee: t('Beaucoup de ces coups finissent à trois ou plus, où la valeur du flop est estimée.'),
   exploitable: t('Une place gagnerait encore à changer de stratégie.'),
@@ -372,8 +372,8 @@ function Decision(props: DecisionProps) {
       label: labels[a],
     }))
     .reverse();
-  const doubts = nodeDoubts(node);
-  const limits = tableDoubts(source.table);
+  // La table et la décision peuvent porter le même doute : une phrase suffit.
+  const doubts = [...new Set([...nodeDoubts(node), ...tableDoubts(source.table)])];
   const { view } = place;
   const setView = (next: View) => go({ view: next }, true);
   return (
@@ -397,10 +397,9 @@ function Decision(props: DecisionProps) {
           ))}
         </div>
       </div>
-      {[...doubts, ...limits].length > 0 && (
+      {doubts.length > 0 && (
         <p className="ranges-doute" role="note">
-          <strong>{t('À lire avec prudence.')}</strong>{' '}
-          {[...doubts, ...limits].map((d) => DOUBTS[d]).join(' ')}
+          <strong>{t('À lire avec prudence.')}</strong> {doubts.map((d) => DOUBTS[d]).join(' ')}
         </p>
       )}
       {view === 'ranges' ? (

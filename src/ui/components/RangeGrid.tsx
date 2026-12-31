@@ -41,10 +41,11 @@ const COLORS = {
 };
 
 /** Contour net, puis fondu : sur une case partagée, le nom traverse deux fonds. */
-const HALO = [-1, 0, 1]
-  .flatMap((a) => [-1, 0, 1].map((b) => `${a}px ${b}px 0 x`))
-  .concat('0 0 3px x')
-  .join(', ');
+const halo = (color: string) =>
+  [-1, 0, 1]
+    .flatMap((a) => [-1, 0, 1].map((b) => `${a}px ${b}px 0 ${color}`))
+    .concat(`0 0 3px ${color}`)
+    .join(', ');
 
 function cellStyle(layers: RangeLayer[], cell: number) {
   const stops: string[] = [];
@@ -65,7 +66,7 @@ function cellStyle(layers: RangeLayer[], cell: number) {
     background: `linear-gradient(to right, ${stops.join(', ')})`,
     color: middle ? COLORS[middle][1] : 'var(--encre)',
     // Un halo du même fond garde le nom lisible quand une autre couleur passe dessous.
-    textShadow: middle && stops.length > 1 ? HALO.replaceAll('x', COLORS[middle][0]) : undefined,
+    textShadow: middle && stops.length > 1 ? halo(COLORS[middle][0]) : undefined,
   };
 }
 
@@ -98,12 +99,8 @@ export function RangeGrid({
   label,
 }: Props) {
   const styleOf = (c: number) => (shade ? shadeStyle(shade(c)) : cellStyle(layers, c));
-  const content = (c: number) => (
-    <>
-      {cellName(c)}
-      {note && <small>{note(c)}</small>}
-    </>
-  );
+  // Posé par la feuille de style : le nom lu à voix haute reste celui de la main.
+  const noteOf = (c: number) => note?.(c) ?? undefined;
   const textOf = (c: number) => describeCell?.(c) ?? describe(layers, c);
   const interactive = Boolean(onPaint ?? onSelect);
   const [focus, setFocus] = useState(0);
@@ -116,8 +113,8 @@ export function RangeGrid({
     return (
       <div className="grille" role="img" aria-label={label}>
         {cells.map((c) => (
-          <span key={c} style={styleOf(c)} title={textOf(c)}>
-            {content(c)}
+          <span key={c} style={styleOf(c)} title={textOf(c)} data-note={noteOf(c)}>
+            {cellName(c)}
           </span>
         ))}
       </div>
@@ -166,6 +163,7 @@ export function RangeGrid({
           key={c}
           type="button"
           data-case={c}
+          data-note={noteOf(c)}
           tabIndex={c === focus ? 0 : -1}
           style={styleOf(c)}
           aria-label={textOf(c)}
@@ -177,7 +175,7 @@ export function RangeGrid({
             onSelect?.(c);
           }}
         >
-          {content(c)}
+          {cellName(c)}
         </button>
       ))}
     </div>
