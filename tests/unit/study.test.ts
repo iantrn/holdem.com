@@ -8,6 +8,7 @@ import {
   followFlop,
   narrowBy,
   nearestFlop,
+  rangeGap,
   type FlopSpot,
 } from '../../src/strategy/flop-table.ts';
 import { cellName } from '../../src/strategy/ranges.ts';
@@ -428,13 +429,27 @@ describe('flops résolus d’avance', () => {
   it('ne rapproche que des situations semblables', () => {
     const own = spread(range);
     const near = (patch: object) =>
-      nearestFlop([spot], { pot: 600, stack: 9000, leader: 1, ranges: [own, own], ...patch });
+      nearestFlop([spot], {
+        pot: 600,
+        stack: 9000,
+        leader: 1,
+        ranges: [own, own],
+        board: [],
+        ...patch,
+      });
     expect(near({})!.spot.id).toBe('a');
     expect(near({})!.gaps[0]).toEqual({ kind: 'profondeur', from: 15, to: 17.73 });
     expect(near({ leader: 0 })).toBeNull();
     expect(near({ stack: 3000 })).toBeNull();
     const other = spread(range.map((x) => 100 - x));
     expect(near({ ranges: [own, other] })).toBeNull();
+  });
+
+  it('les cartes du tableau n’écartent pas une range d’elle-même', () => {
+    const board = parseCards('Ks 7d 2c');
+    const alive = spread(range).map((w, i) => (PAIRS[i].some((c) => board.includes(c)) ? 0 : w));
+    expect(rangeGap(alive, range)).toBeGreaterThan(0.05);
+    expect(rangeGap(alive, range, board)).toBeCloseTo(0, 6);
   });
 
   it('suit une mise proche et refuse une mise lointaine', () => {

@@ -222,5 +222,7 @@ Captures à 360 × 740 et 1440 × 900, thèmes sombre et clair, avec 28 tables. 
    - `sh solver/parts/flops.sh 1` ici, `ENVOI=1 SIGNATURE='…' sh solver/parts/flops.sh 2` (3, 4) ailleurs. Un fichier fini n'est jamais refait ; la liste est relue après chaque situation.
    - Part 4 finie à 2 h 20 UTC : elle commence par cinq situations du classement provisoire, présentes avec 133 et avec 150 tables. Le choix final les garde d'office.
    - Liste figée à 3 h UTC avec 155 tables : 60 situations, 91,1 % des coups à deux. Les tournois à 9 joueurs 25 et 35 bb manquaient ; couverture à remesurer avec les 158. Compter 21 minutes par situation et par machine.
+   - Contrôle du 1er janvier, 7 h 15 UTC, dans le navigateur : chaque situation reçue est relue par sa ligne. Deux défauts corrigés. L'écart de ranges affiché comptait les mains que le tableau rend impossibles : 7 à 8 % annoncés là où il n'y en a pas, 0 à 2 % maintenant. La dernière fréquence d'une ligne pouvait descendre à -6 milliardièmes, par arrondi.
+   - Les noms suivent les places de la table lue : `mtt-9-60-utg250-coc` est une ligne à **six** joueurs, son « UTG » est la quatrième place à neuf. `scripts/couverture-flops.ts` refuse maintenant deux situations du même nom.
    - `sh solver/parts/rassemble-flops.sh` ici : reprend, refait `index.json`, pousse. Une situation incomplète attend.
 6. Tests, captures, rapport final.

@@ -21,7 +21,9 @@ export async function readFlop(
   { order, ranges, leader, stack }: Pair,
 ): Promise<Stage | null> {
   const { flops } = await library.index();
-  const near = s.prizes ? null : nearestFlop(flops, { pot: start.pot, stack, leader, ranges });
+  const near = s.prizes
+    ? null
+    : nearestFlop(flops, { pot: start.pot, stack, leader, ranges, board: board.slice(0, 3) });
   const table = near && (await library.flop(near.spot, board));
   if (!near || !table) return null;
   const { spot } = near;

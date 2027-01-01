@@ -57,7 +57,7 @@ const LABELS: Record<Label, [string, string]> = {
   ],
   precalcule: [
     t('Précalculé'),
-    t('Calculé d’avance pour une situation proche, dont l’écart est indiqué.'),
+    t('Calculé d’avance pour cette situation ou une proche. L’écart est indiqué plus bas.'),
   ],
   approximation: [
     t('Approximation'),

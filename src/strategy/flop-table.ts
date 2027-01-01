@@ -1,5 +1,4 @@
 import type { Card } from '../domain/cards.ts';
-import { cellCombos } from './ranges.ts';
 import { CELL_OF, comboIndex, COMBOS, PAIRS, type Gap } from './situation.ts';
 import type { Seat, SolverMove } from './solver.ts';
 import { decodeMove, sameMove } from './table.ts';
@@ -82,7 +81,8 @@ export function decodeFlop(bytes: Uint8Array, flop: readonly Card[]): FlopTable 
         Float32Array.from(place, (p, i) => {
           const byte = bytes[from + a * COMBOS + p];
           const x = byte === ABSENT ? NaN : byte / STEPS;
-          last[i] -= x;
+          // L'arrondi ferait parfois passer le reste juste sous zéro. NaN reste NaN.
+          last[i] = Math.max(0, last[i] - x);
           return x;
         }),
       );
@@ -103,11 +103,22 @@ export function narrowBy(range: Float32Array, row: Float32Array): Float32Array {
   return range.map((w, i) => w * (Number.isNaN(row[i]) ? mean : row[i]));
 }
 
-/** Part des mains qui changent entre deux ranges : 0, les mêmes ; 1, aucune en commun. */
-export function rangeGap(range: Float32Array, cells: readonly number[]): number {
+/**
+ * Part des mains qui changent entre deux ranges : 0, les mêmes ; 1, aucune en commun. Les mains que les cartes
+ * du tableau rendent impossibles ne comptent d'aucun côté.
+ */
+export function rangeGap(
+  range: Float32Array,
+  cells: readonly number[],
+  board: readonly Card[] = [],
+): number {
   const own = new Array<number>(169).fill(0);
-  range.forEach((w, i) => (own[CELL_OF[i]] += w));
-  const theirs = cells.map((w, c) => w * cellCombos(c));
+  const theirs = new Array<number>(169).fill(0);
+  range.forEach((w, i) => {
+    if (PAIRS[i].some((c) => board.includes(c))) return;
+    own[CELL_OF[i]] += w;
+    theirs[CELL_OF[i]] += cells[CELL_OF[i]];
+  });
   const sum = (x: number[]) => x.reduce((a, b) => a + b, 0) || 1;
   const [a, b] = [sum(own), sum(theirs)];
   return own.reduce((s, x, c) => s + Math.abs(x / a - theirs[c] / b), 0) / 2;
@@ -119,14 +130,20 @@ export const FLOP_LIMITS = { depth: 0.35, ranges: 0.35, bet: 0.4 };
 /** Situation la plus proche : même dernier relanceur, profondeur et ranges voisines. */
 export function nearestFlop(
   spots: readonly FlopSpot[],
-  x: { pot: number; stack: number; leader: Seat | null; ranges: [Float32Array, Float32Array] },
+  x: {
+    pot: number;
+    stack: number;
+    leader: Seat | null;
+    ranges: [Float32Array, Float32Array];
+    board: readonly Card[];
+  },
 ): { spot: FlopSpot; gaps: Gap[] } | null {
   const spr = x.stack / x.pot;
   const list = spots
     .filter((s) => s.leader === x.leader)
     .map((spot) => {
       const theirs = spot.stack / spot.pot;
-      const ranges = Math.max(...[0, 1].map((p) => rangeGap(x.ranges[p], spot.ranges[p])));
+      const ranges = Math.max(...[0, 1].map((p) => rangeGap(x.ranges[p], spot.ranges[p], x.board)));
       return { spot, depth: Math.abs(Math.log(spr / theirs)), ranges, theirs };
     })
     .filter((s) => s.depth <= FLOP_LIMITS.depth && s.ranges <= FLOP_LIMITS.ranges)

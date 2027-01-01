@@ -151,7 +151,11 @@ while (chosen.length < WANTED && left.length) {
   const kept = KEPT[chosen.length];
   const list = kept
     ? ready.filter((x) => x.name === kept)
-    : [...left].sort((a, b) => b.weight - a.weight).slice(0, 300);
+    : left
+        // À six joueurs, « UTG » n'est pas la même place qu'à neuf : deux lignes peuvent porter le même nom.
+        .filter((x) => !chosen.some((y) => y.name === x.name))
+        .sort((a, b) => b.weight - a.weight)
+        .slice(0, 300);
   if (!list.length) throw new Error(`Situation inconnue : ${kept}`);
   const best = list
     .map((x) => ({ x, sum: left.reduce((s, y) => s + (covers(x, y) ? y.weight : 0), 0) }))

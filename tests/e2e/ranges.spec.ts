@@ -97,3 +97,12 @@ test('continuer au flop avec les ranges de la ligne', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'BTN parle' })).toBeVisible({ timeout: 20_000 });
   await expect(reliability).toBeVisible({ timeout: 20_000 });
 });
+
+test('une ligne résolue d’avance lit sa propre table, sans écart', async ({ page }) => {
+  await page.goto(place('format=cash&joueurs=2&tapis=40&ligne=210+c&tableau=Ks+7d+2c'));
+  const reliability = page.getByRole('region', { name: 'Fiabilité' });
+  await expect(reliability).toContainText('Précalculé', { timeout: 20_000 });
+  await reliability.getByText('Comment cette réponse est obtenue').click();
+  await expect(reliability).toContainText('Flop à deux résolu d’avance');
+  await expect(reliability).toContainText(/Écart avec le calcul\s*aucun/);
+});
