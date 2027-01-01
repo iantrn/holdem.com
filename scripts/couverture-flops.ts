@@ -1,5 +1,6 @@
 /**
- * Choisit les situations de flop à résoudre d'avance : `npx tsx scripts/couverture-flops.ts [nombre]`.
+ * Choisit les situations de flop à résoudre d'avance : `npx tsx scripts/couverture-flops.ts [nombre] [noms…]`.
+ * Les situations nommées, déjà résolues ou en cours, sont prises d'office et en premier.
  * Relève les coups à deux de la bibliothèque de ranges, les pondère par leur probabilité, puis prend une à une
  * la situation qui couvre le plus de coups encore sans table, selon les limites de `nearestFlop`. Écrit
  * `solver/target/flops.txt`, lu par `tables flop --liste`.
@@ -24,6 +25,7 @@ import { buttonOf, PRESETS, readForm } from '../src/ui/screens/study/table-form.
 
 const DIR = 'public/tables/ranges';
 const WANTED = Number(process.argv[2] ?? 30);
+const KEPT = process.argv.slice(3);
 /** Une ligne plus rare, à sa table, ne pèse rien dans le choix. */
 const RARE = 2e-4;
 const load = (name: string) => new Uint8Array(gunzipSync(readFileSync(`${DIR}/${name}`)));
@@ -146,9 +148,12 @@ const chosen: Ready[] = [];
 console.log(`${ready.length} lignes à deux relevées dans ${index.tables.length} tables`);
 while (chosen.length < WANTED && left.length) {
   // Les candidates : les lignes qui pèsent le plus parmi celles qui restent.
-  const best = [...left]
-    .sort((a, b) => b.weight - a.weight)
-    .slice(0, 300)
+  const kept = KEPT[chosen.length];
+  const list = kept
+    ? ready.filter((x) => x.name === kept)
+    : [...left].sort((a, b) => b.weight - a.weight).slice(0, 300);
+  if (!list.length) throw new Error(`Situation inconnue : ${kept}`);
+  const best = list
     .map((x) => ({ x, sum: left.reduce((s, y) => s + (covers(x, y) ? y.weight : 0), 0) }))
     .reduce((a, b) => (b.sum > a.sum ? b : a));
   chosen.push(best.x);

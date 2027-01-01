@@ -167,7 +167,8 @@ Captures à 360 × 740 et 1440 × 900, thèmes sombre et clair, avec 28 tables. 
    Cash 9 joueurs 100 bb : dans la version retirée, les as se couchaient à 5,7 % sur une sur-relance. Refaite à 18 h 30 UTC avec la correction des lignes mesurées sur peu de flops, la table passe tous les critères (écart 0,010 bb, stabilité 0,011, as 0,0000). Le défaut n'a pas été reproduit isolément.
 4. Réseau : 689 tables d'exemples suffisent, les mesures de chaque table corrigent le reste. Pour le refaire : `valeurs exemples --graine 1000 --tables 1000`, puis `python3 apprentissage/valeurs.py` (demande `pip install jax optax`).
 5. Flops, quand les 158 tables sont là. Décision du 1er janvier : 60 situations au lieu de 30. Mesuré avec 133 tables, 30 couvrent 75 % des coups à deux, 60 en couvrent 91 %, 90 en couvrent 96 % ; 60 pèsent environ 550 Mo, sous la limite de 1 Go du site. Partagé entre les quatre machines, trois à quatre heures :
-   - `npx tsx scripts/couverture-flops.ts 60`, copier `solver/target/flops.txt` en `solver/parts/flops.txt`, pousser.
-   - `sh solver/parts/flops.sh 1` ici, `ENVOI=1 SIGNATURE='…' sh solver/parts/flops.sh 2` (3, 4) ailleurs. Chaque machine prend une situation sur quatre, les plus utiles d'abord ; un fichier fini n'est jamais refait.
+   - `npx tsx scripts/couverture-flops.ts 60 <situations déjà lancées>`, copier `solver/target/flops.txt` en `solver/parts/flops.txt`, répartir les noms dans `solver/parts/flops-1.txt` à `flops-4.txt`, pousser.
+   - `sh solver/parts/flops.sh 1` ici, `ENVOI=1 SIGNATURE='…' sh solver/parts/flops.sh 2` (3, 4) ailleurs. Un fichier fini n'est jamais refait ; la liste est relue après chaque situation.
+   - Part 4 finie à 2 h 20 UTC : elle commence par cinq situations du classement provisoire, présentes avec 133 et avec 150 tables. Le choix final les garde d'office.
    - `sh solver/parts/rassemble-flops.sh` ici : reprend, refait `index.json`, pousse. Une situation incomplète attend.
 6. Tests, captures, rapport final.

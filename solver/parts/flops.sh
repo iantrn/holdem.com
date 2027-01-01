@@ -1,8 +1,9 @@
 #!/bin/sh
-# Une part des flops, sur une machine : `sh solver/parts/flops.sh 1`, de 1 à 4, calcule une situation sur quatre de
-# `solver/parts/flops.txt` (écrit par `scripts/couverture-flops.ts`), les plus utiles d'abord. Avec ENVOI=1, chaque
-# situation finie part sur `nuit`, compressée, dans `public/tables/`. La session principale tient `index.json`.
-# Relançable : un fichier déjà fini n'est pas refait. SIGNATURE : dernières lignes des commits.
+# Une part des flops, sur une machine : `sh solver/parts/flops.sh 1` calcule les situations nommées dans
+# `solver/parts/flops-1.txt`, dans l'ordre. `solver/parts/flops.txt` les décrit (`scripts/couverture-flops.ts`). Avec
+# ENVOI=1, chaque situation finie part sur `nuit`, compressée, dans `public/tables/`. La session principale tient
+# `index.json`. La liste est relue après chaque situation : un ajout poussé entre-temps est pris. Relançable : un
+# fichier déjà fini n'est pas refait. SIGNATURE : dernières lignes des commits.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 out=target/resolutions
@@ -26,18 +27,24 @@ ${SIGNATURE:-}" -- "../public/tables/flop-$1"-[0-9]*.tab || return 1
 }
 
 if [ "${2:-}" = suite ]; then
-  cut -d';' -f1 parts/flops.txt | awk -v n="$1" 'NR % 4 == n % 4' > "target/flops-$1.txt"
-  while read -r id; do
-    # Un nom peut commencer comme un autre : le dernier fichier, puis le compte exact.
-    [ -e "../public/tables/flop-$id-64.tab" ] && continue
+  vues=" "
+  while :; do
+    id=""
+    for x in $(cat "parts/flops-$1.txt"); do
+      case "$vues" in *" $x "*) continue ;; esac
+      # Le dernier fichier suffit : ceux d'une situation partent ensemble.
+      [ -e "../public/tables/flop-$x-64.tab" ] || { id=$x; break; }
+    done
+    [ -n "$id" ] || exit 0
+    # Un échec n'est pas repris en boucle : relancer le script le reprendra.
+    vues="$vues$id "
     target/release/tables flop --liste parts/flops.txt --id "$id" --fils 4 >> target/flops.log 2>&1 < /dev/null
     n=0
     for k in $(seq 0 64); do [ -e "$out/flop-$id-$k.tab" ] && n=$((n + 1)); done
     [ "$n" = 65 ] || { echo "incomplet : $id ($n sur 65)" >> target/envoi.log; continue; }
     [ -n "${ENVOI:-}" ] || continue
     envoie "$id" >> target/envoi.log 2>&1 < /dev/null || echo "envoi raté : $id" >> target/envoi.log
-  done < "target/flops-$1.txt"
-  exit
+  done
 fi
 
 cargo build -q --release --bin tables || exit 1
