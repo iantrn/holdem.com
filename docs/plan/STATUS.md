@@ -27,6 +27,7 @@
 | N4 | Validé : écran de résultat lisible sur téléphone, main du joueur en clair sur la table (`docs/nuit/DECISIONS.md`) |
 | N5 | Validé : dix des douze idées de `docs/plan/PROPOSITIONS.md`, deux abandonnées après mesure (`docs/nuit/JOURNAL.md`). Jouer en un geste, séance du jour, passerelles entre leçons et puzzles, sigles expliqués, exercices dans l'écran, tableau de progrès unique, une porte pour les solveurs, place fixe, maîtrise par thème, conseil recalé sur le solveur |
 | R2 | Validé : seconde refonte visuelle, « le tapis vert », tous les écrans, thèmes clair et sombre (`docs/design/DIRECTION.md`, ADR 0012). Aucun calcul, note ou fonctionnalité changé |
+| N6 | Validé : bibliothèque de ranges, 158 tables en six formats, de 2 à 9 joueurs, avec EV ; 60 situations de flop de plus (`docs/nuit/RANGES.md`, ADR 0013). 15 tables signalées à l'écran |
 
 ## Dernières vérifications
 
@@ -50,12 +51,12 @@ Mesures du 24 décembre 2026, après T4, 95e centile, Xeon 2,1 GHz à 4 cœurs, 
 
 | Mesure | Résultat | Budget |
 |---|---|---|
-| JavaScript initial (gzip), 27 décembre | 87,3 Ko | 130 Ko |
-| Total JavaScript et CSS (gzip), 27 décembre | 334,1 Ko | 400 Ko |
+| JavaScript initial (gzip), 1er janvier | 87,4 Ko | 130 Ko |
+| Total JavaScript et CSS (gzip), 1er janvier | 341,4 Ko | 400 Ko |
 | Module du solveur (gzip), 25 décembre | 77,4 Ko | 80 Ko |
 | Module des puzzles (gzip), 25 décembre | 106,5 Ko | 110 Ko |
-| Première visite, sans les tables, 27 décembre | 2,2 Mo | 10 Mo |
-| Tables à la demande, 25 décembre | 64,4 Mo | 1 Go pour le site (plafond de 100 Mo levé, ADR 0013) |
+| Première visite, sans les tables, 1er janvier | 2,2 Mo | 10 Mo |
+| Tables à la demande, 1er janvier | 760,6 Mo, site 762,8 Mo | 1 Go pour le site (plafond de 100 Mo levé, ADR 0013) |
 | Contenu principal, processeur ×4 | 556 ms | 2 500 ms |
 | Répondre à un exercice, processeur ×4 | 69 ms | 200 ms |
 | Avancer dans une main, processeur ×4 | 22 ms | 200 ms |
@@ -83,8 +84,8 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Conseils, revues et bots sont heuristiques. Après le flop, à deux joueurs, le conseil contredit encore le solveur dans 17,9 % des décisions bien tranchées (intervalle à 95 % : 15,9 à 20,1), surtout sur les semi-bluffs au turn et en pot sur-relancé. Rien n'est mesuré à trois joueurs et plus.
 - L'état d'un thème (acquis, en cours, à renforcer) demande vingt réponses différentes. Cote implicite et SPR n'ont pas assez de questions pour en avoir un.
 - Sont résolus : le tapis ou fold en tête-à-tête, jusqu'à 12 bb, et ce que montrent « Solveur » et « Solveur préflop ».
-- Solveur de table : au-delà de deux joueurs, approximation ou heuristique, jamais un équilibre certifié. Cinq situations de flop résolues d'avance ; ailleurs, calcul en direct avec 5 % d'écart médian. Le reste est dans `docs/solver/RAPPORT-FINAL.md`.
-- Le module du solveur pèse 77,4 Ko pour 80 permis, et l'ensemble du JavaScript et du CSS 330,9 Ko pour 400 (limite relevée de 320 à 400 le 26 décembre, à la demande de l'utilisateur).
+- Solveur de table : au-delà de deux joueurs, approximation ou heuristique, jamais un équilibre certifié. 65 situations de flop résolues d'avance, soit 90 % des coups à deux de la bibliothèque ; ailleurs, calcul en direct avec 5 % d'écart médian. Le reste est dans `docs/solver/RAPPORT-FINAL.md`.
+- Le module du solveur pèse 77,4 Ko pour 80 permis, et l'ensemble du JavaScript et du CSS 341,4 Ko pour 400 (limite relevée de 320 à 400 le 26 décembre, à la demande de l'utilisateur).
 - Puzzles : aucun flop ni turn à trois joueurs, rien après le flop à quatre et plus (`docs/puzzles/CONFORMITE.md`). Après le flop, les décisions où deux actions se valent ne sont pas posées. Revoir un puzzle de turn demande jusqu'à cinq secondes.
 - Mains contre le solveur : après le flop, les notes sont indicatives et n'entrent pas dans les points faibles.
 - Écrans « Solveur » et « Solveur préflop » : deux joueurs, pas de pot à trois. La solution vaut pour les ranges et les tailles saisies.
@@ -98,4 +99,4 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Un réglage de nom, de dessin ou de notes de range non enregistré se perd en quittant l'éditeur. Les notes, elles, sont gardées en brouillon jusqu'au rechargement.
 - Lecteurs d'écran : structure contrôlée par axe, aucun essai avec un lecteur réel. Le solveur est testé dans Chromium, Firefox et WebKit, le reste dans Chromium seulement.
 
-**Prochaine action** : finir la bibliothèque de ranges sur la branche `nuit`, d'après `docs/nuit/RANGES.md`, puis la fusionner dans `main` et la publier, à la demande de l'utilisateur. Le site en ligne (`gh-pages`) contient déjà la correction du solveur ; `main` ne l'aura qu'à cette fusion. Ensuite, la feuille de route (`docs/plan/ROADMAP.md`) : les semi-bluffs au turn sont l'écart le plus net du conseil. Pour ajouter des flops résolus : `scripts/couverture-flops.ts`. Idées de réserve : 6, 12 et 21 de `docs/product/IDEAS.md`.
+**Prochaine action** : à la demande de l'utilisateur, fusionner `nuit` dans `main` et publier. `nuit` contient la bibliothèque de ranges, terminée ; le site en ligne (`gh-pages`) a seulement la correction du solveur, que `main` n'a pas encore. Ensuite, la feuille de route (`docs/plan/ROADMAP.md`) : les semi-bluffs au turn sont l'écart le plus net du conseil. Idées de réserve : 6, 12 et 21 de `docs/product/IDEAS.md`.

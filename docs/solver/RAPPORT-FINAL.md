@@ -85,7 +85,7 @@ De 4 à 8 joueurs, l'application lit la table de neuf, premiers joueurs couchés
 
 **Le reste** : `cd solver && cargo run --release --bin tables -- flop`, puis `npm run tables:pack`.
 
-- Chaque autre situation : 10 à 40 minutes et 6 à 13 Mo. Une table sert rarement deux positions ou deux profondeurs. Couvrir une quarantaine de situations courantes demanderait 10 à 15 heures (estimation), et plus que les 100 Mo permis : il reste la place pour trois à six.
+- Chaque autre situation : 10 à 40 minutes et 6 à 13 Mo. Une table sert rarement deux positions ou deux profondeurs. Depuis le 1er janvier 2027, 60 situations de plus sont résolues, choisies pour couvrir le plus de coups de la bibliothèque de ranges (`docs/nuit/RANGES.md`).
 - Ajouter une situation demande une ligne dans `solver/src/bin/tables.rs`.
 
 
@@ -94,7 +94,7 @@ De 4 à 8 joueurs, l'application lit la table de neuf, premiers joueurs couchés
 | Objectif | État | Cause |
 |---|---|---|
 | Version multithread à mémoire partagée | Non faite | GitHub Pages ne permet pas les en-têtes nécessaires. Une équipe de workers séparés la remplace. |
-| Couverture du flop | Cinq situations | Limite de 2 heures de calcul. Ailleurs, le flop se calcule en direct, avec 5 % d'écart médian. |
+| Couverture du flop | 65 situations, 90 % des coups à deux de la bibliothèque | Cinq à l'origine, 60 ajoutées le 1er janvier 2027 (`docs/nuit/RANGES.md`). Ailleurs, le flop se calcule en direct, avec 5 % d'écart médian. |
 | Turn « Résolu » | Presque jamais en 700 ms sur cette machine | Un turn complet demande plusieurs secondes. L'étiquette est alors « Approximation », avec l'écart. |
 | Exploitabilité du préflop à 3 joueurs et plus | Non mesurée | Aucune meilleure réponse exacte n'est calculable ici. Une réponse apprise ne gagne rien contre les tables, mais ce n'est qu'une borne basse. |
 | Formules relues dans les articles | En partie | Sites fermés par le réseau. DCFR vérifié sur des extraits ; pour l'échantillonnage externe, seul le principe l'est. |

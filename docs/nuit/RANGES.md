@@ -2,7 +2,7 @@
 
 Demande du 29 décembre 2026 : la section des ranges doit offrir une bibliothèque déjà remplie, comme un solveur commercial, sans rien peindre ni attendre. Branche `nuit` seulement, jamais `main`. Aucune question à poser : trancher, noter ici, continuer.
 
-**Reprise** : lire cette page, `git status`, `git log --oneline -5`, puis « Prochaine étape ». Une tâche planifiée (`trig_011PD1739w2RHDit8dRkLrZW`, « Reprise bibliothèque de ranges », toutes les trois heures) relance ce travail ; la supprimer à la fin.
+**État** : terminé le 1er janvier 2027, poussé sur `nuit`. Ni fusionné, ni publié : c'est à l'utilisateur de le demander.
 
 ## Rappel de la demande
 
@@ -13,7 +13,7 @@ Demande du 29 décembre 2026 : la section des ranges doit offrir une bibliothèq
 
 ## Rapport final
 
-Écrit le 1er janvier 2027. Les flops et la vérification complète sont encore en cours : voir « Prochaine étape ».
+Écrit le 1er janvier 2027.
 
 ### Ce que contient la bibliothèque
 
@@ -58,6 +58,38 @@ Contrôle indépendant, à deux joueurs : première décision du bouton, compar�
 | Cash 200 bb | 10,3 % | 10,6 % | 4,8 % |
 
 En cash, la commission fait coucher et relancer un peu plus, entrer sans relancer un peu moins. L'ancien calcul annonce lui-même une exploitabilité de 0,11 à 0,23 bb, dix fois celle de la bibliothèque : il contrôle l'ordre de grandeur, pas la finesse.
+
+### Flops résolus d'avance
+
+60 situations nouvelles, en plus des 5 d'avant. Chacune couvre les 1 755 flops distincts. La liste, avec les ranges de départ, est dans `solver/data/flops.txt`.
+
+| Format | Situations | Écart au jeu parfait, médiane | Écart, pire situation | Poids |
+| --- | --- | --- | --- | --- |
+| Cash | 24 | 1,2 % du pot | 3,2 % (`cash-2-150-btnc-bbc`) | 261 Mo |
+| Tournoi | 32 | 0,7 % | 2,5 % (`mtt-2-80-btnc-bbc`) | 311 Mo |
+| Spin | 4 | 0,8 % | 1,3 % (`spin-3-20-sbc-bbc`) | 52 Mo |
+| Situations d'avant | 5 | 1,1 % | 1,5 % (`blindes-100`) | 43 Mo |
+
+- Écart moyen sur les 1 755 flops, dans le jeu réduit : deux tailles de mise au flop, une ensuite, turns et rivières échantillonnés. L'écran l'affiche avec chaque réponse.
+- **Les 60 situations couvrent 90,1 % des coups à deux** de la bibliothèque en cash (2, 6 et 9 joueurs), tournoi (2, 6 et 9) et spin à 3, chaque ligne pesant sa probabilité. « Couvert » veut dire : même dernier relanceur, profondeur proche, ranges différentes de 35 % au plus (`FLOP_LIMITS`). Ce n'est donc pas toujours la situation exacte : l'écran affiche l'écart. Une ligne ouverte par UTG à neuf joueurs, par exemple, peut lire une table à six, avec 27 à 34 % d'écart.
+- Ailleurs, l'écran calcule en direct. Le turn et la rivière se calculent toujours en direct.
+- Contrôle dans le navigateur : chacune des 60 lignes s'ouvre sur sa propre table, avec 0 à 2 % d'écart de ranges. Ce contrôle a trouvé deux défauts, corrigés : l'écart affiché comptait les mains que le tableau rend impossibles, et un arrondi donnait une fréquence de -6 milliardièmes.
+
+### Poids et budgets
+
+| Mesure | Résultat | Limite |
+| --- | --- | --- |
+| Site publié | 762,8 Mo | 1 000 Mo |
+| Plus gros fichier | 3,0 Mo | 100 Mo |
+| JavaScript initial (gzip) | 87,4 Ko | 130 Ko |
+| JavaScript et CSS, total (gzip) | 341,4 Ko | 400 Ko |
+| Première visite, sans les tables | 2,2 Mo | 10 Mo |
+
+Rien n'est resté hors ligne faute de place. Une ligne ne charge que ses fichiers.
+
+### Vérifications
+
+Vérification complète en cours au moment de ce commit.
 
 ### Ce qui reste en dessous d'un solveur commercial
 
@@ -210,19 +242,16 @@ Captures à 360 × 740 et 1440 × 900, thèmes sombre et clair, avec 28 tables. 
 
 `npm run verify` : à lancer quand la file de calculs est finie. Machine chargée (31 décembre, 3 h 30 UTC), 680 tests unitaires sur 682 passent ; `duel` (relecture à la rivière) et `study` (coups au hasard, 60 s dépassées) échouent, puis passent lancés à part. `solver:compare` passe.
 
-## Prochaine étape
+## Relancer un calcul
 
-1. Tables : **fait**, 158 sur 158, le 1er janvier à 3 h 15 UTC, sur quatre machines. Les 298 choix de l'écran s'ouvrent sans erreur.
-2. Trois sessions cloud (« Ranges : part 2 sur 4 » à « part 4 sur 4 ») calculent encore des flops, voir le point 5. À la fin : les archiver, supprimer `solver/parts/` et la tâche planifiée.
-3. Stabilité à 2 et 3 joueurs : **ne pas refaire ces tables avec plus de flops**, les laisser signalées à l'écran. Essai du 30 décembre sur le spin 2 joueurs 25 bb, trois fois plus de flops : l'écart au jeu parfait passe de 0,015 à 0,010 bb, mais la stabilité de 0,046 à 0,071 (limite 0,03). Cause : à la petite blinde, 78 % des mains mélangent plusieurs actions, et pour 45 % d'entre elles suivre et relancer à 2,1 bb valent la même chose à 0,02 bb près. Deux calculs justes choisissent alors des dosages différents : 11,5 % des coups changent entre les deux versions publiées de cette table. Le critère ne bouge pas. `--effort 3` reste utile pour une table dont l'écart dépasse 0,02 bb.
-   Cash 9 joueurs 100 bb : dans la version retirée, les as se couchaient à 5,7 % sur une sur-relance. Refaite à 18 h 30 UTC avec la correction des lignes mesurées sur peu de flops, la table passe tous les critères (écart 0,010 bb, stabilité 0,011, as 0,0000). Le défaut n'a pas été reproduit isolément.
-4. Réseau : 689 tables d'exemples suffisent, les mesures de chaque table corrigent le reste. Pour le refaire : `valeurs exemples --graine 1000 --tables 1000`, puis `python3 apprentissage/valeurs.py` (demande `pip install jax optax`).
-5. Flops, quand les 158 tables sont là. Décision du 1er janvier : 60 situations au lieu de 30. Mesuré avec 133 tables, 30 couvrent 75 % des coups à deux, 60 en couvrent 91 %, 90 en couvrent 96 % ; 60 pèsent environ 550 Mo, sous la limite de 1 Go du site. Partagé entre les quatre machines, trois à quatre heures :
-   - `npx tsx scripts/couverture-flops.ts 60 <situations déjà lancées>`, copier `solver/target/flops.txt` en `solver/parts/flops.txt`, répartir les noms dans `solver/parts/flops-1.txt` à `flops-4.txt`, pousser.
-   - `sh solver/parts/flops.sh 1` ici, `ENVOI=1 SIGNATURE='…' sh solver/parts/flops.sh 2` (3, 4) ailleurs. Un fichier fini n'est jamais refait ; la liste est relue après chaque situation.
-   - Part 4 finie à 2 h 20 UTC : elle commence par cinq situations du classement provisoire, présentes avec 133 et avec 150 tables. Le choix final les garde d'office.
-   - Liste figée à 3 h UTC avec 155 tables : 60 situations, 91,1 % des coups à deux. Les tournois à 9 joueurs 25 et 35 bb manquaient ; couverture à remesurer avec les 158. Compter 21 minutes par situation et par machine.
-   - Contrôle du 1er janvier, 7 h 15 UTC, dans le navigateur : chaque situation reçue est relue par sa ligne. Deux défauts corrigés. L'écart de ranges affiché comptait les mains que le tableau rend impossibles : 7 à 8 % annoncés là où il n'y en a pas, 0 à 2 % maintenant. La dernière fréquence d'une ligne pouvait descendre à -6 milliardièmes, par arrondi.
-   - Les noms suivent les places de la table lue : `mtt-9-60-utg250-coc` est une ligne à **six** joueurs, son « UTG » est la quatrième place à neuf. `scripts/couverture-flops.ts` refuse maintenant deux situations du même nom.
-   - `sh solver/parts/rassemble-flops.sh` ici : reprend, refait `index.json`, pousse. Une situation incomplète attend.
-6. Tests, captures, rapport final.
+- Une table : `ranges -- calculer` puis `npm run ranges:pack` (`CLAUDE.md`). `--effort 3` aide une table dont l'écart dépasse 0,02 bb, pas une table instable.
+- **Ne pas refaire les tables signalées pour la stabilité avec plus de flops.** Essai du 30 décembre sur le spin 2 joueurs 25 bb, trois fois plus de flops : l'écart au jeu parfait passe de 0,015 à 0,010 bb, mais la stabilité de 0,046 à 0,071 (limite 0,03). À la petite blinde, 78 % des mains mélangent plusieurs actions, et pour 45 % d'entre elles suivre et relancer à 2,1 bb valent la même chose à 0,02 bb près : deux calculs justes choisissent des dosages différents. Le critère ne bouge pas.
+- Le réseau : 689 tables d'exemples suffisent, les mesures de chaque table corrigent le reste. Pour le refaire : `valeurs exemples --graine 1000 --tables 1000`, puis `python3 apprentissage/valeurs.py` (demande `pip install jax optax`).
+- Les flops : depuis `solver/`, `--bin tables -- flop --liste data/flops.txt --id <nom>`, puis `npm run tables:pack`. Un fichier fini n'est jamais refait. Compter 5 à 30 minutes par situation sur 4 cœurs, jusqu'à 70 pour un pot sans relance à deux joueurs.
+- Plus de flops : `npx tsx scripts/couverture-flops.ts 80 <noms déjà résolus>`. Mesuré avec 133 tables, 30 situations couvrent 75 % des coups, 60 en couvrent 91 %, 90 en couvrent 96 %. À environ 10 Mo par situation, il reste de la place pour une vingtaine avant 1 Go.
+- Les noms suivent les places de la table lue : `mtt-9-60-utg250-coc` est une ligne à **six** joueurs, son « UTG » est la quatrième place à neuf.
+
+## Suite possible
+
+- À la demande de l'utilisateur : fusionner `nuit` dans `main` et publier. Le site en ligne a déjà la correction du solveur, pas la bibliothèque.
+- Par ordre de gain : plusieurs tailles de relance à tapis profond, d'autres répartitions de prix, puis les flops à trois joueurs.

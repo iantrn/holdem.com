@@ -101,4 +101,4 @@ Critères tirés de la demande ; preuves dans `docs/puzzles/RAPPORT.md`.
 - Chartes pour d'autres profondeurs de tapis.
 - Import d'autres formats d'historique que celui documenté.
 - Comparer les conseils heuristiques aux solutions du solveur et corriger les écarts : trois règles recalées à deux joueurs (`docs/nuit/DECISIONS.md`, idée 12). Restent les semi-bluffs au turn, les pots sur-relancés, les paiements à la rivière et les coups à trois.
-- Solutions de flops pour plus de situations : la commande existe, `tables flop`.
+- Bibliothèque de ranges : plusieurs tailles de relance à tapis profond, d'autres répartitions de prix (`docs/nuit/RANGES.md`). Solutions de flops pour plus de situations : `scripts/couverture-flops.ts`, puis `tables flop`.

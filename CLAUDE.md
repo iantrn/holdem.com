@@ -22,7 +22,7 @@ Application web locale et mono-joueur pour apprendre le Texas Hold'em No-Limit. 
 - `cargo run --release --manifest-path solver/Cargo.toml --bin tables` : commandes qui calculent les tables préflop et flop, reprenables ; puis `npm run tables:pack` les écrit dans `public/tables/`
 - `cargo run --release --manifest-path solver/Cargo.toml --bin ranges -- calculer` : calcule la bibliothèque de ranges, reprenable, une dizaine d'heures ; puis `npm run ranges:pack` l'écrit dans `public/tables/ranges/`
 - `cargo run --release --bin valeurs -- exemples --graine N --tables N`, depuis `solver/` : exemples du réseau qui prédit la valeur d'un flop, reprenable ; puis `python3 apprentissage/valeurs.py` écrit `data/valeurs.bin`
-- `npx tsx scripts/couverture-flops.ts 30`, puis `--bin tables -- flop --liste target/flops.txt` depuis `solver/` : choisit et résout les flops qui couvrent le plus de coups de la bibliothèque
+- `npx tsx scripts/couverture-flops.ts 80 <noms déjà résolus>`, puis `--bin tables -- flop --liste target/flops.txt` depuis `solver/` : choisit et résout les flops qui couvrent le plus de coups de la bibliothèque ; les 60 publiés sont dans `solver/data/flops.txt`
 - `npm run bench:table` : délais du solveur de table dans un navigateur (`-- --navigateur firefox`, `-- --bride`)
 - `cargo run --release --manifest-path solver/Cargo.toml --bin puzzles` : commandes qui calculent et contrôlent les tables des puzzles ; `npx tsx scripts/puzzles-solveur.ts` avant `assembler` ; puis `npm run puzzles:pack`
 - `npm run puzzles:compare` : mêmes puzzles en natif et en WebAssembly ; `npm run bench:puzzles` : délais dans un navigateur ; `npx tsx scripts/parcours-puzzles.ts` : tout le mode sur un site construit à neuf, quatre formats
