@@ -8,7 +8,7 @@ Application web pour apprendre et pratiquer le Texas Hold'em No-Limit, seul, en 
 - **Séance du jour** : révisions, erreurs, point faible et question du jour, depuis l'accueil.
 - **Jouer** : 1 à 5 bots de styles différents, trois tables prêtes, une place fixe au choix, avec indices ou en mode défi, et un bilan de vos décisions à la fin de chaque main. En tête-à-tête, un adversaire qui joue la stratégie du solveur, et la relecture chiffrée de chaque décision.
 - **Analyser** : saisir ou importer une main, la rejouer rue par rue, lire une revue de chaque décision.
-- **Étudier** : chartes à consulter ou à reconstituer de mémoire, éditeur de ranges, équité, cotes, combinaisons, tapis courts, solveur du préflop à la rivière à deux joueurs, solveur de table de 2 à 9 joueurs avec la fiabilité de chaque réponse.
+- **Étudier** : bibliothèque de ranges préflop calculées, 158 tables de 2 à 9 joueurs (cash, tournoi, sit and go, spin, primes), à parcourir action par action et à prolonger au flop ; chartes à consulter ou à reconstituer de mémoire, éditeur de ranges, équité, cotes, combinaisons, tapis courts, solveur du préflop à la rivière à deux joueurs, solveur de table de 2 à 9 joueurs avec la fiabilité de chaque réponse.
 - **Bibliothèque, statistiques, paramètres** : recherche, étiquettes, export, import, suppression.
 
 Il n'y a ni adversaire humain, ni argent, ni solde : les tapis n'existent que pendant la main en cours.
