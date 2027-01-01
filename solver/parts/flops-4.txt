@@ -11,6 +11,3 @@ cash-9-200-utg250-btn750-utgc
 mtt-9-100-utg250-coc
 spin-3-20-sbc-bbc
 cash-9-40-sbc-bbc
-mtt-9-50-sbc-bb400-sbc
-mtt-2-20-btn210-bbc
-mtt-9-100-utg250-hj750-utg1725-hjc

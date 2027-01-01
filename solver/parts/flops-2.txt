@@ -17,3 +17,6 @@ cash-9-75-sbc-bbc
 cash-2-30-btnc-bb400-btnc
 mtt-9-50-sb300-bbc
 cash-9-60-utg250-bb1000-utgc
+mtt-9-50-sbc-bb400-sbc
+mtt-2-20-btn210-bbc
+mtt-9-100-utg250-hj750-utg1725-hjc
