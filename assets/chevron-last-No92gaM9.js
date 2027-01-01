@@ -1,1 +1,0 @@
-import{En as e}from"./index-BGewpS2t.js";var t={name:`chevron-first`,size:24,node:[[`path`,{d:`m17 18-6-6 6-6`}],[`path`,{d:`M7 6v12`}]]};t.node;var n=e(t),r={name:`chevron-last`,size:24,node:[[`path`,{d:`m7 18 6-6-6-6`}],[`path`,{d:`M17 6v12`}]]};r.node;var i=e(r);export{n,i as t};
