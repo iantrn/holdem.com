@@ -32,9 +32,16 @@ const pack = (name: string, bytes: Buffer): number => {
 };
 const byNumber = (a: string, b: string) => a.localeCompare(b, 'fr', { numeric: true });
 const gaps = new Map<string, number[]>();
-for (const name of readdirSync(FROM)
+const names = readdirSync(FROM)
   .filter((f) => f.endsWith('.tab'))
-  .sort(byNumber)) {
+  .sort(byNumber);
+/** Une situation de flop compte 65 fichiers de 27 flops. En cours de calcul, elle attend la fin. */
+const PACKS = 65;
+const spotOf = (name: string) => name.replace(/-\d+\.tab$/, '');
+const counts = new Map<string, number>();
+for (const name of names) counts.set(spotOf(name), (counts.get(spotOf(name)) ?? 0) + 1);
+for (const name of names) {
+  if (name.startsWith('flop-') && counts.get(spotOf(name)) !== PACKS) continue;
   const bytes = readFileSync(join(FROM, name));
   // Un en-tête sans rien derrière : calcul à refaire, que `tables flop` reprendra.
   if (bytes.length <= 8 + bytes.readUInt32LE(4)) continue;
