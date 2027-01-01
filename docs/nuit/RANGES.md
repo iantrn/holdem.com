@@ -89,7 +89,21 @@ Rien n'est resté hors ligne faute de place. Une ligne ne charge que ses fichier
 
 ### Vérifications
 
-Vérification complète en cours au moment de ce commit.
+Le 1er janvier 2027, sur `9386f77`, machine libre.
+
+| Contrôle | Résultat |
+| --- | --- |
+| `npm run verify` : lint, format, types, tests, build, budgets, 341 tests de navigateur, tests Rust | PASS, 8 min 37 s |
+| `npm run solver:compare`, natif contre WebAssembly | PASS |
+| Les 298 choix format, joueurs et tapis s'ouvrent sans erreur | PASS |
+| Les 60 lignes de flop lisent leur propre table | PASS |
+| Captures à 360 × 740 et 1440 × 900, clair et sombre, bibliothèque et flop ; turn en sombre | Regardées |
+| Firefox et WebKit, vrai téléphone | NOT RUN |
+
+Un premier passage avait trouvé deux défauts, corrigés avec un test chacun :
+
+- Hors ligne, une situation proche mais jamais téléchargée bloquait une main contre le solveur. Le flop se calcule maintenant en direct, étiqueté « Approximation ».
+- À neuf joueurs et 360 px de large, « UTG+1 couché » sortait de l'écran d'un pixel.
 
 ### Ce qui reste en dessous d'un solveur commercial
 
