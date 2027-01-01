@@ -170,5 +170,6 @@ Captures à 360 × 740 et 1440 × 900, thèmes sombre et clair, avec 28 tables. 
    - `npx tsx scripts/couverture-flops.ts 60 <situations déjà lancées>`, copier `solver/target/flops.txt` en `solver/parts/flops.txt`, répartir les noms dans `solver/parts/flops-1.txt` à `flops-4.txt`, pousser.
    - `sh solver/parts/flops.sh 1` ici, `ENVOI=1 SIGNATURE='…' sh solver/parts/flops.sh 2` (3, 4) ailleurs. Un fichier fini n'est jamais refait ; la liste est relue après chaque situation.
    - Part 4 finie à 2 h 20 UTC : elle commence par cinq situations du classement provisoire, présentes avec 133 et avec 150 tables. Le choix final les garde d'office.
+   - Liste figée à 3 h UTC avec 155 tables : 60 situations, 91,1 % des coups à deux. Les tournois à 9 joueurs 25 et 35 bb manquaient ; couverture à remesurer avec les 158. Compter 21 minutes par situation et par machine.
    - `sh solver/parts/rassemble-flops.sh` ici : reprend, refait `index.json`, pousse. Une situation incomplète attend.
 6. Tests, captures, rapport final.
