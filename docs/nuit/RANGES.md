@@ -11,6 +11,66 @@ Demande du 29 décembre 2026 : la section des ranges doit offrir une bibliothèq
 - Contraintes : plus de plafond de 100 Mo ; 100 Mo par fichier, 1 Go pour le site ; tables chargées à la demande ; autres budgets inchangés ; pas de service payant ni de GitHub Actions ; ne rien casser ailleurs.
 - Fini quand : chaque format ouvre une range à chaque position ; chaque table respecte les critères ou est signalée ; `npm run verify` vert avec tests de navigation et de lecture ; captures regardées ; rapport final sur cette page.
 
+## Rapport final
+
+Écrit le 1er janvier 2027. Les flops et la vérification complète sont encore en cours : voir « Prochaine étape ».
+
+### Ce que contient la bibliothèque
+
+158 tables, 190 009 décisions, 72 Mo, chargées une situation à la fois. Chaque décision donne la fréquence et l'EV de chaque action pour les 169 types de mains.
+
+| Format | Tables | Joueurs | Tapis en grosses blindes |
+| --- | --- | --- | --- |
+| Cash | 18 | 2 à 9 | 20, 30, 40, 50, 60, 75, 100, 150, 200 |
+| Tournoi | 26 | 2 à 9 | 8, 10, 12, 15, 20, 25, 30, 35, 40, 50, 60, 80, 100 |
+| Sit and go | 42 | 3 à 9 | 8, 10, 12, 15, 20, 25 |
+| Spin | 16 | 2 et 3 | 6, 8, 10, 12, 15, 18, 20, 25 |
+| Prime progressive | 28 | 2, 3, 6 et 9 | 10, 15, 20, 25, 30, 40, 60 |
+| Knockout | 28 | 2, 3, 6 et 9 | 10, 15, 20, 25, 30, 40, 60 |
+
+En cash et en tournoi, de 3 à 8 joueurs, l'écran lit la table à neuf dont les premières places se sont couchées : sans prix ni prime, c'est le même coup.
+
+### Mesures de qualité
+
+Calculées dans le modèle : ses tailles de mise, ses flops échantillonnés. L'exploitabilité est une estimation, encadrée par deux lots de flops neufs.
+
+| Format | Exploitabilité, médiane | Exploitabilité, pire table | Haut de l'encadrement, pire table | Stabilité, médiane | Tables signalées |
+| --- | --- | --- | --- | --- | --- |
+| Cash | 0,008 bb | 0,015 bb | 0,024 bb | 1,1 point | 4 |
+| Tournoi | 0,008 bb | 0,019 bb | 0,037 bb | 1,1 point | 2 |
+| Sit and go | 0,002 bb | 0,006 bb | 0,007 bb | 0,5 point | 3 |
+| Spin | 0,003 bb | 0,010 bb | 0,011 bb | 1,5 point | 3 |
+| Prime progressive | 0,007 bb | 0,019 bb | 0,030 bb | 1,0 point | 1 |
+| Knockout | 0,007 bb | 0,019 bb | 0,031 bb | 1,0 point | 2 |
+
+- Les 158 tables sont sous 0,02 bb au milieu de l'encadrement. Pour 13 d'entre elles, toutes à 60 bb et plus, le haut de l'encadrement dépasse ce seuil : l'écart réel peut le dépasser aussi.
+- 143 tables passent tous les critères. 15 sont signalées à l'écran : 12 pour la stabilité, toutes à 2 ou 3 joueurs (`cash-2-30`, `-50`, `-60`, `-200`, `mtt-2-20`, `-30`, `spin-2-25`, `spin-3-20`, `-25`, `pko-2-30`, `ko-2-40`, `ko-3-60`), et 3 pour les as sur des lignes très rares (`sng-4-10`, `sng-5-8`, `sng-5-10`).
+- Les ouvertures s'élargissent jusqu'au bouton dans toutes les tables, et aucune ne saute d'une profondeur à l'autre.
+
+Contrôle indépendant, à deux joueurs : première décision du bouton, comparée à l'ancien calcul du projet (`src/strategy/data/preflop/tete-a-tete-*.json`), fait avec un autre programme et sans commission.
+
+| Table | Mains couchées, bibliothèque | Mains couchées, ancien calcul | Mains dont le choix de se coucher diffère |
+| --- | --- | --- | --- |
+| Spin 15 bb (sans commission) | 1,6 % | 7,3 % | 4,0 % |
+| Spin 20 bb (sans commission) | 4,2 % | 5,6 % | 2,6 % |
+| Cash 40 bb | 14,1 % | 7,8 % | 6,6 % |
+| Cash 100 bb | 11,0 % | 10,2 % | 4,3 % |
+| Cash 200 bb | 10,3 % | 10,6 % | 4,8 % |
+
+En cash, la commission fait coucher et relancer un peu plus, entrer sans relancer un peu moins. L'ancien calcul annonce lui-même une exploitabilité de 0,11 à 0,23 bb, dix fois celle de la bibliothèque : il contrôle l'ordre de grandeur, pas la finesse.
+
+### Ce qui reste en dessous d'un solveur commercial
+
+- Une seule taille par relance. Un solveur commercial en propose plusieurs, surtout à tapis profond.
+- Un seul suiveur en plus de la grosse blinde, et pas d'entrée sans relancer à plus de trois joueurs, sauf à la petite blinde.
+- Flops à trois joueurs et plus : valeur estimée, pas résolue. Une décision où ils pèsent plus de 30 % est signalée.
+- À quatre joueurs et plus à tapis, la part de chacun est approchée.
+- Les cartes des joueurs couchés ne changent pas celles des autres.
+- À deux et trois joueurs, beaucoup de mains ont deux actions de même valeur : le dosage affiché est un équilibre parmi d'autres.
+- Primes : une seule hypothèse, le quart du tapis en knockout et la moitié en prime progressive. Sit and go : une seule répartition des prix.
+- Flops résolus d'avance en cash, tournoi et spin seulement, avec deux tailles au flop et une au turn et à la rivière. Ailleurs, l'écran propose le calcul en direct.
+- Au-delà de deux joueurs, un équilibre ne garantit rien à celui qui le joue seul.
+
 ## Plan
 
 1. Nouveau calcul préflop « par vecteurs » (`solver/src/vector.rs`) : les 169 mains de chaque place à chaque passage, sans tirage au sort. Il rend des EV pour chaque action et mesure l'exploitabilité dans son modèle.
