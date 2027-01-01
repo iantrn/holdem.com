@@ -98,6 +98,19 @@ test('à 7 ou 8 places sur un petit téléphone, votre plaque laisse lire ses vo
     }
 });
 
+test('à 9 places sur un petit téléphone, aucune inscription ne sort de l’écran', async ({
+  page,
+}) => {
+  // Places du joueur différentes : chacune met un autre sigle au bord, dont « UTG+1 », le plus long.
+  for (const path of ['sur-relance/3499677619', 'face-3-bet/1894565743', 'ouverture/3068634357']) {
+    await page.goto('/#/etudier');
+    await visit(page, 360, `puzzles/revoir/${path}`);
+    await expect(page.locator('.table')).toHaveAttribute('data-seats', '9');
+    expect(await covered(page, '.place-plaque', '.place-plaque'), path).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(360);
+  }
+});
+
 test('en grand texte, rien ne couvre le tableau ni les chiffres des bots', async ({ page }) => {
   await bigText(page);
   for (const width of [961, 1000, 1040, 1119, 1121]) {

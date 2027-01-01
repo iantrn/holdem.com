@@ -2,6 +2,7 @@ import { followFlop, narrowBy, nearestFlop } from '../../strategy/flop-table.ts'
 import { COMBOS, distanceOf, type Gap } from '../../strategy/situation.ts';
 import type { SolverMove } from '../../strategy/solver.ts';
 import { sameMove } from '../../strategy/table.ts';
+import { Missing } from '../table-files.ts';
 import type { Pair } from './duel.ts';
 import type { Library } from './library.ts';
 import {
@@ -24,7 +25,13 @@ export async function readFlop(
   const near = s.prizes
     ? null
     : nearestFlop(flops, { pot: start.pot, stack, leader, ranges, board: board.slice(0, 3) });
-  const table = near && (await library.flop(near.spot, board));
+  // Hors ligne, une table jamais ouverte manque : le calcul en direct répond, et l'écran le dit.
+  const table =
+    near &&
+    (await library.flop(near.spot, board).catch((e: unknown) => {
+      if (e instanceof Missing) return null;
+      throw e;
+    }));
   if (!near || !table) return null;
   const { spot } = near;
   const silent = table.nodes[0].player === 1;

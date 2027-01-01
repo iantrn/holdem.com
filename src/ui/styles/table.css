@@ -559,6 +559,10 @@
     width: auto;
     translate: clamp(-1rem, var(--x) * 10rem, 1rem);
   }
+  /* « UTG+1 couché », le plus long sigle, sortait d'un pixel à 360 px de large. */
+  .table[data-seats='9'] .place-basse.place-couchee:not(.place-voisine) .place-plaque {
+    translate: clamp(-0.75rem, var(--x) * 10rem, 0.75rem);
+  }
   .table:is([data-seats='7'], [data-seats='8']) .place-voisine .place-plaque {
     translate: clamp(-0.5rem, var(--x) * 10rem, 0.5rem);
   }

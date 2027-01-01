@@ -374,6 +374,15 @@ it('des coups au hasard, dans tous les formats, ont toujours une réponse valabl
 }, 60_000);
 
 describe('flops résolus d’avance', () => {
+  it('hors ligne, un flop jamais ouvert se calcule en direct', async () => {
+    const s = situation('cash', '210 c', 'Ks 7d 2c', { players: 2, stacks: '40' });
+    expect((await ask(s)).method).toBe('table-flop');
+    const own = new Study([await calculator()], tables(/^flop-/), () => performance.now());
+    const reply = await own.ask(s, { budget: 300 });
+    check(reply, s);
+    expect(reply.answer!.label).toBe('approximation');
+  });
+
   const swap = (cards: readonly Card[], suits: number[]) =>
     cards.map((c) => (c & ~3) | suits[c & 3]);
   it('ramène les 22 100 flops à 1 755', () => {

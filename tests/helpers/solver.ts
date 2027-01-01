@@ -4,6 +4,7 @@ import type { PreflopSolution } from '../../src/strategy/preflop-solver.ts';
 import { library } from '../../src/workers/library.ts';
 import { call, load } from '../../src/workers/solver-module.ts';
 import type { Calculator } from '../../src/workers/solver-session.ts';
+import { Missing } from '../../src/workers/table-files.ts';
 
 const bytes = readFileSync('src/workers/solver.wasm');
 /** Le module chargé sur place, sans worker. */
@@ -21,10 +22,13 @@ export async function calculator(): Promise<Calculator> {
   };
 }
 
-/** Les tables versionnées, lues sur le disque. */
-export const tables = () =>
+/** Les tables versionnées, lues sur le disque. `missing` : fichiers jamais ouverts, hors ligne. */
+export const tables = (missing?: RegExp) =>
   library(
-    (name) => Promise.resolve(gunzipSync(readFileSync(`public/tables/${name}`))),
+    (name) =>
+      missing?.test(name)
+        ? Promise.reject(new Missing(name))
+        : Promise.resolve(gunzipSync(readFileSync(`public/tables/${name}`))),
     (id) =>
       Promise.resolve(
         JSON.parse(readFileSync(`src/strategy/data/preflop/${id}.json`, 'utf8')) as PreflopSolution,
