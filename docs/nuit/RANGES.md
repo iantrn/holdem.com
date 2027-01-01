@@ -2,7 +2,7 @@
 
 Demande du 29 décembre 2026 : la section des ranges doit offrir une bibliothèque déjà remplie, comme un solveur commercial, sans rien peindre ni attendre. Branche `nuit` seulement, jamais `main`. Aucune question à poser : trancher, noter ici, continuer.
 
-**État** : terminé le 1er janvier 2027, poussé sur `nuit`. Ni fusionné, ni publié : c'est à l'utilisateur de le demander.
+**État** : terminé, fusionné dans `main` et publié le 1er janvier 2027 (`63df317`).
 
 ## Rappel de la demande
 
@@ -267,5 +267,4 @@ Captures à 360 × 740 et 1440 × 900, thèmes sombre et clair, avec 28 tables. 
 
 ## Suite possible
 
-- À la demande de l'utilisateur : fusionner `nuit` dans `main` et publier. Le site en ligne a déjà la correction du solveur, pas la bibliothèque.
 - Par ordre de gain : plusieurs tailles de relance à tapis profond, d'autres répartitions de prix, puis les flops à trois joueurs.

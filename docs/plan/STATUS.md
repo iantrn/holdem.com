@@ -99,4 +99,4 @@ Le téléphone est simulé en ralentissant le processeur : aucun appareil réel 
 - Un réglage de nom, de dessin ou de notes de range non enregistré se perd en quittant l'éditeur. Les notes, elles, sont gardées en brouillon jusqu'au rechargement.
 - Lecteurs d'écran : structure contrôlée par axe, aucun essai avec un lecteur réel. Le solveur est testé dans Chromium, Firefox et WebKit, le reste dans Chromium seulement.
 
-**Prochaine action** : à la demande de l'utilisateur, fusionner `nuit` dans `main` et publier. `nuit` contient la bibliothèque de ranges, terminée ; le site en ligne (`gh-pages`) a seulement la correction du solveur, que `main` n'a pas encore. Ensuite, la feuille de route (`docs/plan/ROADMAP.md`) : les semi-bluffs au turn sont l'écart le plus net du conseil. Idées de réserve : 6, 12 et 21 de `docs/product/IDEAS.md`.
+**Prochaine action** : la bibliothèque de ranges est fusionnée dans `main` et en ligne depuis le 1er janvier 2027 (`63df317`). Suivre la feuille de route (`docs/plan/ROADMAP.md`) : les semi-bluffs au turn sont l'écart le plus net du conseil. Idées de réserve : 6, 12 et 21 de `docs/product/IDEAS.md`.
